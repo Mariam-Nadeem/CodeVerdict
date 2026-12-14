@@ -1,0 +1,33 @@
+{
+  "name": "codeverdict-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=../.env src/server.ts",
+    "start": "NODE_ENV=production node --env-file-if-exists=../.env dist/server.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5",
+    "@types/node": "^24",
+    "@types/supertest": "^6",
+    "eslint": "^10",
+    "typescript-eslint": "^8",
+    "prettier": "^3",
+    "typescript": "^5.9",
+    "vitest": "^4",
+    "supertest": "^7"
+  }
+}

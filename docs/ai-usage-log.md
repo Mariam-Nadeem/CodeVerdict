@@ -130,3 +130,91 @@ Stop for human review. Do not generate another expanded architecture decision re
 - Human decision — Mariam approved only the 22 enumerated designs under the stated conditions. The 73 shared decisions remain pending joint approval. No Kinza approval or human acceptance of this documentation is recorded.
 - Limits — A reserved attempt at cap one could eliminate manual submission. Q1–Q12 remain open. No application, container, performance, security or model evaluation was run. Earlier log excerpts still need their original prompt evidence. LOG-01/02, QA-15, REP-01–03 and DEL-01–03 evidence remains outstanding.
 - Evidence — Inline Python checked eight Markdown files including AGENTS.md for links, requirement IDs, table widths and trailing whitespace. Confirmed 95 consecutive rows, exact approval membership against the prompt, all 73 pending IDs grouped once and Q1–Q12 present. Reviewed policy alignment manually. `git diff --check` and `git diff --cached --check` passed but exclude untracked files. `git status -buall` showed eight untracked Markdown files and nothing staged. `git check-ignore -v docs/reference/PBL.docx` confirmed local exclusion. `sha256sum docs/reference/PBL.docx` matched the earlier hash before and after.
+
+## 2026-12-14 — Phase 2 backend foundation
+
+Codex assisting Mariam on `feature/backend-foundation` in Ubuntu WSL. Full task prompt, no omissions or redactions.
+
+```text
+Start Phase 2 — Backend Foundation of the CodeVerdict project.
+
+Current branch: feature/backend-foundation.
+
+Read AGENTS.md and all existing project documentation before making changes.
+
+Phase 1 documentation has been committed and pushed. However, Kinza's joint approval and the university clarification answers are still pending. Do not mark them as approved.
+
+I authorize initial backend scaffolding and dependency installation for this step.
+
+Implement only the following:
+
+1. Create the initial project directory structure consistent with docs/architecture.md. Preserve frontend ownership for Kinza and do not implement frontend code.
+
+2. Initialize the backend using Node.js, Express and TypeScript.
+
+3. Configure npm, TypeScript, ESLint and Prettier with appropriate development and production scripts.
+
+4. Create a modular backend structure that supports future routes, controllers, services, middleware, configuration and utilities.
+
+5. Implement a minimal GET /api/v1/health endpoint that reports application availability. Do not claim database, queue or runner health has been verified.
+
+6. Add basic centralized error handling and safe environment configuration.
+
+7. Create an .env.example file without real credentials or secrets.
+
+8. Review and update .gitignore to exclude dependencies, build artifacts, local environment files and the original docs/reference/PBL.docx document.
+
+9. Configure Vitest and Supertest and implement initial automated tests for the health endpoint and unknown routes.
+
+10. Install only the dependencies required for this step and retain the dependency lockfile.
+
+11. Run linting, TypeScript type checking, automated tests and the production build. Fix any errors found.
+
+12. Update README.md with the current setup and verification instructions. Clearly state that full Docker Compose startup is not implemented yet.
+
+13. Update docs/ai-usage-log.md with the actual prompt, generated changes, test results, genuine mistakes if any, and remaining limitations.
+
+Important restrictions:
+
+- Work entirely inside Ubuntu WSL.
+- Do not implement frontend functionality.
+- Do not implement authentication, grading, AI judging or automatic submission yet.
+- Do not finalize any pending joint or university decisions.
+- Do not initialize PostgreSQL, Prisma, Redis or Docker Compose in this step.
+- Preserve the original university PBL document unchanged.
+- Do not expose credentials or secrets.
+- Do not stage, commit, push, merge or change branches.
+- Do not fabricate successful test results or AI mistakes.
+
+At the end, report:
+
+- Files and directories created or modified.
+- Final project directory structure.
+- Dependencies installed and their purpose.
+- Commands executed.
+- Actual lint, type-check, test and build results.
+- Any errors encountered and corrections made.
+- Remaining limitations.
+- Git status.
+- Recommended next implementation step.
+
+Stop for human review.
+```
+
+Follow-up message — “y”.
+
+- Output summary — Added backend npm package and lockfile, strict TypeScript, ESLint, Prettier, Vitest, Supertest, loopback server, validated PORT, application health route, centralized errors and tests. Added architecture placeholders, root .env.example and ignore rules. Updated README for interim WSL use (DOC-02, SEC-05, partial REL-01).
+- Second follow-up — “y”.
+- Evidence — Node 24.24.0, npm 11.21.3. Sandbox DNS blocked `npm install --ignore-scripts --fetch-retries=0` (EAI_AGAIN). Authorized retry added 233 packages, npm reported zero vulnerabilities. `npm ls --depth=0` listed ten direct packages. First `npm test` passed the port test but loopback EPERM blocked three HTTP tests. Both authorized reruns passed 4/4 with unchanged assertions. `npm run format:check` flagged middleware/errors.ts after initial formatting. Repeated `npm run format` corrected line wrapping. Final format:check, lint, typecheck and build via npm run passed. Inline Node smoke checks started src/server.ts and dist/server.js separately on loopback port 38147, asserted 200 and exact health JSON, then stopped both. No functional AI code mistake identified.
+- Source protection — git check-ignore confirmed exclusions and sha256sum matched the Phase 1 hash before and after scaffolding.
+
+### QA-15 initial test evidence
+
+| ID | Requirement | Step | Expected | Actual | Result | AI-generated | Corrections |
+|---|---|---|---|---|---|---|---|
+| BF-01 | QA-02, REL-01 partial | GET /api/v1/health | 200 JSON with only status ok | 200, exact body | Pass | Yes | None |
+| BF-02 | QA-02, SEC-04 partial | GET missing route with marker | 404 generic response | 404 NOT_FOUND, no marker | Pass | Yes | None |
+| BF-03 | REL-01 partial | Throw marker in fixture route | 500 generic response | 500 INTERNAL_ERROR, no marker | Pass | Yes | None |
+| BF-04 | SEC-05 configuration | Check default, maximum and five invalid ports | 3000, 65535 and five exceptions | All matched | Pass | Yes | None |
+
+Human review pending. Decisions 7, 70, 74 and 77 remain provisional along with all other joint proposals and Q1–Q12. No dependency probes, Compose, CI, coverage measurement, roles, private cases or recovery workflows. QA-01–14 remain incomplete, including future container, leak, security and 50-student checks. LOG-01/02, REP-01–03 and DEL-01–03 evidence remains incomplete.
