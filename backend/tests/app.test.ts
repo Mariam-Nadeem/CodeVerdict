@@ -9,6 +9,10 @@ it('reports application availability only', async () => {
   await request(app)
     .get('/api/v1/health')
     .expect('Content-Type', /json/)
+    .expect('Cache-Control', 'no-store')
+    .expect((res) => {
+      expect(res.headers).not.toHaveProperty('x-powered-by');
+    })
     .expect(200, { status: 'ok' });
 });
 
@@ -33,7 +37,21 @@ it('keeps exception details out of responses', async () => {
 
 it('defaults the port and validates overrides', () => {
   expect(readPort()).toBe(3000);
+  expect(readPort('1')).toBe(1);
   expect(readPort('65535')).toBe(65535);
-  for (const invalid of ['', '0', '65536', '42x', '1.5'])
+  const invalidPorts = [
+    '',
+    '0',
+    '65536',
+    '42x',
+    '1.5',
+    ' ',
+    ' 42',
+    '42 ',
+    '-1',
+    '01',
+    '03000',
+  ];
+  for (const invalid of invalidPorts)
     expect(() => readPort(invalid)).toThrow(/PORT/);
 });

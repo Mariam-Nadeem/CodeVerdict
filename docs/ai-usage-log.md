@@ -218,3 +218,138 @@ Follow-up message — “y”.
 | BF-04 | SEC-05 configuration | Check default, maximum and five invalid ports | 3000, 65535 and five exceptions | All matched | Pass | Yes | None |
 
 Human review pending. Decisions 7, 70, 74 and 77 remain provisional along with all other joint proposals and Q1–Q12. No dependency probes, Compose, CI, coverage measurement, roles, private cases or recovery workflows. QA-01–14 remain incomplete, including future container, leak, security and 50-student checks. LOG-01/02, REP-01–03 and DEL-01–03 evidence remains incomplete.
+
+## 2026-12-15 — Backend foundation review and correction
+
+Codex on `feature/backend-foundation`. Both task prompts below are verbatim without redactions. The review is recorded retrospectively because it prohibited edits.
+
+### Review prompt
+
+```text
+Perform a read-only review of the existing CodeVerdict backend foundation on branch feature/backend-foundation.
+
+Read AGENTS.md, the project documentation, backend source code, configuration files, package.json, tests, README.md and .env.example.
+
+Mariam has independently rerun lint, TypeScript checking, automated tests and the production build. All passed, including 4/4 automated tests.
+
+Review the following:
+
+1. Compliance with the existing architecture and draft API contract.
+2. Backend folder structure and code quality.
+3. Health endpoint correctness.
+4. Error handling and environment validation.
+5. Security risks, information leakage and dependency configuration.
+6. Test quality and missing important test cases.
+7. Readiness for PostgreSQL and Prisma integration.
+8. Any genuine AI-generated mistakes in the existing implementation.
+
+Classify findings as Critical, High, Medium or Low. Provide exact file paths, line references, explanations and recommended corrections.
+
+Distinguish confirmed defects from future improvements and intentionally unimplemented functionality.
+
+Kinza's joint approval and all 12 university clarification answers remain pending.
+
+Do not modify any files, install dependencies, implement features, change branches, stage, commit, push or merge.
+
+Keep the review concise and actionable. Do not repeat the entire architecture review.
+
+Stop for human review.
+```
+
+### Correction prompt
+
+```text
+Proceed with the targeted correction of the backend foundation review findings on branch feature/backend-foundation.
+
+I, Mariam, authorize the following limited changes.
+
+1. Fix BF-R01 in backend/src/server.ts:
+   - Handle Express 5 listen callback errors correctly.
+   - Report a sanitized startup failure.
+   - Ensure startup failure results in a non-zero exit code.
+   - Print the successful startup message only after successful binding.
+   - Preserve the existing loopback-only binding.
+   - Add a reliable regression test that reproduces the binding failure and verifies the correction.
+
+2. Address BF-R02:
+   - Add health endpoint test assertions for Cache-Control: no-store and the absence of X-Powered-By.
+
+3. Address BF-R03:
+   - Extend environment validation tests to cover port boundaries, whitespace, negative values and leading zeros.
+   - Preserve existing valid behavior unless a genuine defect is identified.
+
+4. Defer BF-R04 until request parsing and database operations are introduced. Record it as a future improvement, not a confirmed defect.
+
+5. Run lint, TypeScript checking, formatting verification, all automated tests and the production build.
+
+6. Update docs/ai-usage-log.md with:
+   - The actual original AI-generated startup mistake.
+   - File path and original incorrect code.
+   - How the defect was detected and reproduced.
+   - Corrected code and explanation.
+   - Regression test evidence.
+   - Actual verification results.
+   - Mariam's human review and authorization.
+   - The actual review and correction prompts.
+
+Record BF-R01 as the first genuine AI-generated coding mistake for the university PBL evidence. Mark it as corrected only if the regression test and verification succeed.
+
+Do not fabricate additional AI mistakes.
+
+Kinza's joint approval and all 12 university clarification answers remain pending.
+
+Do not implement PostgreSQL, Prisma, Docker Compose, frontend functionality or other new features in this step.
+
+Do not install new dependencies unless absolutely necessary; request approval first if required.
+
+Do not stage, commit, push, merge or change branches.
+
+At the end, report the original defect, corrected implementation, files modified, actual test results, remaining limitations and Git status.
+
+Stop for human review.
+```
+
+### Review and correction summary
+
+Mariam reported independently passing lint, type checking, 4/4 tests and the build on the original foundation. She reviewed the findings and authorized the targeted correction on 2026-12-15. Human review of the amended code and evidence remains pending.
+
+#### LOG-01 — AI coding mistake 1 of 5 required · BF-R01 · Medium · corrected
+
+The Phase 2 Codex implementation in `backend/src/server.ts:5–7` assumed the Express 5 callback always meant success. The original tests exercised the app without starting this entry point. This finding updates the earlier assessment that no functional mistake had been identified.
+
+Original code
+
+```ts
+app.listen(port, '127.0.0.1', () => {
+  console.log(`CodeVerdict listening on http://127.0.0.1:${port}`);
+});
+```
+
+Inspection of `backend/node_modules/express/lib/application.js:598–605` showed that Express also invokes the callback on a server error. During review, an in-memory Node simulation replaced HTTP server listen with an EADDRINUSE emission and imported the entry point. It printed `CodeVerdict listening on http://127.0.0.1:3000` and exited 0 despite never binding.
+
+Corrected code in `backend/src/server.ts:5–12`
+
+```ts
+app.listen(port, '127.0.0.1', (error) => {
+  if (error) {
+    console.error('CodeVerdict failed to start.');
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`CodeVerdict listening on http://127.0.0.1:${port}`);
+});
+```
+
+The error branch writes a fixed message to stderr, sets exit code 1 and returns before the success log. Loopback binding remains unchanged.
+
+### Verification evidence · QA-15
+
+On Node 24.24.0 from `backend/`, the sandbox initially denied loopback access (EPERM). With loopback access, `npm test -- tests/server.test.ts` against the original implementation failed as expected (received exit 0, expected 1). After correction, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test` (5/5 across two files, Vitest 4.1.12) and `npm run build` all passed. Existing BF-02 and BF-03 passed unchanged.
+
+| ID | Requirement | Steps | Expected | Actual | Result | AI-generated | Correction |
+|---|---|---|---|---|---|---|---|
+| BF-05 | REL-01 partial | In backend/tests/server.test.ts reserve an OS-selected loopback port and spawn src/server.ts on it | Exit 1, empty stdout, only CodeVerdict failed to start. on stderr | Exit 0 before fix, then 1 with both streams matching | Pass | Yes | BF-R01 callback fix |
+| BF-01 extended | QA-02, REL-01 partial | GET health in backend/tests/app.test.ts | 200, exact status JSON, no-store, no X-Powered-By | All matched | Pass | Yes | BF-R02 assertions only |
+| BF-04 extended | SEC-05 | Exercise readPort in backend/tests/app.test.ts | Default 3000, accept 1 and 65535, reject 11 invalid strings including whitespace, negatives and leading zeros | All matched | Pass | Yes | BF-R03 tests only |
+
+BF-R04 remains a future improvement for request parsing and database error classification. Only BF-R01 counts as a coding mistake. Kinza’s joint approval and Q1–Q12 remain pending. LOG-01/02, REP-01–03 and DEL-01–03 remain incomplete.
