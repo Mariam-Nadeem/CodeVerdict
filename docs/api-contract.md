@@ -31,7 +31,7 @@ On protected routes check active session, role, resource scope and state on ever
 
 All Teacher routes require Teacher and authorized resource scope. Proposed scope is owned or explicitly shared resources pending confirmation of “all submissions”. Staff objects must never be reused as student responses.
 
-Problem fields are title, statementMarkdown, inputFormat, outputFormat, constraints, difficulty, tags[], timeMs, memoryMiB, marks, starters by language, markingNotes, comparison (exact, trimTrailing default, tokens, float with tolerance), countPublic, stopOnFailure and executionPercent/aiPercent summing to 100. Enforce platform ceilings and starter coverage. Case fields are visibility (public/hidden), input, expected and weight.
+Problem fields are title, statementMarkdown, inputFormat, outputFormat, constraints, difficulty, tags[], timeMs, memoryMiB, marks, starters by language, markingNotes, comparison (trimTrailing to ignore trailing whitespace by default, or exact, tokens or float with tolerance), countPublic, stopOnFailure and executionPercent/aiPercent summing to 100. Enforce platform ceilings and starter coverage. Case fields are visibility (public/hidden), input, expected and weight.
 
 | Route | Input → output |
 |---|---|
@@ -39,7 +39,7 @@ Problem fields are title, statementMarkdown, inputFormat, outputFormat, constrai
 | GET or PATCH /problems/{id} | → problem fields and lifecycle/version or edited fields → new draft version |
 | GET or POST /problems/{id}/cases | → staff case list or case fields → case ID and problem version |
 | PATCH or DELETE /problems/{id}/cases/{caseId} | case changes → version or remove → 204 |
-| POST /problems/{id}/cases/import | bounded JSON or CSV of cases (ZIP pending agreement) → IDs or row errors, reject traversal and excessive expansion |
+| POST /problems/{id}/cases/import | bounded ZIP, JSON or CSV bulk upload → IDs or safe archive, file or row errors. Apply [proposed ZIP controls](architecture.md#proposed-zip-controls). |
 | POST /problems/{id}/references | language,source → reference ID and initial verification job |
 | POST /problems/{id}/verify | referenceId,version → explicit re-verification job running all cases within limits |
 | POST /problems/{id}/publish or /problems/{id}/archive | version → status, require ≥2 public, ≥8 hidden including edges and max-size, current passing verification to publish |

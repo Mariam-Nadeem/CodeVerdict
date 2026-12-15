@@ -242,3 +242,199 @@ Stop for human review.
 - Output summary — Updated the decision register, joint review and branch handoff, architecture and AGENTS.md authentication responsibilities, draft API policy caveats and requirements status. Preserved historical entries.
 - Limitations and corrections — The first XML query returned no paragraphs. Descendant matching recovered the source and separate reads covered truncated output. This is not a LOG-01 code failure. No application, security, performance, container or CI tests ran. LOG-01/02, QA-15, REP-01–03 and DEL-01–03 evidence remains outstanding. Human review of these edits and PR merge are pending.
 - Evidence — Read the DOCX with Python zipfile and ElementTree. Inline Python compared tables with `git show HEAD`, confirming 65 unchanged requirement rows, 95 consecutive decisions unchanged except approval status, 73 joint IDs covered once across eight groups and 12 unchanged questions. Markdown links, anchors, table widths and current approval wording checks passed. Reviewed diffs. `git diff --check` passed and `git status -buall` showed seven unstaged documentation edits. `git check-ignore -v docs/reference/PBL.docx` confirmed exclusion and `sha256sum docs/reference/PBL.docx` matched the prior recorded hash before and after.
+
+## 2026-12-15 — PR #1 documentation corrections
+
+OpenAI Codex · CMP-01, Decisions 20–21 · LOG-01/02, QA-15, REP-01–03, DEL-01–03
+
+### User prompt (verbatim, no redactions)
+
+```text
+Perform a targeted documentation correction for CodeVerdict Pull Request #1 following Kinza's human review.
+
+Current branch: feature/project-foundation.
+Latest known commit: d353438.
+
+Read AGENTS.md, the original docs/reference/PBL.docx and all relevant project documentation.
+
+Kinza identified the following issues:
+
+1. Decision 21: Ignore trailing whitespace must be the default output comparison mode. Exact comparison must remain an optional mode.
+2. Decision 20: ZIP, JSON and CSV bulk test case uploads must be retained as university requirements.
+3. The AI usage log should reflect her actual eight group-wise responses.
+4. University clarification questions Q1–Q12 must remain pending.
+
+Authorized tasks:
+
+- Independently verify the first two findings against the original PBL.
+- Correct Decision 21 and retain all four comparison modes.
+- Correct Decision 20 to include ZIP, JSON and CSV bulk imports.
+- Document proposed ZIP security controls, including archive size limits, decompression limits, path traversal prevention and file validation.
+- Check requirements.md, decision-register.md, architecture.md, api-contract.md, joint-review.md and other relevant documentation for inconsistencies.
+- Make only necessary documentation corrections.
+- Record Kinza's review message, confirmed documentation mistakes, their detection and corrections in docs/ai-usage-log.md.
+- Do not fabricate individual group-wise responses. Their complete evidence is still awaiting receipt.
+- Preserve all other design approvals and conditions.
+- Keep Kinza's formal GitHub PR approval pending.
+- Preserve all 12 university clarification questions as pending.
+
+Restrictions:
+
+- Documentation changes only.
+- Do not modify application code.
+- Do not access or modify either Git stash.
+- Do not install dependencies or start containers.
+- Do not modify the original PBL document.
+- Do not change branches, stage, commit, push or merge.
+- Do not create another pull request.
+- Do not fabricate approvals, test results or AI-generated code mistakes.
+
+At the end, report:
+
+- Original PBL evidence.
+- Confirmed mistakes and corrections.
+- Files modified.
+- Documentation consistency checks.
+- Remaining approval evidence required.
+- Git status.
+
+Stop for human review.
+```
+
+### Review and output summary
+
+- Kinza’s follow-up, relayed in the prompt above, requested the PBL default and all bulk formats, actual group responses in the log and continued deferral of Q1–Q12. Her [earlier aggregate message](#phase-1-approval-evidence) remains the available design approval evidence. All eight individual responses await receipt and comparison.
+- Detection — The first XML query returned no paragraph text. Repeated with descendant matching in the original DOCX and compared §3.2 against CMP-01 and the PR documents using the register’s zero-based numbering.
+- P45 — Decision 21 narrowed the default to per-line spaces/tabs. It did not explicitly make exact match the default. Restored “ignore trailing whitespace” as the default, kept exact, token and floating-point modes optional and separated proposed semantics. The draft API already defaulted to trimTrailing.
+- P47 — Decision 20 and the draft import route incorrectly deferred ZIP. Restored required ZIP, JSON and CSV bulk imports alongside single entry. Clarified the separate student CSV expectation, updated the joint summary and proposed archive and expansion limits, traversal protection and file validation.
+- Both findings concern documentation and contribute zero AI-generated code failures to LOG-01. No application or security tests ran. All 95 conditional design approvals stand. Q1–Q12, human review of these edits and Kinza’s formal GitHub PR #1 approval remain pending.
+- Verification — Inline Python compared the register and questions with git show HEAD and checked Markdown tables, links and anchors. Only Decisions 20 and 21 changed, with all owners and approval statuses preserved. All 12 questions were unchanged. git diff --check passed, git status -sb showed six unstaged documentation edits and sha256sum confirmed the original PBL was unchanged.
+
+## 2026-12-15 — PR #1 group approval evidence
+
+OpenAI Codex · LOG-01/02, QA-15, REP-01–03, DEL-01–03
+
+### Group responses and full user prompt
+
+Verbatim prompt with Kinza’s responses as relayed by Mariam, without redactions.
+
+```text
+Complete the remaining human approval evidence update for CodeVerdict Pull Request #1.
+
+Current branch: feature/project-foundation.
+Current HEAD: d353438.
+
+The six documentation files containing the Decision 20 and Decision 21 corrections are currently modified and unstaged. Preserve all these corrections.
+
+Kinza has now provided her complete group-wise responses. The following is the actual human approval evidence relayed by Mariam:
+
+---
+
+**Group 1 – Foundation and Access**
+
+Agree with all Group 1 recommendations, subject to Q1 and Q12 remaining pending.
+
+I approve decisions 1, 6–7, 9 and 11–17. Q1 and Q12 remain pending university clarification.
+
+**Group 2 – Authoring**
+
+Agree with all recommendations, subject to Q8 remaining pending.
+
+I agree with decisions 18–22. I agree with decisions 23–24 subject to Q8 remaining pending and the stated safeguards.
+
+**Group 3 – Participation**
+
+Agree with all recommendations, subject to Q2, Q3 and Q4 remaining pending.
+
+I agree with the proposed participation workflow. Q2, Q3 and Q4 remain pending university clarification. Pause/resume stays deferred.
+
+**Group 4 – Execution**
+
+I approve decisions 36, 40–42, 44 and 46.
+
+Hidden-test information must remain protected across all student-facing interfaces and outputs.
+
+**Group 5 – Grades**
+
+Agree with all recommendations, subject to Q5, Q6 and Q7 remaining pending.
+
+Q5, Q6 and Q7 remain pending university clarification. Execution results, assessment grades and released feedback must remain separate.
+
+**Group 6 – AI**
+
+Agree with all recommendations, subject to Q9 remaining pending.
+
+I approve decisions 62–65 and 67. Q9 remains pending university clarification. AI-generated test candidates require human approval before becoming trusted tests.
+
+**Group 7 – API and Email**
+
+Agree with all recommendations.
+
+I approve decisions 70–81. The frontend and backend should follow the shared API contract, use safe error responses, and protect authentication, submission and email data.
+
+**Group 8 – Evidence and Scope**
+
+Agree with all recommendations, subject to Q11 remaining pending.
+
+I approve decisions 89–95. Q11 remains pending university clarification. Both execution and combined grading timings should be measured separately. Hints remain deferred, and integrity monitoring must be transparent.
+
+**Overall approval summary**
+
+- All 73 joint decisions across the eight groups were approved subject to their stated conditions.
+- Q1–Q12 remain pending university clarification.
+- My approvals are conditional design approvals, not confirmation that implementation, feasibility, security or performance have been verified.
+- Please update the AI usage log with these actual group-wise responses and preserve the pending questions and conditions accurately.
+
+---
+
+Authorized tasks:
+
+1. Compare these actual responses against all eight groups and all 73 joint decisions in the existing decision register.
+2. Identify any disagreements, omissions or additional conditions without inventing approvals.
+3. Record the complete verbatim group-wise responses in docs/ai-usage-log.md.
+4. Update docs/joint-review.md to reflect that the complete group-wise evidence has now been received and reviewed.
+5. Correct stale current-status references stating that individual group responses are unavailable. Preserve historical records showing that they were unavailable at the time of earlier reviews.
+6. Note that Q10 is not individually mentioned in the group responses but remains pending under Kinza's explicit overall statement covering Q1–Q12.
+7. Preserve the corrected Decision 20 requiring ZIP, JSON and CSV bulk imports.
+8. Preserve the corrected Decision 21 specifying ignore trailing whitespace as the default comparison mode.
+9. Preserve all 95 conditional design approvals and their existing safeguards. Do not interpret the earlier group responses as formal acceptance of the newly corrected PR.
+10. Keep Kinza's formal GitHub PR #1 approval pending.
+11. Record this actual prompt, comparison results and remaining limitations in the AI usage log.
+12. Verify documentation consistency and run git diff --check.
+
+Restrictions:
+
+- Documentation updates only.
+- Make only necessary approval-evidence corrections.
+- Do not overwrite or revert existing unstaged corrections.
+- Do not modify application code.
+- Do not access, apply, pop, drop or modify either Git stash.
+- Do not install dependencies or start containers.
+- Do not modify the original PBL document.
+- Do not change branches, stage, commit, push or merge.
+- Do not create another pull request.
+- Do not fabricate approvals, university answers, implementation evidence or test results.
+
+At the end, report:
+
+- Comparison results for all eight groups.
+- Coverage of all 73 joint decisions.
+- Any disagreements or omissions.
+- Files modified.
+- Confirmation that Decisions 20 and 21 remain corrected.
+- Confirmation that Q1–Q12 remain pending.
+- Documentation verification results.
+- Readiness for updating the existing PR #1.
+- Git status.
+
+Keep the report concise and actionable.
+
+Stop for human review.
+```
+
+### Comparison and limitations
+
+- The eight responses are now available. Earlier entries describe the evidence available at those reviews. Updated the [joint review](joint-review.md) and compared each group with the register. Groups 1–8 cover 11, 7, 11, 6, 14, 5, 12 and 7 decisions respectively. Groups 3 and 5 approve their full groups without enumerating IDs. The other six list matching IDs.
+- No missing joint decisions or disagreements found. Group 2 explicitly applies Q8 and safeguards to both 23 and 24, while the register names Q8 on 23. Preserve that qualification alongside pinned versions on 24. The other stated safeguards align with the existing design. Q10 concerns Mariam’s Decision 69 and remains pending through the overall Q1–Q12 statement alone.
+- All 95 approvals remain conditional and limited to design. The responses establish no technical verification or acceptance of the corrected Decisions 20–21 in PR #1. Human review of the update and Kinza’s formal GitHub approval remain pending. No application tests ran.
+- Verification — Inline Python confirmed 73 unique joint IDs, matching explicit ranges, 95 design approvals, the historical log checksum, Markdown table widths and local links. SHA-256 checks confirmed unchanged register, requirements, architecture, draft API, questions and PBL. git diff --check passed. git status -sb showed the same six unstaged documentation files.

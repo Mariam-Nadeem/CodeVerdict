@@ -25,8 +25,8 @@ The [requirements](requirements.md) govern all rows. See [joint review](joint-re
 | 17 | ADM-01 EDU-01 | Version Admin settings and enforce current safety ceilings | Mariam and Kinza | Design-approved | Agree treatment of incompatible tests. |
 | 18 | PROB-01 REF-01 | Pin immutable published versions, edit as drafts | Mariam and Kinza | Design-approved | Define history and version selection. |
 | 19 | SEC-01 REF-01 | Check counts and references, require judge confirmation of edge and maximum-size cases | Mariam and Kinza | Design-approved | Agree authoring evidence. |
-| 20 | CMP-01 | Single entry plus JSON and CSV imports | Mariam and Kinza | Design-approved | Decide ZIP support and safe limits. |
-| 21 | CMP-01 | Exact, per-line trailing spaces/tabs by default, tokens, absolute/relative float tolerance | Mariam and Kinza | Design-approved | Set newline, invalid number and tolerance rules. |
+| 20 | CMP-01 | Single test case entry plus required ZIP, JSON and CSV bulk imports | Mariam and Kinza | Design-approved | Agree archive layout, validation rules and safe limits. See [proposed controls](architecture.md#proposed-zip-controls). |
+| 21 | CMP-01 | Ignore trailing whitespace (default). Optional modes are exact match, token-by-token match and floating-point tolerance. | Mariam and Kinza | Design-approved | Propose ignoring per-line trailing spaces/tabs and using absolute/relative float tolerance. Set newline, invalid number and tolerance rules. |
 | 22 | REF-01 | Preliminary verification and mandatory current full pass before publication | Mariam and Kinza | Design-approved | Bind to version, limits, reference and cases. |
 | 23 | RUN-01 | Verified reference supplies custom expectations | Mariam and Kinza | Design-approved | Q8 define unavailable behavior and safe limits. |
 | 24 | EDU-01 PROB-01 | Draft, published and archived lifecycle | Mariam and Kinza | Design-approved | Preserve pinned versions. |
