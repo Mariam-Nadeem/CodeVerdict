@@ -353,3 +353,90 @@ On Node 24.24.0 from `backend/`, the sandbox initially denied loopback access (E
 | BF-04 extended | SEC-05 | Exercise readPort in backend/tests/app.test.ts | Default 3000, accept 1 and 65535, reject 11 invalid strings including whitespace, negatives and leading zeros | All matched | Pass | Yes | BF-R03 tests only |
 
 BF-R04 remains a future improvement for request parsing and database error classification. Only BF-R01 counts as a coding mistake. Kinza’s joint approval and Q1–Q12 remain pending. LOG-01/02, REP-01–03 and DEL-01–03 remain incomplete.
+
+## 2026-12-15 — Phase 2 database design and ERD
+
+Codex assisting Mariam on `feature/backend-foundation` at `72783de`. Full task prompt without redactions or omissions.
+
+```text
+Start Phase 2 — Database Design and ERD for CodeVerdict.
+
+Current branch: feature/backend-foundation.
+Latest verified commit: 72783de.
+
+The backend foundation and startup failure correction have been committed and pushed successfully. Mariam independently verified that all 5 automated tests and the production build passed.
+
+Read AGENTS.md, the original docs/reference/PBL.docx, all project documentation, the decision register, university clarification questions and existing backend implementation.
+
+Design a comprehensive PostgreSQL database using Prisma as the planned ORM.
+
+I authorize database design documentation only in this step.
+
+1. Identify all database entities required for the mandatory university requirements, including:
+   - Users, roles, sessions and account verification.
+   - Problems, problem versions, starter code and reference solutions.
+   - Public and hidden test cases.
+   - Tests, problem assignments, student participation and access codes.
+   - Student drafts, active language and submission attempts.
+   - Code execution jobs and execution results.
+   - AI assessments, generated test case candidates and AI audit records.
+   - Scoring, teacher overrides, rejudging and result releases.
+   - Email notifications, system settings and audit logs.
+
+2. Define proposed tables, fields, data types, primary keys, foreign keys, relationships, unique constraints, indexes and validation constraints.
+
+3. Design appropriate transaction boundaries and concurrency controls for future implementation.
+
+4. Explain how the design protects hidden test cases, student information, credentials and sensitive AI audit data.
+
+5. Preserve PostgreSQL as the authoritative source of persistent state.
+
+6. Support immutable published problem versions, historical submissions, reliable background jobs and recovery.
+
+7. Map database entities to existing requirement IDs.
+
+8. Create docs/database-design.md containing the proposed database design, constraints, security considerations and implementation notes.
+
+9. Create docs/erd.md containing a readable Mermaid Entity Relationship Diagram. Split it into logical modules if necessary.
+
+10. Clearly distinguish approved backend decisions from provisional joint decisions and unresolved university requirements.
+
+11. Keep schema choices affected by Q1–Q12 reversible or explicitly pending. Do not finalize policies without approval.
+
+12. Update docs/ai-usage-log.md with the actual prompt, generated design, decisions, limitations and Mariam's independently verified previous test results.
+
+13. Check consistency between the proposed database design, requirements, architecture and draft API contract.
+
+Restrictions:
+
+- Kinza's joint approval and all 12 university clarification answers remain pending.
+- Do not install Prisma or PostgreSQL yet.
+- Do not create an executable Prisma schema or migrations yet.
+- Do not create or start Docker containers.
+- Do not modify existing application source code.
+- Do not implement frontend functionality.
+- Do not alter the original university PBL document.
+- Do not stage, commit, push, merge or change branches.
+- Do not fabricate AI mistakes, test results or approvals.
+
+At the end, report:
+- Files created or modified.
+- Proposed database entities and their purpose.
+- ERD summary.
+- Important relationships and constraints.
+- Security and concurrency considerations.
+- Pending design decisions.
+- Readiness for Prisma implementation.
+- Git status.
+
+Keep the report concise and actionable.
+
+Stop for human review.
+```
+
+Mariam reported independent verification of the corrected foundation, 5/5 automated tests and production build passed. This is prior application evidence only.
+
+- Output summary — [Database design](database-design.md) proposes 53 tables with PostgreSQL constraints, Prisma handoff, access boundaries and transaction/recovery plans. [ERD](erd.md) groups principal relationships in eight diagrams. Proposed immutable content, durable expiry and work claims, restricted AI evidence and versioned release snapshots preserve history.
+- Decisions — Only the existing 22 design directions have Mariam's conditional approval. All 73 joint decisions and Q1–Q12 remain pending. Review active-language persistence, job versus resource IDs, attempt scope, score adjustments, correction releases and deletion policy before implementation. No contract or approval changed.
+- Evidence — Checked branch and HEAD with Git, read project docs, backend and local PBL via Python zipfile and ElementTree. Initial wildcard iterator returned no paragraphs. Re-read with descendant matching and recovered truncated sections separately. Compared requirements, architecture and draft routes manually. Inline Python checked all 53 table names against diagram entities, 97 diagram edges against FK pairs, eight Mermaid blocks, question rows, requirement references, relative links, table widths and whitespace. Corrected the checker’s initial assumption of three columns everywhere to validate each table independently. These are documentation checks, with no new LOG-01 coding mistake.
+- Limits — No Mermaid renderer available on PATH. No schema, migration, backend tests, build, containers, security or load trials in this step. Human review pending. QA-15, LOG-01/02, REP-01–03 and DEL-01–03 evidence remains incomplete.
