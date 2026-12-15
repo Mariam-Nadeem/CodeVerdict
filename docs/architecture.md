@@ -69,3 +69,31 @@ GitHub Actions on every push and PR follows CI-01 with containerized suites, cov
 ## Remaining conditions
 
 Use the [joint review](joint-review.md) for shared workflows and [university clarifications](university-clarifications.md) for Q1–Q12. The register governs ownership and conditions. Decision 69 requires an approved privacy-safe procedure and any necessary university clarification before separate real-model evaluation. Automated AI tests remain mock-only.
+
+## Phase 2 local credential boundary
+
+Mariam approved the [backend implementation direction](database-design.md#phase-2-backend-implementation-decisions--2026-12-15) separately from the conditional design register. Stage 1 covers configuration only (SEC-04/05, OPS-01/02, QA-01).
+
+The trusted setup process generates 32 random bytes per password, encoded as 64 lowercase hexadecimal characters. Fresh files use the complete template. Legacy extension accepts the original generated layout and checks both stored bootstrap URLs before discarding them in memory. Other layouts require review. A trusted loader checks all six passwords for reuse. It derives one runtime or migration connection per environment. Production is unsupported.
+
+| Target | Development | Test |
+| --- | --- | --- |
+| wsl | 127.0.0.1 port 5432 | 127.0.0.1 port 5433 |
+| compose | db port 5432 | db-test port 5432 |
+| Database | codeverdict | codeverdict_test |
+
+Pool and timing values must be positive canonical decimal integers. Stage 1 implementation ceilings for review are 20/10 connections, 30000 ms connect, 60000 ms statement, 120000 ms idle, 5000 ms per health setting and 60000 ms each for shutdown and startup. These validation limits are separate from the approved provisional defaults. The driver consumes these bounds at runtime.
+
+Unit, watch and offline Prisma child processes receive only a fixed PATH and test NODE_ENV from the launcher. The scoped database environment builder rejects inherited overrides. The launcher passes one validated connection to each live child. Prisma config accepts only the scoped migration URL for online work. Runtime uses the app adapter schema and search path. Startup checks effective identity, database, ownership and permissions before serving. Development requires separate cutover permission. Same-user filesystem access and Docker administration remain trusted boundaries. Separate internal bridges were configured and the test bridge was inspected live. Host publication failed on this engine. See the [verification procedure](../infra/postgres/README.md).
+
+Startup retries recognized transient failures with exponential delays from 100 to 1000 ms within the configured window. SIGINT and SIGTERM cancel startup and close HTTP intake. After 75% of the shutdown budget remaining connections are forcibly closed to leave time for database cleanup. A hard deadline bounds shutdown. The internal probe helper coalesces checks and caches bounded responses. It is tested separately and has no public route. REL-01 and shared health decisions remain open.
+
+## Implemented backend identity slice
+
+Mariam accepted Stages 2B–4 within their prior verified scope, including provisional 100–1000 ms retry, 75% drain cutoff and 500 ms query margin. The [identity migration](database-design.md) and [authentication handoff](auth-integration.md) describe the backend milestone Mariam accepted on 2026-12-15 within its tested scope. Decisions 9–13, 16–17 and 79 remain conditional.
+
+The web process receives runtime credentials only. Node crypto uses asynchronous Argon2id (64 MiB, three passes, one lane, 16-byte random salt), with a dummy computation on missing identities. Benchmark before production. Session and purpose tokens use 32 random bytes and SHA-256 lookup digests. Provisional lifetimes are eight hours and 30 minutes. Login rechecks the account revision under lock. Consumption locks account then token, checks database time, advances the revision and invalidates sibling tokens and sessions. Future credential and status writers must follow this protocol. Authorization rechecks active state and revision per request. Resource checks remain the responsibility of each new feature.
+
+Atomic 15-minute windows use HMAC subjects for email and connection IP. Six email attempts or 60 IP attempts per scope precede progressive pauses. Successful attempts also count. Review reverse proxy trust and shared campus NAT before deployment. The server requires exact HTTPS Origin and double-submit CSRF on mutations. Use a same-origin proxy and keep proxy logging free of cookies, tokens and payloads. See [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) and [CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+
+MAIL-01 currently has a test-only callback after commit. Durable transactional mail intents, encrypted payload handling, retry and delivery logs, Nodemailer, Mailpit and browser testing remain open. Do not connect a synchronous external sender here. Adapter errors or latency could disclose account existence and leave committed tokens unsent.

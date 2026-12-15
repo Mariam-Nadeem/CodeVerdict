@@ -1,0 +1,120 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model account {
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at  DateTime      @default(now()) @db.Timestamptz(6)
+  role        String        @db.VarChar(12)
+  state       String        @db.VarChar(24)
+  rev         Int           @default(1)
+  verified_at DateTime?     @db.Timestamptz(6)
+  revoked_at  DateTime?     @db.Timestamptz(6)
+  identity    identity?
+  sessions    session[]
+  tokens      token[]
+  edits       settings[]
+  events      audit_event[]
+
+  @@index([role, state])
+}
+
+model identity {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  user          String   @db.Uuid
+  owner         account  @relation(fields: [user], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  email         String   @db.VarChar(254)
+  email_key     String   @unique @db.VarChar(254)
+  name          String?  @db.VarChar(160)
+  password_hash String?  @db.VarChar(256)
+
+  @@unique([user])
+}
+
+model session {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  user        String    @db.Uuid
+  owner       account   @relation(fields: [user], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  digest      Bytes     @unique
+  expires     DateTime  @db.Timestamptz(6)
+  account_rev Int
+  revoked     DateTime? @db.Timestamptz(6)
+
+  @@index([user, expires, id])
+}
+
+model token {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  user        String    @db.Uuid
+  owner       account   @relation(fields: [user], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  digest      Bytes     @unique
+  expires     DateTime  @db.Timestamptz(6)
+  account_rev Int
+  purpose     String    @db.VarChar(10)
+  consumed    DateTime? @db.Timestamptz(6)
+  invalidated DateTime? @db.Timestamptz(6)
+
+  @@index([user, purpose, expires, id])
+}
+
+model throttle {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  scope         String    @db.VarChar(32)
+  subject_mac   Bytes
+  window_start  DateTime  @db.Timestamptz(6)
+  hits          Int
+  blocked_until DateTime? @db.Timestamptz(6)
+
+  @@unique([scope, subject_mac])
+}
+
+model audit_event {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  actor       String?  @db.Uuid
+  principal   account? @relation(fields: [actor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  action      String   @db.VarChar(48)
+  target_kind String   @db.VarChar(32)
+  target_id   String?  @db.Uuid
+  request_id  String   @db.Uuid
+  outcome     String   @db.VarChar(16)
+  detail      Json     @default("{}")
+
+  @@index([action, created_at, id])
+  @@index([actor, created_at, id])
+  @@index([target_kind, target_id])
+}
+
+model language {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  code       String   @unique @db.VarChar(24)
+  label      String   @db.VarChar(64)
+}
+
+model settings {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  rev            Int      @unique
+  editor         String   @db.Uuid
+  author         account  @relation(fields: [editor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  max_time_ms    Int
+  max_memory_mib Int
+  ai_enabled     Boolean
+  email_options  Json
+  runs_per_min   Int
+  pool_limits    Json
+
+  @@index([editor])
+}

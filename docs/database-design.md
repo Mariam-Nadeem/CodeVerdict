@@ -2,10 +2,10 @@
 
 Phase 2 proposal at `72783de` · [Modular ERD](erd.md) · [Requirements](requirements.md) · [Decision register](decision-register.md)
 
-The local university PBL §§2–5 governs functionality. The implementation currently serves application health only. No persistence, permissions, migration or recovery behavior has been demonstrated. All table names, types and enforcement mechanisms below are proposals.
+The local university PBL §§2–5 governs functionality. The restored backend includes PostgreSQL configuration and a Prisma connection probe. The identity milestone below identifies the implemented subset. Remaining tables and enforcement mechanisms are proposals.
 
 - **Mariam approved design directions only** for decisions 2–5, 8, 10, 37–39, 43, 45, 61, 66, 68–69 and 82–88. PostgreSQL owns durable truth, Prisma is the planned ORM, Redis/BullMQ transport IDs. Preserve isolated execution, Argon2id, progressive throttling, durable jobs and mail, restricted AI audits, mock tests and conditional operations/CI plans. Decision 69 remains conditional on privacy and university guidance.
-- **All 73 shared decisions await [joint review](joint-review.md)** including lifecycle, timing, scoring, projections and API behavior. Kinza has given no recorded approval. All [university questions](university-clarifications.md) remain open. Read the proposed checks below subject to the decision table at the end.
+- **All 73 shared decisions have conditional joint design approval** through [Kinza’s eight group responses](joint-review.md). Together with Mariam’s 22 decisions, all 95 retain their register conditions. [Q1–Q12](university-clarifications.md) remain pending. Read the proposed checks below subject to the decision table at the end.
 - The [architecture](architecture.md) assigns the API transactional admission, workers orchestration and the private runner execution. Only PostgreSQL determines whether an action committed, an attempt counts, a judgment is effective or a result is visible.
 
 ## Reading the dictionary
@@ -204,3 +204,28 @@ Plan typed relations, explicit FK names for repeated paths, decimal handling and
 - QA-01 through QA-09 — test timing, scoring, validation, wrong roles and parent substitution, hidden markers on every surface, hostile runner workloads and verdicts, AI injection and outage with mocks, fake mail, end-to-end release and ZAP. Add concurrent start, stale saves, cap races, duplicate expiry, publication edits, stale lease completion, Redis loss, rejudge and release rollback tests.
 - PERF-01, QA-10 through QA-12 — run parameterized Compose simulation including 50 students and concurrent Teachers. Reconcile IDs, expected verdicts, mock assessments and Mailpit receipts. Measure queue wait from dispatch to claim, separate retries, both submit latencies, median and p95, request success, errors and container CPU/memory. Check strict median under ten seconds and inspect query plans.
 - CI-01, QA-14, QA-15, LOG-01, LOG-02, REP-01 through REP-03 and DEL-02 through DEL-03 — container suites on every push and PR, automatic ≥70% backend line coverage, human-reviewed test table, AI evidence, reports and demonstration remain outstanding.
+
+## Phase 2 backend implementation decisions · 2026-12-15
+
+Mariam approved the following separately from the 95 conditional decisions (especially 2, 5, 6, 77, 83 and 88). Q1–Q12 remain pending. Shared health changes await Kinza. These are engineering decisions for OPS-01/02, SEC-04/05 and reliability work.
+
+- Preserve each bootstrap administrator. Use cv_migrator and cv_app in development, cv_test_migrator and cv_test_app in tests. The migrator owns schema `app` and its objects. Neither restricted login owns the database, inherits privileges, has privileged memberships, superuser, database or role creation, replication or RLS bypass. Runtime gets schema usage only and no default access to future objects. Review grants individually.
+- Explicit one-shot provisioning must stop on unexpected state. Separate development and test database networks. Protect supplemental configuration and scope each child process to its purpose.
+- Provisional API/test pool maxima are 5/2. In milliseconds, connect and statement timeouts are 3000 each, idle 10000, health budget and lifetime 1000 each, shutdown 10000 and transient-only startup retry window 15000. Improve graceful shutdown with bounded draining and guaranteed cleanup. Benchmark under PERF-01 before finalizing.
+- Only Stage 1 configuration and unit verification are authorized here. No grants, network, adapter, lifecycle or public health changes. Persistent recovery fixtures, coverage installation, development provisioning and cutover, shadow database strategy, models, migrations and seeds require separate authorization.
+
+Mariam accepted Stage 1 and authorized [Stage 2A](../infra/postgres/README.md) for implementation and static or unit checks only. The stock empty cluster policy creates the managed pair together. A partial installation fails closed. Existing complete installations are checked without credential or grant repair. Stage 2B test execution, persistent compatibility, development changes and Stage 3 activation remain separate decisions.
+
+### Historical status before the identity migration · 2026-12-15
+
+Mariam accepted Stage 2A within static and unit scope and authorized sequential test provisioning, restricted Prisma integration and lifecycle work. Live Stage 2B passed on PostgreSQL 17.12. Separate Compose migration and runtime probes passed. Stage 4 verified bounded pool use, statement failure and recovery, startup and SIGTERM exit, with no remaining restricted sessions. Direct WSL publication failed. See the [activation checklist](../infra/postgres/README.md#development-activation) and [AI log](ai-usage-log.md). Mariam subsequently accepted Stages 2B–4 within their verified scope.
+
+The pre-model audits intentionally reject unexpected objects. Before creating physical models, agree on the shadow database workflow, migration metadata ownership, app object allowlist and explicit per-object grants, then adapt and retest those audits. Persistent recovery, development activation, authentication, public health, coverage and performance remain outstanding. No shared approval changes.
+
+## Identity milestone implementation (AUTH-01/02, STU-01, ADM-01, SEC-04/05, DATA-01/02)
+
+Mariam accepted this subset on 2026-12-15. The migration and updated privilege checks supersede the pre-model audits above. Development activation, persistent recovery and demo seeding remain open.
+
+Migration 202612150001_identity implements account, identity, session, token, throttle, audit_event, language and settings. UUID primary keys, database creation timestamps, restrictive foreign keys and indexed lookup paths follow the identity table above. CHECK constraints restrict role, state, positive revisions and limits, digest size, expiry ordering, token purpose and terminal states. The email key trims and lowercases for unique lookup. Runtime audit inserts carry only action, identifiers, outcome and empty detail. Credential material stays outside these events.
+
+Initial settings use revision one, seeded Admin editor, 2000 ms, 256 MiB, five runs/minute, AI off, empty email options and one execution and AI slot each. These are provisional stored values. No execution enforcement, image profiles, heartbeat, settings editor or new revision publisher yet. Seed reruns preserve later settings and existing credentials. Deletion policy, university questions and conditional approvals remain unchanged.

@@ -1,2 +1,5 @@
 import tseslint from 'typescript-eslint';
-export default [...tseslint.configs.recommended];
+export default [
+  { ignores: ['src/generated/prisma/**'] },
+  ...tseslint.configs.recommended,
+];

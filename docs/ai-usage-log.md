@@ -441,6 +441,83 @@ Mariam reported independent verification of the corrected foundation, 5/5 automa
 - Evidence — Checked branch and HEAD with Git, read project docs, backend and local PBL via Python zipfile and ElementTree. Initial wildcard iterator returned no paragraphs. Re-read with descendant matching and recovered truncated sections separately. Compared requirements, architecture and draft routes manually. Inline Python checked all 53 table names against diagram entities, 97 diagram edges against FK pairs, eight Mermaid blocks, question rows, requirement references, relative links, table widths and whitespace. Corrected the checker’s initial assumption of three columns everywhere to validate each table independently. These are documentation checks, with no new LOG-01 coding mistake.
 - Limits — No Mermaid renderer available on PATH. No schema, migration, backend tests, build, containers, security or load trials in this step. Human review pending. QA-15, LOG-01/02, REP-01–03 and DEL-01–03 evidence remains incomplete.
 
+## 2026-12-15 — Codex, Phase 2 PostgreSQL and Prisma infrastructure
+
+Prompt (verbatim, no redactions)
+
+```text
+Continue Phase 2 of CodeVerdict — PostgreSQL and Prisma Infrastructure Setup.
+
+Current branch: feature/backend-foundation.
+Latest verified commit: ea55303.
+
+Read AGENTS.md, the original university PBL, requirements, architecture, draft API contract, decision register, university clarifications, database-design.md, erd.md and existing backend implementation.
+
+The proposed database design and ERD have been committed and pushed successfully.
+
+I, Mariam, authorize the initial database infrastructure implementation.
+
+Complete the following tasks:
+
+1. Select mutually compatible, stable PostgreSQL and Prisma versions compatible with the existing Node.js, TypeScript and Express configuration. Verify compatibility and document the selected versions.
+
+2. Install the required Prisma dependencies in the backend and update the package lockfile.
+
+3. Create an initial Docker Compose configuration for PostgreSQL with:
+   - A pinned PostgreSQL image version.
+   - Persistent named database volume.
+   - Database health check.
+   - Environment-based credentials.
+   - No hardcoded passwords or committed secrets.
+   - No unnecessary public network exposure.
+
+4. Update .env.example with the required database configuration placeholders. Keep actual local credentials in an ignored environment file. Never print or log credentials.
+
+5. Configure Prisma according to the selected version's supported configuration conventions.
+
+6. Create a reusable Prisma client and validate DATABASE_URL safely.
+
+7. Implement appropriate database connection lifecycle and graceful shutdown handling.
+
+8. Verify PostgreSQL connectivity through Prisma using a simple database query.
+
+9. Add database connection integration tests with an isolated test database. Preserve the existing five automated tests.
+
+10. Document the setup, startup, shutdown and testing commands in README.md.
+
+11. Run the existing lint, TypeScript, formatting, automated tests and production build checks. Run the database integration tests separately and report actual results.
+
+12. Update docs/ai-usage-log.md with the actual prompt, implementation, verification results, human decisions and limitations.
+
+Restrictions:
+
+- Do not implement all 53 proposed database tables yet.
+- Do not finalize policies affected by pending joint decisions or university clarifications.
+- Do not implement authentication, grading, execution, AI or frontend functionality.
+- Do not expose PostgreSQL publicly.
+- Do not delete existing Docker volumes or unrelated containers.
+- Do not expose database credentials in logs, reports or Git.
+- Preserve existing backend startup failure protections.
+- Do not claim that the complete application is Dockerized.
+- Do not stage, commit, push, merge or change branches.
+- Do not fabricate AI mistakes or testing evidence.
+
+Kinza's joint approval and all 12 university clarification answers remain pending.
+
+At the end, report:
+- Selected versions and compatibility.
+- Dependencies installed.
+- Files created or modified.
+- Docker container and database health status.
+- Prisma connectivity results.
+- Actual automated test and build results.
+- Security considerations.
+- Remaining limitations.
+- Git status.
+
+Stop for human review.
+```
+
 ## 2026-12-15 — Phase 1 shared foundation documentation
 
 ### Phase 1 approval evidence
@@ -796,3 +873,1324 @@ Stop for human review.
 - Evidence — Compared index stages 1–3 with Git and Python. Both versions retained the exact ancestor. After combining the histories, git diff --check passed and git status -sb showed this log as UU with six other paths staged.
 - Limits — The first DOCX iterator yielded no paragraphs. Descendant matching recovered §7. No application checks ran or new AI coding failure was identified. The index remains unmerged for human review.
 - Verification correction — The first record checker used a non-ASCII dash in a Python bytes literal and failed to parse. The corrected check uses the byte length of the two combined histories.
+
+## 2026-12-15 — Backend foundation stash conflict resolution
+
+OpenAI Codex · feature/backend-foundation · 6b60e62 · LOG-01/02, QA-15, REP-01–03, DEL-01–03
+
+### User prompt (verbatim, no redactions)
+
+```text
+Resolve the current stash application conflict in CodeVerdict.
+
+Current branch: feature/backend-foundation.
+Current HEAD: 6b60e62.
+
+The command `git stash apply 'stash@{1}'` restored the PostgreSQL and Prisma setup but produced a content conflict in docs/ai-usage-log.md.
+
+This is a stash application conflict, not an ongoing branch merge.
+
+Tasks:
+
+1. Read AGENTS.md and inspect the current Git status.
+2. Inspect the three conflict-stage versions of docs/ai-usage-log.md using the Git index.
+3. Preserve all existing AI usage records from the current backend branch.
+4. Preserve Kinza's eight group-wise responses, conditional design approvals, PR #1 corrections and university clarification status.
+5. Preserve the unique PostgreSQL and Prisma development records from the incoming stashed version.
+6. Preserve the previous merge conflict resolution record.
+7. Remove all conflict markers and avoid duplicate historical records.
+8. Maintain accurate chronology, original prompt evidence and actual verification results.
+9. Record this stash conflict resolution accurately in the AI usage log.
+10. Verify that all unique historical records from both versions have been preserved.
+11. Run git diff --check and inspect git status.
+12. Verify that the restored PostgreSQL and Prisma files remain unchanged during this task.
+
+Restrictions:
+
+- Modify only docs/ai-usage-log.md.
+- Do not modify any restored application or configuration files.
+- Do not apply either stash again.
+- Do not pop, drop, clear or modify either stash.
+- Do not restore the generated Prisma files yet.
+- Do not stage, unstage, commit or push any files.
+- Do not change branches.
+- Do not run git merge --abort or git reset.
+- Do not install dependencies.
+- Do not start Docker containers.
+- Do not generate Prisma files or run migrations.
+- Do not fabricate historical records, approvals or test results.
+
+At the end, report:
+
+- Conflict cause.
+- Records preserved from both versions.
+- Duplicate records avoided.
+- Conflict resolution details.
+- Verification results.
+- Current Git status.
+- Confirmation that both original stashes remain preserved.
+
+Stop for human review.
+```
+
+### Resolution and evidence
+
+- Both sides appended to the same 442 lines. Kept that history once, then the 77 lines saved at 11:58 PKT, then the branch’s 356 additional lines beginning with the 12:13 shared foundation commit. Only this log changed.
+- The stash supplied the infrastructure prompt alone. No implementation results or approvals were inferred. The initial DOCX iterator returned no paragraphs. Descendant matching recovered §7.
+- Python compared the combined history against Git index stages 1–3. Both versions were recoverable byte for byte, each shared or unique block occurred once and no conflict markers remained. `git diff --check` passed. `git status -sb` retained UU for the unstaged resolution. SHA-256 comparisons of other tracked and non-ignored untracked files, index entries and both stash IDs showed no changes.
+- No application checks ran. No new AI coding failure identified. Human review pending.
+
+## 2026-12-15 · Phase 2 review follow-up and verification · Codex
+
+OPS-01/02, LOG-01/02, QA-15, REP-01–03 and DEL-01–03. Human review of this entry and current work pending.
+
+### Earlier review and human evidence (retrospective summary)
+
+Mariam confirmed completion and her review of the earlier read-only PostgreSQL and Prisma technical review. Its original prompt, date and detailed findings were unavailable in the repository and current conversation. The earlier infrastructure prompt and stash resolution do not establish those findings. The checks below are new evidence.
+
+Mariam independently verified Docker Client and Server 29.10.1, Docker Desktop 4.102.0, Compose v5.8.1, local availability of postgres:17.12-bookworm and working engine connectivity in her normal Ubuntu WSL terminal. These are her reported results. No terminal transcript or original commands were supplied.
+
+### Current prompt (verbatim, no redactions)
+
+```text
+Continue Phase 2 backend foundation development for CodeVerdict.
+
+Current branch: feature/backend-foundation.
+Expected HEAD: 6b60e62.
+
+The previous read-only PostgreSQL and Prisma technical review has been completed and reviewed by Mariam.
+
+Mariam has now independently verified through the Ubuntu WSL terminal:
+
+- Docker Client and Server: 29.10.1.
+- Docker Desktop: 4.102.0.
+- Docker Compose: v5.8.1.
+- PostgreSQL image postgres:17.12-bookworm is locally available.
+- Docker engine connectivity is working from the normal WSL terminal.
+
+Perform the following limited implementation and verification tasks.
+
+1. Read AGENTS.md and the previous technical review findings.
+2. Verify the current branch, HEAD, Git status and preservation of both stashes.
+3. Record the previous technical review and Mariam's actual Docker verification evidence in docs/ai-usage-log.md.
+4. Correct outdated approval wording in README.md, docs/database-design.md and docs/joint-review.md.
+5. Preserve all 95 conditional design approvals, Kinza's eight group-wise responses and the pending status of Q1–Q12.
+6. Do not represent the proposed physical database design or ERD as implemented.
+7. Validate Docker Compose configuration without displaying expanded environment variables or credentials.
+8. Verify that the installed Prisma dependencies remain aligned with the lockfile.
+9. Run the existing npm run db:validate script from the backend directory.
+10. If validation succeeds, run npm run db:generate.
+11. Verify that the generated Prisma client exists in backend/src/generated/prisma and remains ignored by Git.
+12. Run the existing backend verification scripts:
+    - npm run typecheck
+    - npm run lint
+    - npm run format:check
+    - npm run build
+13. Run the existing non-database test suite using npm test if the preceding checks pass.
+14. Inspect the compiled Prisma client imports and confirm whether the build succeeded.
+15. Record actual commands, results, failures and limitations in docs/ai-usage-log.md.
+16. Run git diff --check, git diff --cached --check and inspect the final Git status.
+
+Restrictions:
+
+- Preserve all restored PostgreSQL and Prisma infrastructure work.
+- Do not apply, pop, drop, clear or modify either stash.
+- Regenerate the Prisma client instead of restoring historical generated files.
+- Do not install, upgrade or downgrade dependencies.
+- Do not modify package.json or the lockfile.
+- Do not create application database models.
+- Do not create or execute migrations.
+- Do not implement database seeding.
+- Do not start or stop Docker containers.
+- Do not execute database integration tests yet.
+- Do not implement database security hardening yet.
+- Do not modify application source code to fix verification failures without further human approval.
+- Do not stage, unstage, commit or push.
+- Do not change branches.
+- Do not expose secrets or actual credentials.
+- Do not fabricate historical evidence or verification results.
+
+If any verification command fails, report the exact failure and its likely cause. Do not proceed with dependent checks or perform unauthorized fixes.
+
+At the end, report:
+
+- Documentation corrections.
+- Docker Compose validation result.
+- Prisma validation and generation results.
+- Generated client Git ignore verification.
+- Typecheck, lint, formatting and build results.
+- Unit test counts and results.
+- Files created and modified.
+- Remaining technical and security blockers.
+- Final Git status.
+- Confirmation that both original stashes remain preserved.
+
+Stop for human review.
+```
+
+### Output and evidence (summary)
+
+- Corrected README.md, docs/database-design.md and docs/joint-review.md against the register and Git history. Preserved 22 + 73 conditional design approvals, eight responses and pending Q1–Q12. PR #1 merged. Physical design and ERD remain proposals.
+- Root `docker compose config --quiet` passed without printing configuration. No container operations or database tests. Restricted runtime roles remain outstanding before application data. The local bootstrap role has administrator privileges.
+- In backend, `node -v` returned v24.24.0. A Node comparison of installed Prisma package versions against package-lock.json and direct pins against package.json passed. `npm ls prisma @prisma/client @prisma/adapter-pg --depth=0` reported 7.10.1 for all three. `npm run db:validate` passed. `npm run db:generate` exited 1 with this diagnostic.
+
+```text
+/home/mariam/CodeVerdict/backend/src/generated/prisma exists and is not empty but doesn't look like a generated Prisma Client. Please check your output path and remove the existing directory if you indeed want to generate the Prisma Client in that location.
+```
+
+- Before generation, `find src/generated -type f` returned no files. Afterward, root `ls -laR backend/src/generated` showed only an empty models/ subdirectory under prisma/, likely triggering the nonempty directory guard. Left it intact. client.ts is absent. `git check-ignore -v backend/src/generated/prisma/client.ts` matched .gitignore line 162 and `git ls-files backend/src/generated` returned nothing.
+- Skipped `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build` and `npm test` after generation failed. Zero tests executed. Inspection with rg found pre-existing dist/db/client.js imports ../generated/prisma/client.js and that client imports ./enums.js, ./internal/class.js and ./internal/prismaNamespace.js. Current build unverified. No source fix or AI code failure attribution.
+- `git branch --show-current`, `git rev-parse --short HEAD` and `git status -sb` confirmed feature/backend-foundation at 6b60e62. `git diff --check` and `git diff --cached --check` passed. The 12 pre-staged files and eight untracked infrastructure files remain. Only the four documentation files have unstaged edits. `git stash list --format='%gd %H'` retained stash@{0} 66ae6ba76254cdf1fd505f5462cfab58df9943ed and stash@{1} d15cddd969f675b9ce3d00593a078590487a432f.
+
+## 2026-12-15 · Phase 2 Prisma generation retry · Codex
+
+LOG-01, QA-15. Human review pending.
+
+### Current prompt (verbatim, no redactions)
+
+```text
+Continue the Phase 2 backend foundation verification from your previous report.
+
+Current branch: feature/backend-foundation.
+Expected HEAD: 6b60e62.
+
+I, Mariam, approve the limited correction of the Prisma generation blocker.
+
+Perform the following tasks:
+
+1. Read AGENTS.md and your previous verification report.
+2. Verify the current branch, HEAD, Git status and both original stash identities.
+3. Inspect backend/src/generated/prisma again, including hidden files and symbolic links.
+4. Confirm that the directory contains only the empty models/ subdirectory, contains no files or symbolic links, and has no Git-tracked content.
+5. Only if these conditions are satisfied, remove the two empty directories using:
+
+   rmdir backend/src/generated/prisma/models
+   rmdir backend/src/generated/prisma
+
+6. Do not use rm -rf or any recursive deletion command. If unexpected content exists, stop and report it.
+7. From the backend directory, run:
+   - npm run db:validate
+   - npm run db:generate
+8. Verify that the newly generated Prisma client exists and remains ignored by Git.
+9. If generation succeeds, run:
+   - npm run typecheck
+   - npm run lint
+   - npm run format:check
+   - npm run build
+   - npm test
+10. Inspect the newly compiled Prisma client imports and verify that the current build succeeds.
+11. Record the actual generation failure, its cause, the authorized correction and all new verification results in docs/ai-usage-log.md.
+12. Preserve the existing historical evidence and all previous documentation corrections.
+13. Run git diff --check, git diff --cached --check and inspect the final Git status.
+
+Restrictions:
+
+- Do not modify either Git stash.
+- Do not restore old generated Prisma files.
+- Do not install, upgrade or downgrade dependencies.
+- Do not modify package.json or package-lock.json.
+- Do not modify application source code to fix additional failures without human approval.
+- Do not create application database models, migrations or seeds.
+- Do not start or stop Docker containers.
+- Do not execute database integration tests yet.
+- Do not implement database security hardening yet.
+- Do not stage, unstage, commit or push.
+- Do not change branches.
+- Do not expose credentials.
+- Do not fabricate verification results or classify the residual directory issue as an AI-generated code mistake without supporting evidence.
+
+If any command fails, report the exact error and stop before dependent checks.
+
+At the end, report:
+
+- Empty directory inspection and removal results.
+- Prisma validation and generation results.
+- Generated client Git ignore verification.
+- Typecheck, lint, formatting and build results.
+- Unit test counts and results.
+- Files created and modified.
+- Remaining blockers.
+- Final Git status.
+- Confirmation that both original stashes remain preserved.
+
+Stop for human review.
+```
+
+### Output and evidence (summary)
+
+- The preceding entry preserves the exact generation error (exit 1). Prisma rejected a nonempty output path without a recognizable client. The empty models/ directory alone made its parent nonempty. Its origin is unknown. No evidence supports attributing this to AI-generated code.
+- On feature/backend-foundation at 6b60e62, find -P, pathlib and git ls-files confirmed only those two directories, no hidden entries, files, symlinks or tracked content. Both authorized rmdir commands above succeeded in order.
+- In backend, `npm run db:validate` and `npm run db:generate` passed. Prisma 7.10.1 generated eight TypeScript files including nonempty client.ts. git check-ignore -v matched .gitignore line 162 for all eight. None tracked.
+- `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` passed. Fifteen dist JS files were newer than generated client.ts. Fresh dist/db/client.js imports ../generated/prisma/client.js, which imports @prisma/client/runtime/client, ./enums.js, ./internal/class.js and ./internal/prismaNamespace.js.
+- Sandboxed `npm test` exited 1 (3 passed, 5 failed). Three app tests and one server test reported `Error: listen EPERM: operation not permitted 127.0.0.1`. tests/server.test.ts:35 expected undefined and received `spawnSync /home/mariam/.nvm/versions/node/v24.24.0/bin/node EPERM`. The same command outside the sandbox passed 8/8 across 3 files without code changes.
+- Only this log was edited manually. No Docker operations or database integration tests. Restricted runtime roles and database verification remain pending.
+- Both git diff --check and git diff --cached --check passed. Final git status -sb retained 12 staged paths, four unstaged documentation edits and eight untracked files. Both stash IDs matched the preceding entry.
+
+## 2026-12-15 — Codex, Phase 2 isolated PostgreSQL runtime verification
+
+LOG-01/02, QA-15, OPS-01/02, REL-01, REP-01–03 and DEL-01–03. Human review pending for this run. Mariam accepted the previous verification per prompt. No new tool comparison or delivery claim.
+
+### Complete prompt (no redactions)
+
+```text
+Continue Phase 2 backend foundation development for CodeVerdict.
+
+Current branch: feature/backend-foundation.
+Expected HEAD: 6b60e62.
+
+Mariam has reviewed and accepted the previous verification results:
+
+- Prisma schema validation passed.
+- Prisma Client 7.10.1 generation passed.
+- Generated Prisma files are ignored by Git.
+- Typecheck, lint, formatting and build passed.
+- All eight unit tests passed after an authorized retry outside the restricted sandbox.
+- Both original Git stashes remain preserved.
+
+You are now authorized to perform limited PostgreSQL runtime verification and database integration testing.
+
+Tasks:
+
+1. Read AGENTS.md, README.md, compose.yaml, docs/database-design.md, the Prisma configuration, database client implementation and existing database integration tests.
+
+2. Verify the current branch, HEAD, Git status and both original stash identities.
+
+3. Inspect the existing Docker Compose database services, test profile, health checks, environment configuration, volumes and port bindings.
+
+4. Verify that the test database is isolated from the development database and cannot accidentally modify existing application data.
+
+5. Check Docker availability and validate the Compose configuration without exposing credentials.
+
+6. Inspect the existing local environment configuration. If required configuration is missing, report it and stop. Do not overwrite existing environment files or expose their contents.
+
+7. Identify the exact existing Compose service names and database integration test commands from the repository. Do not invent service names.
+
+8. Start only the required PostgreSQL services using the existing Docker Compose configuration. Do not start unrelated services.
+
+9. Wait for the required database health checks to pass.
+
+10. Verify the PostgreSQL version, database readiness and connectivity through the existing Prisma client.
+
+11. Execute the existing database integration test suite using the documented npm script.
+
+12. Verify successful database connectivity, expected failure handling, connection cleanup and database health endpoint behavior where covered by existing tests.
+
+13. Clearly distinguish tested behavior from untested behavior.
+
+14. Inspect the current database role privileges and report any security concerns. Do not modify database roles or permissions during this task.
+
+15. Stop only the test services started by this task after verification. Preserve existing containers, development services and database volumes.
+
+16. Record the complete prompt, actual commands, test results, permission issues, findings and remaining limitations in docs/ai-usage-log.md.
+
+17. Run git diff --check, git diff --cached --check and inspect the final Git status.
+
+Restrictions:
+
+- Do not apply, pop, drop, clear or modify either Git stash.
+- Do not install, upgrade or downgrade dependencies.
+- Do not modify application source code or configuration files.
+- Do not create application database models.
+- Do not create or execute migrations.
+- Do not implement database seeding.
+- Do not implement database security hardening yet.
+- Do not delete database volumes.
+- Do not run docker compose down -v or Docker prune commands.
+- Do not stop or remove unrelated containers.
+- Do not expose passwords, connection strings or secrets.
+- Do not stage, unstage, commit or push.
+- Do not change branches.
+- Do not fabricate verification results or AI-generated code mistakes.
+
+If a test fails, report its exact error with secrets redacted, identify the likely cause and stop before unauthorized corrections.
+
+If Docker or test execution requires additional sandbox permissions, request explicit approval for the necessary command.
+
+At the end, report:
+
+- Docker Compose validation.
+- Development and test database isolation.
+- PostgreSQL service startup and health.
+- Prisma runtime connectivity.
+- Database integration test counts and results.
+- Database health endpoint verification.
+- Database role and privilege findings.
+- Container and volume status.
+- Files created or modified.
+- Remaining security and technical blockers.
+- Final Git status.
+- Confirmation that both original stashes remain preserved.
+
+Stop for human review.
+```
+
+### Commands and findings (summary)
+
+Used cat, grep, find, ls, wc and git ls-files for repository inspection including AGENTS.md, README, Compose, database design excerpts, requirements, architecture, draft API, Prisma, env validation, client, scripts, server, health and tests. Used Python zipfile and ElementTree for relevant local PBL paragraphs. No private settings printed.
+
+```sh
+git status -sb
+git rev-parse HEAD
+git stash list --format='%gd %H %s'
+command -v docker
+docker compose version
+docker version --format '{{.Server.Version}}'
+node -v
+docker compose --profile test config --quiet 2>/dev/null && echo valid
+git check-ignore .env
+node --env-file=.env --input-type=module <<'JS'
+import {execFileSync} from 'node:child_process'
+import {readDatabaseUrl} from './backend/src/config/env.ts'
+try {
+const c=JSON.parse(execFileSync('docker',['compose','--profile','test','config','--format','json'],{stdio:['ignore','pipe','pipe']}))
+const a=c.services.db,b=c.services['db-test']
+for(const [s,t] of [[a,false],[b,true]]){
+const u=new URL(readDatabaseUrl(process.env[t?'TEST_DATABASE_URL':'DATABASE_URL'],t))
+const e=s.environment
+if(u.username!==e.POSTGRES_USER||u.password!==e.POSTGRES_PASSWORD||u.pathname!=='/'+e.POSTGRES_DB||s.ports.length!==1||s.ports[0].host_ip!==u.hostname||s.ports[0].published!==u.port||s.ports[0].target!==5432)throw 1
+}
+if(a.environment.POSTGRES_PASSWORD===b.environment.POSTGRES_PASSWORD||a.environment.POSTGRES_DB===b.environment.POSTGRES_DB||b.volumes?.length||!b.tmpfs.includes('/var/lib/postgresql/data')||a.volumes[0].type!=='volume')throw 1
+console.log('effective targets, credentials and storage checks passed')
+}catch{console.log('configuration check failed');process.exitCode=1}
+JS
+docker compose --profile test ps -a --format '{{.Service}} {{.State}} {{.Health}} {{.ID}}'; docker volume ls --filter label=com.docker.compose.volume=postgres_data --format '{{.Name}}'
+docker compose --profile test up -d --wait --no-recreate db-test
+docker compose --profile test exec -T db-test sh -c 'psql -X -w -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' <<'SQL'
+BEGIN READ ONLY;
+SHOW server_version;
+SELECT current_database()='codeverdict_test' AS isolated, rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolcanlogin,datdba=oid_role AS owns_db FROM (SELECT *,oid AS oid_role FROM pg_roles WHERE rolname=current_user) r JOIN pg_database ON datname=current_database();
+COMMIT;
+SQL
+docker inspect --format '{{.State.Health.Status}} {{json .HostConfig.Tmpfs}} {{range .Mounts}}{{.Type}} {{.Destination}}{{end}} {{json .NetworkSettings.Ports}}' codeverdict-db-test-1
+cd backend && npm run test:db
+# New shell at repository root
+docker compose --profile test exec -T db-test sh -c 'psql -X -w -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+SELECT count(*) AS other_client_sessions FROM pg_stat_activity WHERE backend_type='client backend' AND pid<>pg_backend_pid();
+SQL
+docker compose --profile test stop db-test
+docker compose --profile test ps -a --format '{{.Service}} {{.State}} {{.Health}} {{.ID}}'; docker volume ls --filter label=com.docker.compose.volume=postgres_data --format '{{.Name}}'
+git diff --check
+git diff --cached --check
+git status -sb -uall
+git stash list --format='%gd %H'
+```
+
+- Docker server probe initially reported “permission denied while trying to connect to the docker API at unix:///var/run/docker.sock”. Approved retry returned 29.10.1. Subsequent daemon operations and npm integration run used explicit approvals outside sandbox given prior loopback EPERM. Compose v5.8.1 validation passed. Node v24.24.0. Ignored root .env present. Effective configuration checks passed.
+- No project containers or Compose volumes labeled postgres_data listed initially. Only db-test required. Compose created codeverdict_default and codeverdict-db-test-1. Healthy via pg_isready (3s interval and timeout, 15 retries, 5s start period). PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1), loopback 5433 mapped to 5432, verified tmpfs at data path. Development db configured for loopback 5432 and named postgres_data, left offline. Distinct passwords and databases. Test URL guard pins endpoint and database without fallback. Only SELECT probes. No shared data mount. This does not sandbox arbitrary future test code with access to both environment settings.
+- QA-15 case DB-INT-01 (local evidence ID, OPS-01/02 partial, existing test, AI authorship unverified). Expected Prisma SELECT 1, codeverdict_test identity, disconnect and successful reconnect. All passed, 1/1 test in 1/1 file, 143 ms test, 576 ms total, exit 0. Finally disconnect completed. Zero other client sessions after process exit, no independent in-process leak assertion. No corrections or observed AI code failure.
+- No simulated database outage, failed authentication, failure-path cleanup or HTTP request in this suite. Prior unit coverage includes invalid configuration. Public health is application-only. REL-01 database, queue and runner status remain outstanding.
+- Test login owns database and has superuser, create database, create role, replication and bypass RLS privileges. Unsafe for application runtime. Restricted roles pending. No development role query or privilege change.
+- Stopped only db-test (d99d4703ce39 exited). Temporary data discarded. Network and stopped container retained. No postgres_data volume listed afterward or volumes removed. Only this log edited. Both diff checks passed. Same 12 staged paths, four unstaged documentation paths and eight untracked files on feature/backend-foundation at 6b60e62. Preserved stash@{0} 66ae6ba76254cdf1fd505f5462cfab58df9943ed and stash@{1} d15cddd969f675b9ce3d00593a078590487a432f.
+
+## 2026-12-15 · Codex · Read-only database planning (retrospective)
+
+Task prompt verbatim, no redactions
+
+```text
+Continue Phase 2 backend foundation development for CodeVerdict.
+
+Current branch: feature/backend-foundation.
+Expected HEAD: 6b60e62.
+
+Mariam has reviewed and accepted the previous PostgreSQL runtime verification report.
+
+Verified evidence:
+
+- Prisma Client generation succeeded.
+- Typecheck, lint, formatting and build passed.
+- All eight existing unit tests passed.
+- PostgreSQL 17.12 started successfully.
+- The existing database integration test passed.
+- Prisma connection, database identity, disconnection and reconnection were verified.
+- Post-test client sessions returned to zero.
+- The development database remained untouched.
+- Both original Git stashes remain preserved.
+
+The following issues remain outstanding:
+
+- Excessive privileges of the current test database role.
+- Least-privilege application database access.
+- Separate migration credentials.
+- Database-aware health reporting under REL-01.
+- Runtime database failure and recovery coverage.
+- Development database runtime verification.
+- Backend coverage verification.
+
+Perform a detailed read-only database security hardening and reliability planning review.
+
+Tasks:
+
+1. Read AGENTS.md, docs/requirements.md, docs/architecture.md, docs/decision-register.md, docs/database-design.md, docs/api-contract.md, README.md and the relevant existing infrastructure source files.
+
+2. Verify the current branch, HEAD, Git status and both original stash identities.
+
+3. Review compose.yaml, .env.example, environment initialization, environment validation, Prisma configuration, database client, server lifecycle and existing tests.
+
+4. Propose a least-privilege PostgreSQL role architecture separating:
+   - Bootstrap administrator.
+   - Schema owner or migration role.
+   - Application runtime role.
+
+5. Define the exact proposed permissions, ownership, schema access, table access, sequence access and default privileges for future application tables.
+
+6. Ensure the application runtime role cannot create databases, create roles, perform replication, bypass row-level security or perform unauthorized schema modifications.
+
+7. Propose a secure and idempotent role initialization mechanism compatible with fresh databases and existing PostgreSQL volumes.
+
+8. Explain how bootstrap, migration and runtime credentials will remain separate and how existing local environment configuration can be safely extended without exposing or overwriting secrets.
+
+9. Propose environment validation changes supporting both Ubuntu WSL development and future Docker Compose service-to-service connections.
+
+10. Propose stronger development and test database isolation, including protection against accidental test execution against development data.
+
+11. Review Prisma connection pool limits, connection timeouts, statement timeouts, error redaction and connection cleanup.
+
+12. Propose improvements to application startup, graceful shutdown and database failure handling.
+
+13. Propose database-aware health and readiness behavior consistent with the approved API contract and REL-01.
+
+14. Clearly distinguish database health implementation from future queue and runner health implementation. Do not report unimplemented components as healthy.
+
+15. Propose unit and integration tests covering:
+   - Correct runtime role permissions.
+   - Rejection of unauthorized database operations.
+   - Invalid credentials.
+   - Database unavailability.
+   - Database outage and recovery.
+   - Health endpoint behavior.
+   - Graceful shutdown.
+   - Connection cleanup.
+   - Development and test database isolation.
+   - Existing volume compatibility.
+
+16. Review potential Docker network isolation improvements without breaking the future backend, worker and migration architecture.
+
+17. Provide an ordered implementation plan identifying exact files to create or modify, dependencies between changes, risks, rollback strategy and verification commands.
+
+18. Map proposed changes to the relevant existing requirement IDs and approved decision IDs. Do not invent IDs.
+
+19. Identify any decisions requiring Mariam's approval, Kinza's approval or university clarification.
+
+20. Preserve the pending status of Q1–Q12 and distinguish approved architecture decisions from newly proposed implementation decisions.
+
+Restrictions:
+
+- This is a read-only planning task.
+- Do not modify any repository files, including documentation and AI usage logs.
+- Do not create or modify database roles.
+- Do not execute SQL against any database.
+- Do not start or stop Docker containers.
+- Do not modify environment files or reveal credentials.
+- Do not install or change dependencies.
+- Do not create application models, migrations or seeds.
+- Do not stage, unstage, commit or push.
+- Do not change branches.
+- Do not apply, pop, drop, clear or modify either stash.
+- Do not fabricate test evidence or implementation results.
+
+At the end, provide:
+
+A. Current security and reliability findings.
+B. Proposed database role and privilege matrix.
+C. Proposed environment and credential architecture.
+D. Proposed health endpoint behavior.
+E. Exact file-by-file implementation plan.
+F. Proposed security and reliability test matrix.
+G. Requirement and decision traceability.
+H. Risks and rollback strategy.
+I. Decisions requiring human approval.
+J. Final Git status and stash preservation confirmation.
+
+Stop for human review before implementing any changes.
+```
+
+Output summary. The test login owned its database with superuser privileges. Root file loading mixed credentials, migration identity and repeatable provisioning were absent, and the default network was shared. Development privileges were unverified. Pool bounds, startup, shutdown, recovery, REL-01 and coverage evidence remained incomplete. The report proposed seven stages from credential separation through provisioning, Prisma restrictions, lifecycle, joint health design, verification and acceptance. No implementation or tests in that review. Mariam confirmed review on 2026-12-15 and approved only the decisions detailed below.
+
+## 2026-12-15 · Codex · Stage 1 authorization and implementation
+
+Task prompt verbatim, no redactions
+
+```text
+Continue Phase 2 backend foundation development for CodeVerdict.
+
+Current branch: feature/backend-foundation.
+Expected HEAD: 6b60e62.
+
+I, Mariam, have reviewed the complete read-only database security and reliability planning report.
+
+I approve the following backend implementation decisions:
+
+1. Three-role PostgreSQL architecture.
+2. Preservation of existing bootstrap identities.
+3. Dedicated application schema named app.
+4. Restricted migration and runtime role attributes.
+5. Default-deny privileges for future application objects.
+6. Explicit one-shot provisioning jobs.
+7. Fail-closed handling of unexpected database state.
+8. Protected supplemental environment configuration.
+9. Process-level credential separation.
+10. Separate development and test database networks.
+11. Provisional connection pool and timeout defaults, subject to performance testing.
+12. Bounded transient-only startup retries.
+13. Improved graceful shutdown lifecycle.
+
+The proposed identities are:
+
+Development migration: cv_migrator
+Development runtime: cv_app
+Test migration: cv_test_migrator
+Test runtime: cv_test_app
+
+The proposed initial configuration values are:
+
+- API pool maximum: 5
+- Test pool maximum: 2
+- Connection timeout: 3000 ms
+- Statement timeout: 3000 ms
+- Idle timeout: 10000 ms
+- Health response budget: 1000 ms
+- Health result lifetime: 1000 ms
+- Shutdown deadline: 10000 ms
+- Startup retry window: 15000 ms
+
+These are approved provisional engineering defaults, not university-mandated values.
+
+The following remain pending separate authorization:
+
+- Disposable persistent-volume recovery fixtures.
+- Coverage provider installation.
+- Development database provisioning and cutover.
+- Prisma shadow database strategy.
+- Application models, migrations and seeds.
+
+All shared health API contract decisions remain pending Kinza's approval.
+
+All 95 existing conditional design approvals and Q1–Q12 statuses must remain unchanged.
+
+Implementation authorization for this task is limited to Stage 1: Credential configuration and environment isolation.
+
+Tasks:
+
+1. Read AGENTS.md and the complete previous security and reliability planning report.
+
+2. Verify the current branch, HEAD, Git status and both original stash identities.
+
+3. Record the previous planning prompt, findings and Mariam's actual approvals in docs/ai-usage-log.md.
+
+4. Record the approved implementation details separately from the original 95 design decisions. Do not fabricate Kinza's approval or university clarification.
+
+5. Implement Stage 1 using the previously proposed file-by-file plan:
+
+- .env.example
+- .gitignore
+- backend/scripts/init-env.mjs
+- backend/scripts/extend-env.mjs
+- backend/scripts/run-with-env.mjs
+- backend/src/config/env.ts
+- backend/src/config/database.ts
+- backend/package.json
+- backend/tests/database.test.ts
+- backend/tests/environment.test.ts
+
+6. Implement independent credential generation for bootstrap, migration and runtime identities in development and testing.
+
+7. Preserve existing environment files and bootstrap credentials. Implement a separate safe extension mechanism that refuses to overwrite existing files.
+
+8. Ensure private configuration files are ignored by Git and created with restrictive permissions.
+
+9. Implement strict validation of environment, database purpose, expected identity, host, port, database name, connection options, credential separation and bounded configuration values.
+
+10. Support the approved WSL and future Compose connection targets without accepting arbitrary database destinations.
+
+11. Implement process-level environment allowlisting. Ensure runtime and ordinary test processes cannot inherit unrelated bootstrap, migration or development credentials.
+
+12. Reject conflicting configuration and unsafe fallback behavior.
+
+13. Review transitional compatibility carefully. The restricted PostgreSQL roles do not exist yet. Do not switch the actual development or test database connections to nonexistent roles.
+
+14. If complete credential isolation requires Stage 2 or Stage 3 changes, implement and test the independent Stage 1 components and report the remaining activation dependency. Do not silently fall back to privileged runtime access.
+
+15. Use synthetic credentials and temporary files for environment tests. Do not execute the extension mechanism against Mariam's actual private environment yet.
+
+16. Add unit tests covering the proposed environment and credential rejection scenarios, including inherited environment variables, file overwrite protection and secret disclosure prevention.
+
+17. Update README.md and relevant design documentation to accurately describe Stage 1 implementation and remaining dependencies.
+
+18. Run applicable existing verification commands:
+
+- npm run db:validate
+- npm run db:generate
+- npm run typecheck
+- npm run lint
+- npm run format:check
+- npm run build
+- npm test
+
+19. Record actual test results, failures, corrections and limitations in docs/ai-usage-log.md.
+
+20. Run git diff --check, git diff --cached --check and inspect the final Git status.
+
+Restrictions:
+
+- Implement Stage 1 only.
+- Do not implement PostgreSQL role provisioning yet.
+- Do not execute SQL.
+- Do not start or stop Docker containers.
+- Do not modify the actual private environment files.
+- Do not expose passwords, connection URLs or secrets.
+- Do not change existing bootstrap credentials.
+- Do not install, upgrade or downgrade dependencies.
+- package.json changes are authorized only for necessary environment and verification scripts.
+- Do not modify dependency declarations or the package lockfile.
+- Do not change the public health API contract.
+- Do not implement new health endpoints.
+- Do not implement application models, migrations or seeds.
+- Do not execute database integration tests.
+- Do not modify either original stash.
+- Do not stage, unstage, commit or push.
+- Do not change branches.
+- Do not fabricate implementation evidence or AI-generated mistakes.
+
+If an unexpected architectural dependency prevents safe Stage 1 implementation, stop and explain it before expanding the implementation scope.
+
+At the end, provide:
+
+A. Approved decisions recorded.
+B. Stage 1 implementation summary.
+C. Exact files created and modified.
+D. Credential isolation architecture.
+E. Environment validation behavior.
+F. Unit test scenarios and actual results.
+G. Verification command results.
+H. Remaining activation dependencies.
+I. Security limitations and blockers.
+J. Stage 2 readiness assessment.
+K. Final Git status and confirmation that both original stashes remain preserved.
+
+Stop for human review.
+```
+
+### Stage 1 output and evidence · human review pending
+
+Mariam approved the three-role split, retained bootstrap identities, app schema, restricted attributes, default-deny objects, one-shot provisioning, fail-closed drift handling, protected supplement, process separation, isolated networks, provisional limits, transient-only bounded retries and improved shutdown. Names and values are in the verbatim prompt and [database design](database-design.md). This approval authorizes only Stage 1 work. No shared health approval, change to the 95 conditional decisions or clarification of Q1–Q12.
+
+Codex recovered the prior prompt and complete report from the prior session because the thread preview truncated it. Reviewed repository instructions, affected PBL sections, requirements, architecture, draft API, configuration, client, tests and baseline status. Implemented credential generation, exclusive protected file creation, legacy validation, environment filtering, strict role and destination checks and synthetic tests. Chose validation ceilings and a temporary launch block for review. Existing Prisma config reads a relative dotenv file. Verified the alternate working directory using `node ../node_modules/prisma/build/index.js validate --config ../prisma.config.ts` from backend/scripts. Scoped verification scripts avoid the root file. Live runtime and integration commands stop before connecting pending Stages 2–3. Same-user filesystem access remains possible.
+
+- Applied local Prettier to the affected scripts, config and unit tests. From backend, `npm run db:validate`, `npm run db:generate` (Prisma Client 7.10.1), `npm run typecheck`, `npm run lint`, `npm run format:check` and `npm run build` passed.
+- Initial sandbox `npm run test` had seven failures across app, server and environment suites. Observed listen and spawnSync EPERM and missing child output in two launcher assertions. Authorized retry `npm test` outside the sandbox passed all 22 tests in four files without changing code or weakening checks. Database configuration 11, environment 5, app 4, server 2. No confirmed AI code defect from this retry.
+- Synthetic temporary fixtures covered six credentials, restrictive permissions, reuse, duplicate keys, invalid legacy targets, overwrite refusal, inherited overrides, redacted failures, actual child environment, launch blocks, role/purpose and target combinations, redirects and numeric bounds. `git check-ignore .env .env.roles` confirmed both ignored.
+- No actual environment setup, SQL, Docker, integration, coverage, performance or privilege tests. Stage 2 needs separate authorization. Development cutover, persistent recovery fixtures, coverage install, shadow strategy, models, migrations and seeds remain pending. REL-01 unchanged. Evidence supports SEC-04/05, OPS-01/02 and QA-01 only in part. LOG-01/02, QA-15, REP-01–03 and DEL-01–03 remain ongoing. No reviewer assigned to this output.
+- Final `git diff --check` and `git diff --cached --check` passed. Reviewed script diff, cached summary and `git status -sbuall`. Same branch and HEAD 6b60e62, 12 pre-staged paths, 9 paths with unstaged tracked edits and 12 untracked files. Both stash hashes matched the earlier verification entry. No staging, dependency or lockfile edits by this task.
+
+## 2026-12-15 · Stage 2A · Codex
+
+Mariam confirmed review and acceptance of the Stage 1 report within authorized scope, including the 22-test retry and offline checks. She approved Stage 2A only. Prompt verbatim, no redactions.
+
+```text
+Continue Phase 2 backend foundation development for CodeVerdict.
+
+Current branch: feature/backend-foundation.
+Expected HEAD: 6b60e62.
+
+I, Mariam, have reviewed and accepted the Stage 1 credential configuration and environment isolation implementation report within its authorized scope.
+
+Accepted evidence:
+
+- All 22 unit tests passed on the authorized retry.
+- Prisma validation and generation passed.
+- Typecheck, lint, formatting and build passed.
+- Environment isolation and credential generation were verified using synthetic fixtures.
+- Actual private environment files and bootstrap credentials remain unchanged.
+- Both original Git stashes remain preserved.
+- Live database-backed commands are deliberately blocked pending restricted-role activation.
+
+I approve proceeding with Stage 2A: PostgreSQL provisioning and database isolation implementation, with static and unit verification only.
+
+The previously approved 13 backend implementation decisions remain valid.
+
+The approved role architecture is:
+
+Development:
+- Preserve the existing bootstrap identity.
+- Migration role: cv_migrator.
+- Runtime role: cv_app.
+
+Testing:
+- Preserve the existing test bootstrap identity.
+- Migration role: cv_test_migrator.
+- Runtime role: cv_test_app.
+
+Application schema: app.
+
+Perform the following tasks.
+
+1. Read AGENTS.md, the previous security and reliability planning report, the Stage 1 implementation report and all relevant current infrastructure files.
+
+2. Verify the current branch, HEAD, Git status and both original stash identities.
+
+3. Record Mariam's Stage 1 acceptance and Stage 2A authorization in docs/ai-usage-log.md.
+
+4. Review the Stage 1 implementation for compatibility with the proposed provisioning mechanism. Report any architectural inconsistency before expanding scope.
+
+5. Implement the previously proposed Stage 2 files:
+
+- compose.yaml
+- infra/postgres/provision.sh
+- infra/postgres/provision.sql
+- infra/postgres/verify-privileges.sql
+- infra/postgres/README.md
+- backend/scripts/verify-db-target.mjs
+
+Additional narrowly scoped test files may be created where necessary.
+
+6. Implement short-lived PostgreSQL provisioning jobs for development and testing:
+
+- db-provision
+- db-test-provision
+
+7. Ensure provisioning jobs receive only the credentials required for their authorized administrative purpose.
+
+8. Implement safe identifier and credential handling. Never expose passwords in command arguments, logs, shell tracing or diagnostic output.
+
+9. Implement an idempotent provisioning mechanism that:
+
+- Verifies the intended database and environment.
+- Verifies the expected bootstrap identity.
+- Serializes concurrent provisioning.
+- Creates missing managed roles.
+- Verifies existing managed roles.
+- Creates or verifies the dedicated app schema.
+- Establishes approved schema ownership.
+- Establishes approved default privileges.
+- Detects unexpected role memberships, ownership and credential conflicts.
+- Fails closed on unexpected database state.
+- Avoids destructive reconciliation.
+- Uses appropriate transaction boundaries.
+
+10. Enforce the approved migration and runtime role restrictions:
+
+- NOSUPERUSER.
+- NOCREATEDB.
+- NOCREATEROLE.
+- NOREPLICATION.
+- NOBYPASSRLS.
+- NOINHERIT.
+- No unauthorized privileged role memberships.
+- No runtime ownership of application objects.
+- No runtime schema creation privileges.
+- No runtime temporary-table creation privileges.
+- No runtime ability to assume the migration role.
+
+11. Account for privileges inherited through PUBLIC, including database CONNECT, TEMPORARY, schema CREATE and routine execution where relevant.
+
+12. Implement default-deny permissions for future application objects. Do not introduce blanket runtime access to future tables, sequences or routines.
+
+13. Ensure default privilege configuration applies to the actual object-creating migration role. Account for PostgreSQL global defaults where necessary.
+
+14. Implement read-only privilege verification scripts covering effective privileges, role memberships, ownership and database identity.
+
+15. Implement separate development and test Compose networks while preserving:
+
+- Existing development named volume.
+- Existing temporary test storage.
+- Loopback-only published ports.
+- Existing test profile.
+- Existing PostgreSQL image version.
+- No Docker socket access for application services.
+
+16. Implement fail-closed database target preflight checks.
+
+17. Ensure the future test provisioning workflow cannot target the development database, development volume or development credentials.
+
+18. Ensure existing-volume compatibility is handled conservatively. Unexpected roles, objects, ownership or credentials must cause a safe failure rather than automatic reassignment, deletion or rotation.
+
+19. Preserve Stage 1 credential isolation and existing private environment files.
+
+20. Do not activate the restricted runtime credentials yet. Preserve the deliberate blocking of database-backed npm commands until Stage 3 activation is separately authorized.
+
+21. Add applicable static and unit tests using synthetic configuration and temporary fixtures. Cover target rejection, configuration isolation, provisioning input validation and secret disclosure prevention.
+
+22. Perform static review of all SQL and shell scripts. Check shell syntax using the appropriate installed shell.
+
+23. Validate Docker Compose configuration without displaying expanded environment variables or credentials.
+
+24. Run applicable backend verification commands:
+
+- npm run db:validate
+- npm run db:generate
+- npm run typecheck
+- npm run lint
+- npm run format:check
+- npm run build
+- npm test
+
+25. Update relevant documentation and record actual implementation evidence, failures, corrections and limitations in docs/ai-usage-log.md.
+
+26. Prepare a separate, exact Stage 2B live test-only provisioning procedure for subsequent human approval. Include:
+
+- Safe synthetic or isolated test credential preparation.
+- Test-only container and network verification.
+- First provisioning execution.
+- Repeated provisioning for idempotency verification.
+- Effective privilege inspection.
+- Unauthorized-operation rejection tests.
+- Credential authentication checks.
+- Safe cleanup.
+- Development database protection.
+
+Do not execute this procedure yet.
+
+27. Run git diff --check, git diff --cached --check and inspect final Git status.
+
+Restrictions:
+
+- Implement Stage 2A only.
+- Do not execute SQL against any live database.
+- Do not create actual PostgreSQL roles yet.
+- Do not run provisioning jobs yet.
+- Do not start, stop or recreate Docker containers.
+- Do not modify actual private environment files.
+- Do not execute the environment extension mechanism against Mariam's actual environment.
+- Do not modify or rotate existing credentials.
+- Do not expose passwords, connection URLs or secrets.
+- Do not modify or delete existing database volumes.
+- Do not provision or modify the development database.
+- Do not activate restricted Prisma runtime connectivity yet.
+- Do not implement Stage 3 or subsequent stages.
+- Do not execute database integration tests.
+- Do not install, upgrade or downgrade dependencies.
+- Do not modify dependency declarations or the lockfile.
+- Do not change the public health API contract.
+- Do not create application models, migrations or seeds.
+- Do not create persistent-volume recovery fixtures yet.
+- Do not modify either original stash.
+- Do not stage, unstage, commit or push.
+- Do not change branches.
+- Preserve all 95 existing conditional design approvals.
+- Preserve the pending status of Q1–Q12.
+- Do not assume Kinza's approval.
+- Do not fabricate test results, security evidence or AI-generated mistakes.
+
+If safe implementation requires expanding the approved scope, stop and explain the dependency before proceeding.
+
+At the end, provide:
+
+A. Stage 1 acceptance and compatibility review.
+B. Stage 2A implementation summary.
+C. Exact files created and modified.
+D. PostgreSQL role and privilege policy.
+E. Provisioning and idempotency mechanism.
+F. Credential handling and isolation controls.
+G. Development and test network separation.
+H. Existing-volume protection.
+I. Static and unit test results.
+J. Docker Compose validation results.
+K. Remaining security limitations.
+L. Exact proposed Stage 2B live test-only verification procedure.
+M. Stage 3 activation dependencies.
+N. Final Git status and original stash preservation confirmation.
+
+Clearly distinguish implemented scripts from live verified database permissions.
+
+Stop for Mariam's human review.
+```
+
+### Stage 2A output summary · Mariam's review pending
+
+- Reviewed AGENTS, affected PBL and register sections, architecture, draft contract, prior security and Stage 1 reports, configuration, Compose, Prisma and launcher boundaries. The Stage 1 protected loader and fixed identifiers support the admin path. Prisma still reads a relative file and validates runtime-only targets. Kept it outside provisioning. No launch, API or approval changes. All 13 backend decisions retained, 95 conditional decisions unchanged, Q1–Q12 pending. No Kinza approval inferred.
+- Updated compose.yaml, README.md, architecture, database design and this log. Added infra/postgres/{README.md,provision.sh,provision.sql,verify-privileges.sql}, backend/scripts/verify-db-target.mjs and backend/tests/provisioning.test.ts. Explicit isolated jobs, private synthetic test-only rendering, catalog checks, advisory transaction lock, SCRAM prompts and authentication, default-deny policy and read-only audit are implemented. Partial installations stop for review. Checked PostgreSQL 17 documentation on libpq, psql, creator defaults and ACL inspection and reviewed upstream initialization and prompt handling. The runbook contains the exact proposed Stage 2B procedure.
+- Mistake during script inspection. Invoked node backend/scripts/init-env.mjs --help in the repository expecting help. This script has no help mode and uses exclusive file creation. Command failed with diagnostics suppressed. Existing .env timestamp remained earlier than this work and no supplement appeared. No claim of a byte comparison. Did not invoke extension on the real setup. Restricted prepare-test to a new empty owner-only temporary directory. Moved synthetic unit input from Node arguments to stdin, tightened rendered service allowlists and made initial ACL checks independent of item order.
+- Backend npm run db:validate, db:generate (Prisma 7.10.1), typecheck, lint, format:check and build passed. Initial sandbox npm test had 18 passes and 7 failures in app, server and environment suites including listen and spawnSync EPERM. Authorized retry passed 25/25 across five files. After refinements, reran typecheck, lint, format:check, build and the three focused tests successfully. Final authorized npm test again passed 25/25. New cases cover malformed job inputs, trace suppression, networks, storage, role or secret substitution, unexpected configuration, target changes and SQL structure. These are static and synthetic checks only.
+- /bin/sh -n infra/postgres/provision.sh (dash) and bash -n on extracted runbook blocks passed. Reviewed SQL and shell manually. Compose v5.8.1 config --no-interpolate --quiet passed with /dev/null env file. Synthetic prepare-test and development preflight rendered config --format json privately. Test-only config --quiet passed with both test profiles. Removed temporary synthetic settings and model. No actual database connections, SQL execution, container lifecycle, live privilege evidence, integration, performance or coverage checks. No real credential, volume, dependency, lockfile or private file changes.
+- The Stage 2B gate remains open. Verify stock ACLs, OIDs, SCRAM pipe handling, authentication, effective denials, idempotency, isolated network and storage live after approval. Authentication follows commit. Existing-volume recovery, development authorization, Prisma migration and schema selection and activation are separate. Same-user and Docker administrator access remain trusted. OPS-01/02, SEC-04/05 and QA-01 have partial evidence only. REL-01 unchanged. LOG-01/02, QA-15, REP-01–03 and DEL-01–03 remain ongoing.
+- Reviewed tracked changes, new files and status. git diff --check and git diff --cached --check passed on feature/backend-foundation at 6b60e62. Same 12 staged and 9 unstaged tracked paths, 18 untracked files including six new files. Both stash hashes match the original record. No staging or branch operations.
+
+## 2026-12-15 · Codex · Phase 2 sequential gates
+
+Mariam accepted Stage 2A within static and unit scope. Prompt summary, no sensitive material redacted. Continue feature/backend-foundation at 6b60e62 through live isolated Stage 2B, then restricted Prisma Stage 3 and bounded lifecycle Stage 4 only after each gate passes. Correct defects, verify all applicable checks, update evidence, preserve development, secrets, dependencies, API, approvals, Git state and stashes. Report files, counts, failures, blockers, activation and readiness for final review.
+
+Stage 2B output summary (OPS-01/02, SEC-04/05, QA-15 partial). Sandbox Docker socket denied. Authorized local Docker 29.10.1, Compose v5.8.1, cached image sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7. My added exec -T identity check consumed piped Bash input, causing early successful exit without provisioning. Detected missing job output, saw teardown, discarded that run. Repeated extracted infra/postgres/README.md blocks via bash -c with stdin closed and explicit version query. Fresh cv2b-mrl5kxkyzwmw passed synthetic prepare-test, service and volume checks, exclusive internal testing bridge, loopback binding configuration and tmpfs inspection. Healthy PostgreSQL 17.12 codeverdict_test. Two successful jobs, identical snapshots including after probes. Migrator 16385 owns app 16387, runtime 16386 usage only. Both CONNECT without TEMP, database CREATE or elevated flags. Three SCRAM successes and three incorrect password denials, 12 SQLSTATE 42501 denials, three rollback-only default access checks passed. Scoped teardown and empty label checks passed. No development activity. Human review pending.
+
+Stage 3 output summary. Removed root dotenv loading, scoped runtime and migration settings, configured app and effective session checks, restored gated commands. Prisma validation/generation, build, format, typecheck and lint passed before fixture helper. Unit run 24/26 with two 5s environment subprocess timeouts. Raised only those harness deadlines to 20s, retry 26/26. Live host migration failed. Diagnostic Compose port returned :0 despite requested binding and both roles returned P2010 DatabaseNotReachable. My temporary test loopback relay did not establish verified sessions and was removed. Repeated with read-only Node and backend mounts on the isolated bridge. cv2b-lfwgymn4bxsm passed migration check and 2/2 runtime Vitest cases including reconnect and migration mismatch. Fixtures torn down. Direct host path remains unavailable here. No grant or network relaxation. Stage 4 proceeds against verified Compose target.
+
+Stage 4 output summary · human review pending. OPS-01/02, SEC-04/05, REL-01 and QA-01 partial. Implemented validated runtime limits, transient retry classification, cancellation, bounded HTTP drain and disconnect, safe errors and an internal coalescing probe. Chose 100–1000 ms backoff, 75% drain cutoff, 500 ms client query margin and an explicit development acknowledgment. No shared API changes. Replaced deprecated Vite runner config loader with native after warning.
+
+| QA-15 local case | Expected and actual evidence | Result |
+| --- | --- | --- |
+| DB-LIFE | Retry transient errors only, redact permanent failures, bound stalls and probes, recover after expiry. Nine synthetic lifecycle cases behaved as expected. | Pass |
+| DB-ROLE | Compose migration identity passed separately. Runtime verified and reconnected, rejected migration identity. | 2/2 integration |
+| DB-REC | Five concurrent requests used at most two backend PIDs. PostgreSQL reported 3000 ms statement timeout. Slow probe returned unavailable, long query rejected with P2010 and identity query recovered. | 1/1 integration |
+| DB-TERM | Real server emitted ready, SIGTERM exited 0 without stderr. Administrator counted zero restricted sessions after client exit. | 1/1 integration |
+
+Final backend npm run db:validate, db:generate, typecheck, lint, format:check, build and npm test passed (35/35 in six files). Repeated runbook preparation through first provisioning on cv2b-b41eqyeb3e9w, then node backend/scripts/fixture-check.mjs "$work" "$network" passed migration and 4/4 integration cases. Scoped teardown and label checks passed. docker compose --env-file /dev/null -f compose.yaml config --no-interpolate --quiet passed. git diff --check and git diff --cached --check passed. No actual persistent restart, host success, in-flight forced drain, coverage, CI, PERF-01 or development evidence. LOG-01/02, QA-15, REP-01–03 and DEL-01–03 ongoing. Approval register and Q1–Q12 unchanged.
+
+Original milestone prompt verbatim, no redactions.
+
+```text
+Continue CodeVerdict Phase 2 backend foundation development.
+
+Current branch: feature/backend-foundation.
+Expected HEAD: 6b60e62.
+
+I, Mariam, have reviewed and accepted the completed Stage 2A implementation within its static and unit verification scope.
+
+Verified evidence:
+- Stage 1 credential configuration completed.
+- Stage 2A PostgreSQL provisioning scripts implemented.
+- Separate development and test network configuration implemented.
+- All 25 unit tests passed.
+- Prisma validation, generation, typecheck, lint, formatting and build passed.
+- Docker Compose configuration validation passed.
+- Both original Git stashes preserved.
+- Live PostgreSQL provisioning has not yet been executed.
+
+Assignment 2 is the almost working version of the same PBL project. We need to accelerate development while preserving mandatory security requirements.
+
+I authorize the following combined implementation milestone. Complete the stages sequentially, with verification gates between them. Do not stop for routine intermediate human reviews.
+
+Read AGENTS.md, the approved project documentation, the security planning report and the Stage 2A implementation report.
+
+Verify the current Git state and preserve all existing valid work.
+
+## Stage 2B — Live isolated PostgreSQL provisioning
+
+Execute the reviewed Stage 2B procedure documented in infra/postgres/README.md.
+
+- Use a unique disposable test-only Compose project.
+- Use independently generated synthetic credentials.
+- Verify that the configuration excludes all development services, credentials and volumes.
+- Start only the isolated test database.
+- Verify database readiness and actual server identity.
+- Execute the provisioning job.
+- Verify restricted-role authentication.
+- Repeat provisioning and verify idempotency.
+- Verify effective privileges and ownership.
+- Test unauthorized-operation rejection.
+- Verify default-deny permissions for newly created application objects.
+- Verify actual network isolation.
+- Test incorrect credential rejection.
+- Record actual PostgreSQL and Docker results.
+
+Correct implementation defects within the authorized scope and rerun affected checks.
+
+Do not proceed to Stage 3 until live provisioning and privilege verification pass.
+
+## Stage 3 — Prisma migration and runtime identity separation
+
+Implement the previously approved Stage 3 architecture.
+
+- Separate Prisma migration and runtime credentials.
+- Configure the dedicated app schema.
+- Enforce restricted runtime identity.
+- Implement effective database identity verification.
+- Preserve process-level credential isolation.
+- Support approved WSL and Docker Compose targets.
+- Prevent ordinary application processes from receiving administrative credentials.
+- Prevent privileged fallback.
+- Restore database-backed commands with appropriate fail-closed activation checks.
+- Verify restricted Prisma connectivity using the isolated test database.
+- Add and execute relevant unit and database integration tests.
+
+Do not create permanent application models or migrations yet.
+
+## Stage 4 — Database reliability and lifecycle
+
+After Stage 3 verification passes, implement the previously approved internal reliability improvements.
+
+- Bounded database connection pools.
+- Approved connection, statement and idle timeouts.
+- Bounded transient-only startup retries.
+- Safe startup failure handling.
+- Graceful shutdown.
+- Connection cleanup.
+- Sanitized database error reporting.
+- Database failure and recovery tests.
+- Internal bounded database health probing where appropriate.
+
+Use the previously approved provisional engineering defaults.
+
+Do not change the public health API response contract or introduce new public health endpoints until joint approval is recorded.
+
+## Final verification
+
+Run all applicable checks:
+
+- Prisma validation and generation.
+- Typecheck.
+- Lint.
+- Formatting.
+- Build.
+- Unit tests.
+- Database integration tests.
+- Restricted-role security tests.
+- Database failure and recovery tests.
+- Docker Compose configuration validation.
+- Git diff checks.
+
+Update README.md, infrastructure documentation, implementation status and docs/ai-usage-log.md with actual evidence.
+
+Record genuine AI mistakes, their detection and corrections without fabricating examples.
+
+Clean up only temporary resources created specifically for this verification.
+
+## Restrictions
+
+- Do not modify the actual development database.
+- Do not modify existing private environment files.
+- Do not delete existing containers or volumes.
+- Do not expose credentials or secrets.
+- Do not weaken security controls to make tests pass.
+- Do not use privileged runtime fallback.
+- Do not install or change dependencies without approval.
+- Do not create permanent application models, migrations or seeds yet.
+- Do not change the public health API contract.
+- Do not assume Kinza's approval.
+- Preserve all 95 conditional design approvals and pending Q1–Q12.
+- Do not modify either original Git stash.
+- Do not stage, commit, push or change branches.
+- Do not fabricate test or implementation evidence.
+
+Proceed without routine intermediate reviews. Stop only for significant security issues, unexpected database state, necessary scope expansion or an unresolved verification failure.
+
+At completion, provide a consolidated report containing:
+
+1. Stage 2B live verification results.
+2. Stage 3 implementation and restricted Prisma connectivity results.
+3. Stage 4 reliability implementation and verification results.
+4. Exact files created and modified.
+5. Unit, integration and security test counts.
+6. Actual failures and corrections.
+7. Remaining blockers.
+8. Exact requirements for safe development database activation.
+9. Readiness for physical database models, migrations and authentication.
+10. Final Git status and original stash preservation.
+
+Stop for final human review.
+```
+
+### 2026-12-15 — backend milestone A–E (LOG-01/02, QA-15, REP-01–03, DEL-01–03)
+
+Prompt summary (no secret redactions, repository instructions supplied separately). Mariam accepted Stages 2B, 3 and 4 within prior verified scope and provisional retry, drain and timeout defaults. Continue feature/backend-foundation at 6b60e62 through reviewed SQL and restricted Compose deploy, identity/settings models, authentication and email boundary, explicit essential seed, automated checks and Kinza handoff. Preserve health, shared contracts, 95 conditional approvals, Q1–Q12, private environments, existing resources, index and stashes. Stop for human review. Initial inspection found pre-existing mixed changes and two stashes. Docker socket denied inside sandbox. Approved image inventory found PostgreSQL 17.12. Human review of this milestone pending.
+
+Interim output and corrections. Generated the identity domain from the database design. An initial offline diff emitted no SQL and then a schema-engine error. Debugging with only offline inputs identified a missing datasource. A dedicated offline configuration and the installed engine produced the diff. Removed public schema creation and added transaction, constraints and explicit grants. The first fresh Compose run applied one migration, repeated with no pending migrations, passed four database tests and the post-deploy audit. Built authentication, seed and tests. First sandbox unit attempt passed 30 of 37 with loopback and subprocess failures. Authorized npm test passed 37 of 37. These environment failures do not establish generated-code defects.
+
+The expanded fixture command exited successfully after adding registration, login, recovery, invitation, session, seed and denial tests. Review found the initial migration granted table-wide UPDATE and the expiry tests rewrote issued rows. Restricted UPDATE to service columns and changed expiry tests to insert already expired fixtures. Added post-run administrator assertions for sanitized audit metadata, one seed event and one completed migration, and a cleanup inventory. No dependency installation or real mail.
+
+<details>
+<summary>Original milestone prompt, no redactions (repository instructions separate)</summary>
+
+```text
+Continue CodeVerdict development on feature/backend-foundation.
+
+Expected HEAD: 6b60e62.
+
+I, Mariam, accept the completed Stage 2B, Stage 3 and Stage 4 implementations within their verified scope.
+
+Accepted evidence:
+- Live PostgreSQL provisioning and idempotency passed.
+- Restricted migration and runtime identities verified through Compose.
+- All 35 unit tests and 4 database integration tests passed.
+- Live authentication, unauthorized-operation and default-deny checks passed.
+- Database reliability and graceful shutdown verified within the tested scope.
+- Both original Git stashes preserved.
+
+I also accept the documented implementation choices of exponential retry delays from 100 to 1,000 ms, 75% shutdown draining cutoff and 500 ms client query timeout margin as provisional engineering defaults.
+
+Assignment 2 requires an almost working version of CodeVerdict. We must now prioritize functional application development.
+
+Direct WSL database connectivity and existing development database activation may remain deferred. Continue database-backed development and testing through isolated Docker Compose environments.
+
+Read AGENTS.md and all relevant approved requirements, architecture, API contract, database design, decision register and infrastructure documentation.
+
+Implement the following milestone sequentially without stopping for routine intermediate reviews.
+
+## Part A — Migration workflow and database security adaptation
+
+- Adapt the pre-model database audit policy to support legitimate application tables and migrations.
+- Preserve strict migration/runtime identity separation.
+- Preserve default-deny privileges.
+- Implement explicit least-privilege grants for application objects.
+- Ensure runtime cannot modify migration history or perform schema changes.
+- Establish a reproducible migration workflow using reviewed, version-controlled SQL migrations.
+- Use Prisma migrate deploy for applying reviewed migrations.
+- Use schema-diff or an isolated disposable shadow database for migration generation where necessary.
+- Never grant CREATEDB or administrative privileges to the ordinary runtime or migration role.
+- Verify migration execution and repeated deployment using disposable PostgreSQL fixtures.
+- Add a container-compatible one-shot migration mechanism.
+
+## Part B — Physical database models
+
+Implement the first application database domain using the approved database design.
+
+Include the required models for:
+
+- User accounts and role identities.
+- Admin, Teacher and Student roles.
+- Secure server-side sessions.
+- Email verification tokens.
+- Password reset tokens.
+- Authentication throttling.
+- Audit events.
+- Supported programming languages.
+- Platform settings and settings versioning where required by the approved design.
+
+Use appropriate constraints, indexes, foreign keys, timestamps and uniqueness rules.
+
+Do not invent business requirements that contradict the approved documentation.
+
+Do not implement unresolved university decisions as irreversible behavior.
+
+Generate and review the initial migration SQL. Apply it only to isolated test databases.
+
+Verify database constraints, migration repeatability and effective runtime permissions.
+
+## Part C — Authentication and authorization
+
+Implement the authentication functionality defined in the approved API contract.
+
+Include:
+
+- Secure Argon2id password hashing.
+- Separate admin login.
+- Teacher and Student login.
+- Student registration.
+- Secure session creation, validation and revocation.
+- Logout.
+- Email verification token generation and consumption.
+- Password reset token generation and consumption.
+- Authentication throttling.
+- CSRF protection.
+- Secure cookie configuration.
+- Role-based authorization middleware.
+- Account status enforcement.
+- Generic authentication errors that prevent account enumeration.
+- Sanitized security audit events.
+
+Use cryptographically secure token generation. Store token hashes rather than plaintext tokens where appropriate.
+
+Implement the approved email delivery boundary for verification and password reset. If the complete mail infrastructure is not yet available, use an explicit test adapter and document the remaining integration requirement. Never falsely report that real emails have been delivered.
+
+Use the approved API contract without silently changing shared endpoints or response structures.
+
+If a required dependency is missing, provide the exact package, purpose and proposed version for approval. Continue independent implementation tasks where possible.
+
+## Part D — Initial administrator and essential seed
+
+Implement an explicit, idempotent essential seed mechanism.
+
+- Create the initial administrator using environment-provided credentials.
+- Seed supported programming languages and essential platform settings.
+- Never hardcode real passwords.
+- Never print credentials.
+- Reject missing or insecure production administrator credentials.
+- Verify repeated seeding does not create duplicates.
+
+Full demonstration data, problems, tests and sample submissions will be implemented in a later milestone.
+
+## Part E — Automated verification
+
+Implement and execute relevant tests covering:
+
+- Database migrations and constraints.
+- Explicit runtime grants.
+- Unauthorized schema modification rejection.
+- Password hashing and verification.
+- Valid and invalid login.
+- Separate administrator authentication.
+- Registration and duplicate accounts.
+- Session expiry and revocation.
+- Verification and reset token expiry and single-use enforcement.
+- Authentication throttling.
+- CSRF protection.
+- Wrong-role access rejection.
+- Unauthorized access.
+- Essential seed idempotency.
+- Credential and sensitive data disclosure prevention.
+
+Run all applicable Prisma, TypeScript, lint, formatting, build, unit and isolated integration checks.
+
+Preserve all existing passing tests.
+
+## Documentation and collaboration
+
+Update:
+
+- README.md
+- docs/database-design.md
+- Relevant architecture and implementation documentation.
+- docs/ai-usage-log.md
+
+Record actual prompts, implementation results, failures, AI mistakes and corrections.
+
+Provide Kinza with a concise frontend integration summary of the implemented authentication endpoints, request/response structures, cookies, CSRF flow and error handling.
+
+## Restrictions
+
+- Do not modify the actual development database or existing private environment files.
+- Do not delete existing containers or volumes.
+- Use isolated disposable database environments for migrations and tests.
+- Do not weaken database permissions or security controls.
+- Do not expose secrets.
+- Do not change the approved technology stack.
+- Do not change shared API contracts without joint approval.
+- Do not change the public health API contract pending Kinza's approval.
+- Preserve all 95 conditional design approvals and pending Q1–Q12.
+- Do not modify either original Git stash.
+- Do not install dependencies without approval.
+- Do not stage, commit, push or change branches yet.
+- Do not fabricate evidence.
+
+Proceed through implementation and verification without unnecessary intermediate planning reports.
+
+At completion, provide a consolidated report containing:
+
+1. Migration workflow and database security implementation.
+2. Physical models and relationships implemented.
+3. Authentication features and endpoints implemented.
+4. Essential seed implementation.
+5. Actual unit, integration and security test results.
+6. Genuine failures and corrections.
+7. Exact files created and modified.
+8. Frontend integration instructions for Kinza.
+9. Remaining blockers and incomplete features.
+10. Final Git status and stash preservation.
+11. Readiness for Admin, Teacher and Student feature development.
+
+Stop for human review.
+```
+
+</details>
+
+Final evidence (2026-12-15, pending human review). In backend, npm run db:validate, npm run db:generate, npm run typecheck, npm run lint, npm run format:check and npm run build passed. Authorized npm test passed 37/37 across seven files. From root bash infra/postgres/test.sh exited zero on the narrowed grant policy. One migration applied, repeat had no pending migrations, two essential seed runs succeeded, four database and five authentication integration tests passed. Repeated provisioning audit, SCRAM and denial probes, history and sanitized audit assertions and fixture cleanup passed. Git diff checks passed. HEAD 6b60e62, original stashes 66ae6ba and d15cddd. No development activation, browser tests, live mail, coverage, ZAP, performance run, CI or persistent recovery verification. Human acceptance of this milestone remains pending.
+
+## 2026-12-15 — Human acceptance and Git checkpoint
+
+**Reviewer and decision** — Mariam accepted the database migration, eight physical models, backend authentication and essential seed within the verified scope above. This supersedes the pending milestone review. She confirmed 46 passing tests (37 unit, four database and five authentication integration). The checkpoint uses the earlier run. No tests were rerun for this documentation and Git task.
+
+**Codex prompt** (verbatim, no redactions)
+
+```text
+I, Mariam, accept the completed database migration, physical models, authentication and essential seed milestone within its verified scope.
+
+All 46 automated tests passed.
+
+Before proceeding with additional features, create a safe Git checkpoint.
+
+- Verify the current branch is feature/backend-foundation.
+- Review all staged, unstaged and untracked implementation files.
+- Verify that no private environment files, credentials, generated Prisma artifacts, build outputs or temporary fixtures will be committed.
+- Check for accidental secret disclosure in the proposed commit.
+- Preserve both original Git stashes.
+- Record human acceptance in docs/ai-usage-log.md.
+- Document the provisional authentication parameters and remaining limitations.
+- Run Git diff checks.
+- Stage only reviewed, intended project files, including all required source files, migrations, tests and documentation.
+- Commit the verified implementation with an appropriate descriptive commit message.
+- Push to origin feature/backend-foundation.
+
+Do not merge into main, change branches, modify private environment files or delete stashes.
+
+Report the commit hash, pushed branch, final Git status and any blockers.
+```
+
+**Output summary** — Codex checked the branch, both stash IDs, staged and working changes, untracked paths and ignore rules. A local pattern scan found no apparent credentials in the proposed files. Matches included test markers, environment references and Git hashes. Updated stale review wording and documented [provisional authentication parameters and limitations](auth-integration.md#provisional-backend-parameters). No implementation changes or new AI code failures during checkpoint preparation. New documentation awaits human review. Shared contract decisions, demo seed and outstanding QA and delivery evidence remain open (AUTH-01/02, DATA-01/02, MAIL-01, QA-13/15, LOG-01/02, REP-01–03, DEL-01–03).

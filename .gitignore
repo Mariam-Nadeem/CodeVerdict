@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 # Local university source and build output
 /docs/reference/PBL.docx
 build/
+/backend/src/generated/prisma/
+# Private supplemental database configuration (also covered by .env.*)
+/.env.roles

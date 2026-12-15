@@ -6,17 +6,24 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=../.env src/server.ts",
-    "start": "NODE_ENV=production node --env-file-if-exists=../.env dist/server.js",
+    "dev": "node scripts/run-with-env.mjs dev",
+    "start": "node scripts/run-with-env.mjs start",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src tests --max-warnings=0",
+    "lint": "eslint src tests scripts prisma.config.ts --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "node scripts/run-with-env.mjs unit",
+    "test:watch": "node scripts/run-with-env.mjs watch",
+    "db:generate": "node scripts/run-with-env.mjs generate",
+    "db:validate": "node scripts/run-with-env.mjs validate",
+    "test:db": "node scripts/run-with-env.mjs integration",
+    "env:init": "node scripts/init-env.mjs",
+    "env:extend": "node scripts/extend-env.mjs"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "express": "^5.1.0"
   },
   "devDependencies": {
@@ -24,10 +31,11 @@
     "@types/node": "^24",
     "@types/supertest": "^6",
     "eslint": "^10",
-    "typescript-eslint": "^8",
     "prettier": "^3",
+    "prisma": "7.10.1",
+    "supertest": "^7",
     "typescript": "^5.9",
-    "vitest": "^4",
-    "supertest": "^7"
+    "typescript-eslint": "^8",
+    "vitest": "^4"
   }
 }
