@@ -2395,3 +2395,220 @@ Report the commit hash, push status, security findings and final Git status.
 **Dependency review** — npm ls --all passed. Node 24.24.0 satisfies the declared engine ranges in the backend lockfile. Both npm audit and npm audit --omit=dev reported three high entries, zero critical, attributable to the pre-existing prisma 7.10.1 → @prisma/config 7.10.1 → effect 3.20.0 chain ([regular expression denial of service](https://github.com/advisories/GHSA-7589-6fvf-x4pw)). Application reachability remains unverified. The suggested Prisma 6 downgrade requires compatibility review. Mailpit v1.27.8 falls within the [thumbnail denial-of-service advisory](https://github.com/axllent/mailpit/security/advisories/GHSA-379p-g4f4-hq5h), patched in 1.32.0. Restrict the catcher to isolated synthetic mail. Review upgrades and retest before wider use. No full container image scan was performed.
 
 **Open findings** — The earlier authentication registration failure remains unexplained despite two passing reruns. The pg warning about concurrent queries on a single client remains unresolved before pg 9. The acceptance excludes persistent activation and recovery, external SMTP, separate worker deployment, database separation for student academic reads, browser and performance evidence, CI, coverage, ZAP, execution, reference verification, publication, judging, assessment management and submissions. All 95 design conditions and Q1–Q12 remain open as previously recorded. QA-15, LOG-01/02, REP-01–03 and DEL-01–03 evidence remains partial. New checkpoint notes await human review.
+
+## 2026-12-15 · Teacher assessment drafts at 6ca71f6 · human review pending
+
+LOG-01/02, QA-15, REP-01–03, DEL-01–03. User prompt verbatim, no redactions.
+
+```text
+Continue CodeVerdict development on feature/backend-foundation from the latest verified Git checkpoint.
+
+Read AGENTS.md and the approved requirements, architecture, API contract, database design, decision register and relevant integration documentation.
+
+The Admin management, email infrastructure and Teacher problem-bank milestone has been accepted within its verified scope. All 61 existing automated tests passed.
+
+Assignment 2 is approaching. Prioritize functional implementation and concise reporting rather than repeated planning documents.
+
+Implement the following modules sequentially with verification gates.
+
+## Module 1 — Teacher assessment management
+
+Implement the approved assessment database models, migrations and APIs.
+
+Include:
+
+- Assessment creation, editing, listing and details.
+- Teacher ownership and authorization.
+- Selection of published problem versions.
+- Assessment opening and closing timestamps.
+- Personal assessment duration.
+- Allowed programming languages.
+- Submission limits.
+- Scoring configuration.
+- Execution and AI scoring weights.
+- Unique assessment joining codes.
+- Optional assessment passwords stored securely.
+- Student assignment management.
+- Assessment lifecycle and publication validation.
+- Assignment notification through the existing email infrastructure.
+- Server-authoritative UTC timestamps.
+- Audit events.
+
+Preserve immutable published problem versions and enforce assessment prerequisites.
+
+Keep publication blocked wherever required dependencies are unavailable.
+
+Do not silently resolve pending university clarification questions.
+
+## Module 2 — Secure Docker execution engine
+
+Implement the approved isolated execution architecture for:
+
+- Python.
+- C++.
+- JavaScript.
+
+Implement:
+
+- Dedicated execution service.
+- Redis and BullMQ job infrastructure.
+- Separate run and submission queues according to the approved architecture.
+- Durable job state and recovery.
+- Configurable worker concurrency.
+- Fresh disposable execution containers.
+- Isolated compilation and execution.
+- Non-root execution.
+- Disabled container networking.
+- Read-only root filesystem and bounded temporary storage.
+- CPU, wall-time, memory, process and output limits.
+- Dropped Linux capabilities and no-new-privileges.
+- Bounded compilation.
+- Reliable timeout handling and container cleanup.
+- Safe input delivery through stdin.
+- Output comparison outside the execution sandbox.
+- Actual execution time and memory measurement.
+- Bounded infrastructure retries.
+
+Never mount the Docker socket into the web API or student execution containers.
+
+Use the approved dedicated runner and restricted Docker daemon architecture. If safe runner isolation cannot be established, stop and report the blocker instead of weakening security.
+
+Never expose database credentials, environment secrets, host files, hidden expected outputs or other test cases to student execution containers.
+
+Implement deterministic verdict classification:
+
+- Accepted (AC)
+- Wrong Answer (WA)
+- Compilation Error (CE)
+- Runtime Error (RE)
+- Time Limit Exceeded (TLE)
+- Memory Limit Exceeded (MLE)
+- Output Limit Exceeded (OLE)
+- Internal Error
+
+Internal infrastructure failures must not unfairly penalize students.
+
+Reuse the implemented output comparison modes.
+
+Do not simulate successful execution or fabricate verdicts.
+
+## Module 3 — Reference solution verification and publication
+
+Connect the Teacher problem bank to the real execution engine.
+
+Implement:
+
+- Reference solution verification against every configured test case.
+- Actual time and memory limit enforcement.
+- Verification job status.
+- Sanitized verification results.
+- Reference verification invalidation when relevant problem content changes.
+- Minimum two public and eight hidden test cases.
+- Validation of test case weights and problem configuration.
+- Actual publication only after successful verification.
+- Immutable published problem snapshots.
+- Authorization and audit logging.
+
+Enable assessment publication only when its required prerequisites are genuinely satisfied.
+
+## Module 4 — Testing and verification
+
+Preserve all existing passing tests.
+
+Add and execute tests covering:
+
+- Assessment creation and validation.
+- Teacher ownership and wrong-role denial.
+- Assessment timing and joining-code constraints.
+- Queue processing and recovery.
+- Actual execution in all three supported languages.
+- All applicable verdict categories.
+- Output comparison correctness.
+- Reference solution success and failure.
+- Publication prerequisite enforcement.
+- Hidden test case disclosure prevention.
+- Sandbox security and resource-limit enforcement.
+- Container cleanup after failures.
+
+Perform controlled malicious-code containment tests only in the isolated authorized test environment, including infinite loops, excessive process creation, excessive memory and output, and unauthorized file and network access.
+
+Do not run unsafe workloads until containment controls are established.
+
+Run Prisma validation and generation, typecheck, lint, formatting, build, unit tests and isolated integration tests.
+
+If new packages or Docker images are required, request approval together with exact versions, purposes and security considerations. Continue independent tasks while approval is pending.
+
+## Documentation and frontend handoff
+
+Update README.md, architecture, database design, implementation status, frontend integration documentation and docs/ai-usage-log.md.
+
+Document actual implementation evidence, genuine AI mistakes and corrections.
+
+Provide Kinza with assessment-management and reference-verification integration details.
+
+## Restrictions
+
+- Preserve all 95 conditional design approvals and pending Q1–Q12.
+- Preserve both original Git stashes.
+- Do not modify the existing development database or private environment files.
+- Do not delete existing containers or volumes.
+- Use isolated disposable environments for verification.
+- Do not weaken security controls.
+- Do not expose secrets or hidden test data.
+- Do not silently change shared API contracts.
+- Do not change the public health API contract without recorded joint approval.
+- Do not install unapproved dependencies.
+- Do not implement the AI judge in this milestone.
+- Do not fabricate test results.
+- Do not commit, push or merge until human review.
+
+Proceed without unnecessary intermediate reviews.
+
+At completion, report actual implemented features, execution results for each language, verdict coverage, sandbox security evidence, migration and queue verification, test counts, files changed, frontend integration details, remaining blockers and readiness for Student participation, runs and submissions.
+
+Stop for human review.
+```
+
+**Output summary** — Implemented draft storage, Teacher APIs, assignment intents held until publication, role transition checks, audit and tests. Empty draft pins, code format, validation bounds and holding mail are provisional. The dedicated restricted daemon was unavailable. Stopped before runner, queue, language execution, hostile tests and reference verification. No new packages or images installed. See architecture and staff handoff.
+
+**Review corrections** — I initially updated provisioning privileges without updating the separate runtime check for 22 relations. Source review found the mismatch before the migration check ran. Updated the runtime count to 27 and matched the table and column grants. I also initially dispatched assignment and publication requests using path suffixes, which could misclassify a trailing slash. Switched to the Express matched route pattern before testing. These were code review findings. Neither caused an observed test failure.
+
+**Evidence summary** — Backend npm run db:validate, db:generate, typecheck, lint, format:check and build passed. The first sandboxed unit run passed 39 of 46 with seven failures including EPERM. After adding ten unit cases, npm test with approved process and loopback access passed 56/56. bash infra/postgres/test.sh passed 16/16 including one new assessment workflow. Five migrations, repeat deploy, repeat seed, privilege checks, sanitized audit and fixture cleanup passed. Existing pg concurrent query deprecation warning persists. No coverage, ZAP, performance or browser evidence added. Pending human review.
+
+## 2026-12-15 · Mariam’s acceptance and end-of-day checkpoint
+
+Prompt verbatim, no redactions.
+
+```text
+I, Mariam, accept the completed Teacher assessment draft-management milestone within its verified scope.
+
+All 72 automated tests passed.
+
+I accept incomplete assessment drafts and holding assignment notifications until publication as provisional implementation decisions.
+
+Create a safe end-of-day Git checkpoint.
+
+- Verify branch feature/backend-foundation and base commit 6ca71f6.
+- Review all 17 changed and newly created files.
+- Check for accidental secret disclosure.
+- Record my acceptance in docs/ai-usage-log.md.
+- Preserve all documented security findings and unresolved blockers.
+- Run Git diff checks.
+- Stage only reviewed and intended project files.
+- Commit and push to origin feature/backend-foundation.
+- Verify remote synchronization and a clean working tree.
+- Preserve both original Git stashes.
+- Document the exact development continuation point for the next session.
+
+Do not merge into main, change branches, install dependencies, modify private environment files or the development database.
+
+Do not start execution-runner setup or additional feature development.
+
+Report the commit hash, push status, final Git status and remaining blockers. Stop after successful checkpoint.
+```
+
+**Acceptance** — Mariam accepted the verified EDU-01 and MAIL-01 draft scope on 2026-12-15, including incomplete drafts and holding assignment notifications until publication as provisional choices. This supersedes the pending milestone review above. The prior 56 unit and 16 isolated integration passes are the evidence for acceptance. No tests were rerun for this Git checkpoint.
+
+**Continuation** — Resume on feature/backend-foundation at the commit containing this entry, titled “feat(backend): add Teacher assessment drafts and held assignment notifications”, directly after 6ca71f6acd378e49135d395915d39746ef651f6f. Verify local and origin tips and leave stashes 66ae6ba and d15cddd intact. Migration 202612150005_exams was verified on fresh disposable storage only. Next is Module 2, the SEC-02/03 dedicated restricted Docker daemon isolation gate. No runner setup has begun. Obtain approval for exact dependencies, images and privileged changes before setup. Keep hostile workloads blocked until isolation is established. Queues, recovery, execution, reference verification, publication, actual assignment delivery and Student participation remain pending.
+
+**Checkpoint review summary** — Reviewed the 17 intended paths. The prior dependency and Mailpit advisories, pg warning, historical authentication failure, key rotation, upgrade preflight, draft link privileges, publication freeze and wider QA gaps remain open. All 95 conditional decisions and Q1–Q12 are unchanged. No new AI code failures were observed during checkpoint preparation.

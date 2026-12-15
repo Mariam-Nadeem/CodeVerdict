@@ -3,7 +3,10 @@ import type { PrismaClient } from '../generated/prisma/client.ts';
 import { now, type Tx, type Mail } from '../auth/store.ts';
 import { digest } from '../auth/security.ts';
 import { open, seal } from '../seal.ts';
-type Notice = Mail | { purpose: 'welcome'; email: string };
+type Notice =
+  | { purpose: 'assignment'; assignment: string; email: string }
+  | Mail
+  | { purpose: 'welcome'; email: string };
 export type Send = (message: {
   to: string;
   subject: string;
@@ -16,21 +19,20 @@ export async function enqueue(
   m: Notice,
 ) {
   const id = randomUUID();
-  const token_id =
-    m.purpose === 'welcome'
-      ? null
-      : (
-          await tx.token.findUniqueOrThrow({
-            where: { digest: digest(m.token) },
-            select: { id: true },
-          })
-        ).id;
+  const token_id = !('token' in m)
+    ? null
+    : (
+        await tx.token.findUniqueOrThrow({
+          where: { digest: digest(m.token) },
+          select: { id: true },
+        })
+      ).id;
   await tx.mail_intent.create({
     data: {
       id,
       recipient,
       kind: m.purpose,
-      event_key: token_id ?? id,
+      event_key: m.purpose === 'assignment' ? m.assignment : (token_id ?? id),
       token_id,
       delivery_secret: seal(key, id + recipient + m.purpose, m),
     },
@@ -38,12 +40,30 @@ export async function enqueue(
   return { id, status: 'queued' };
 }
 const subject = {
+  assignment: 'Test assigned',
   invite: 'Accept your CodeVerdict invitation',
   reset: 'Reset your password',
   verify: 'Verify your email',
   welcome: 'Welcome to CodeVerdict',
 };
-export function render(m: Notice, origin: string) {
+export function render(
+  m: Notice,
+  origin: string,
+  test?: { id: string; title: string; opens: Date; closes: Date },
+) {
+  if (m.purpose === 'assignment') {
+    if (!test) throw new Error();
+    return {
+      to: m.email,
+      subject: subject.assignment,
+      text: [
+        test.title,
+        test.opens.toISOString(),
+        test.closes.toISOString(),
+        origin + '/tests/' + test.id,
+      ].join('\n'),
+    };
+  }
   const text =
     m.purpose === 'welcome'
       ? 'Your CodeVerdict account is active.'
@@ -54,7 +74,10 @@ const max = 3;
 async function claim(tx: Tx) {
   const [row] = await tx.$queryRaw<
     { id: string }[]
-  >`SELECT id FROM mail_intent WHERE state IN ('queued','sending') AND due<=clock_timestamp() ORDER BY due,id LIMIT 1 FOR UPDATE SKIP LOCKED`;
+  >`SELECT id FROM mail_intent WHERE state IN ('queued','sending') AND due<=clock_timestamp() AND (kind <> 'assignment' OR EXISTS (
+ SELECT FROM assignment a JOIN exam e ON e.id=a.exam_id
+ WHERE a.id=mail_intent.event_key AND (a.withdrawn IS NOT NULL OR e.published_at IS NOT NULL OR e.closes<=clock_timestamp())))
+ ORDER BY due,id LIMIT 1 FOR UPDATE SKIP LOCKED`;
   if (!row) return;
   const job = await tx.mail_intent.findUniqueOrThrow({
     where: row,
@@ -69,8 +92,32 @@ async function claim(tx: Tx) {
       where: { intent: job.id, status: 'sending' },
       data: { status: 'ambiguous', ended_at: stamp },
     });
+  const test =
+    job.kind === 'assignment'
+      ? (
+          await tx.assignment.findFirst({
+            where: {
+              id: job.event_key,
+              student: job.recipient,
+              withdrawn: null,
+              test: { published_at: { not: null }, closes: { gt: stamp } },
+              learner: {
+                role: 'Student',
+                state: 'active',
+                verified_at: { not: null },
+              },
+            },
+            select: {
+              test: {
+                select: { id: true, title: true, opens: true, closes: true },
+              },
+            },
+          })
+        )?.test
+      : undefined;
   const t = job.credential;
   if (
+    (job.kind === 'assignment' && !test) ||
     job.attempts >= max ||
     job.owner.revoked_at ||
     ['disabled', 'deletion_pending'].includes(job.owner.state) ||
@@ -100,7 +147,7 @@ async function claim(tx: Tx) {
   const attempt = await tx.mail_attempt.create({
     data: { intent: job.id, number, status: 'sending' },
   });
-  return { job, attempt };
+  return { job, attempt, test };
 }
 export async function deliver(
   db: PrismaClient,
@@ -120,7 +167,9 @@ export async function deliver(
     );
     if (m.email !== job.owner.identity?.email || m.purpose !== job.kind)
       throw new Error();
-    await send(render(m, origin));
+    if (m.purpose === 'assignment' && m.assignment !== job.event_key)
+      throw new Error();
+    await send(render(m, origin, work.test));
     sent = true;
   } catch {
     /* Never persist transport errors or recipient information. */

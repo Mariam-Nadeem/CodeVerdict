@@ -10,6 +10,8 @@ datasource db {
 }
 
 model account {
+  exams        exam[]
+  assignments  assignment[]
   problems     problem[]
   publications publication[]
   messages     mail_intent[]
@@ -101,6 +103,7 @@ model audit_event {
 }
 
 model language {
+  exams      exam_language[]
   starters   starter[]
   refs       reference_solution[]
   id         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -278,6 +281,7 @@ model hidden_data {
 }
 
 model publication {
+  pins               exam_problem[]
   id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   created_at         DateTime        @default(now()) @db.Timestamptz(6)
   version            String          @db.Uuid
@@ -288,4 +292,76 @@ model publication {
   coverage_confirmed Boolean
 
   @@unique([version])
+}
+
+model exam {
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at        DateTime        @default(now()) @db.Timestamptz(6)
+  owner             String          @db.Uuid
+  author            account         @relation(fields: [owner], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rev               Int             @default(1)
+  title             String
+  opens             DateTime        @db.Timestamptz(3)
+  closes            DateTime        @db.Timestamptz(3)
+  duration_s        Int
+  join_mode         String
+  scoring           String
+  selection         String
+  wrong_penalty     Decimal?        @db.Decimal(18, 6)
+  standings_enabled Boolean
+  allow_ai_feedback Boolean
+  published_at      DateTime?       @db.Timestamptz(6)
+  frozen_at         DateTime?       @db.Timestamptz(6)
+  codes             access_code[]
+  languages         exam_language[]
+  problems          exam_problem[]
+  assignments       assignment[]
+
+  @@unique([id, owner])
+  @@index([owner, opens])
+  @@index([opens, closes])
+}
+
+model access_code {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  exam_id       String    @db.Uuid
+  test          exam      @relation(fields: [exam_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lookup_mac    Bytes
+  sealed_code   Bytes
+  password_hash String?
+  revoked       DateTime? @db.Timestamptz(6)
+}
+
+model exam_language {
+  exam_id  String   @db.Uuid
+  test     exam     @relation(fields: [exam_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lang     String   @db.Uuid
+  language language @relation(fields: [lang], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([exam_id, lang])
+}
+
+model exam_problem {
+  exam_id   String      @db.Uuid
+  test      exam        @relation(fields: [exam_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  pin       String      @db.Uuid
+  published publication @relation(fields: [pin], references: [version], onDelete: Restrict, onUpdate: Restrict)
+  bank      String      @db.Uuid
+  position  Int
+  cap       Int
+
+  @@id([exam_id, bank])
+  @@unique([exam_id, position])
+}
+
+model assignment {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  exam_id   String    @db.Uuid
+  teacher   String    @db.Uuid
+  test      exam      @relation(fields: [exam_id, teacher], references: [id, owner], onDelete: Restrict, onUpdate: Restrict)
+  student   String    @db.Uuid
+  learner   account   @relation(fields: [student], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  withdrawn DateTime? @db.Timestamptz(6)
+
+  @@index([student, exam_id])
 }

@@ -1,3 +1,4 @@
+import { examRouter } from '../exams/router.ts';
 import { adminRouter } from '../admin/router.ts';
 import { problemRouter } from '../problems/router.ts';
 import { staffErrors } from '../staff.ts';
@@ -161,6 +162,7 @@ export function authRouter(auth: Auth) {
   router.use('/admin', adminRouter(auth, protect));
   router.use('/admin/problems', problemRouter(auth, protect, true));
   router.use('/problems', problemRouter(auth, protect, false));
+  router.use('/teacher/tests', examRouter(auth, protect));
   router.use(staffErrors);
   router.use(errors);
   return router;

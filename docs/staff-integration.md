@@ -48,3 +48,33 @@ Under `/problems/{id}` use the following routes.
 - POST `/publish` with version and coverageConfirmed checks two public cases, eight hidden cases, edge and maximum coverage, positive scoring weight and reference presence. Even a complete draft receives 409 VERIFICATION_REQUIRED. Keep publication disabled until verified execution exists.
 
 If a settings change disables a draft's reference language, update the problem with compatible starters and limits. That edit leaves the old reference in history and clears it from the new draft. Supply a replacement in an enabled language.
+
+### Teacher assessment drafts
+
+Provisional backend details for Kinza under `/api/v1/teacher/tests`. Use the staff cookie, CSRF and pagination rules above. Shared review remains open.
+
+- GET collection returns id, title, version, status, opensAt and closesAt. GET /{id} includes configuration, assignedStudentIds, passwordRequired, per-version weights, resultsReleased and standingsReleased. Treat accessCode as private. Never persist it in logs or analytics.
+- POST collection returns 201 with id and version. Example for an incomplete draft
+
+```json
+{
+  "title": "Practice",
+  "opensAt": "2027-01-10T09:00:00Z",
+  "closesAt": "2027-01-10T11:00:00Z",
+  "durationSeconds": 3600,
+  "allowedLanguages": ["python"],
+  "problemVersionIds": [],
+  "submissionCaps": {},
+  "scoring": "partial",
+  "selection": "best",
+  "joinMode": "assigned",
+  "assignedStudentIds": [],
+  "standingsEnabled": false,
+  "allowAiFeedback": false
+}
+```
+
+- PATCH /{id} sends version and changed fields. Arrays replace previous values. UTC times accept whole seconds or three fractional digits with Z. Use enabled python, cpp or javascript. Supply a positive integer cap keyed by each published version UUID (up to 100). Execution and AI weights are read-only here. Alternatives include allOrNothing, last, and optional nonnegative wrongPenalty with up to six decimal places.
+- code and both require a unique case-sensitive accessCode of 6–64 ASCII letters, digits, underscores or hyphens. Optional password is write-only, 15–128 characters. Omit to preserve or send null to clear. Send accessCode null for assigned. Clear assignedStudentIds for code-only.
+- POST /{id}/assignments with studentIds adds active verified Students, up to 500 total. Returns version, new assignmentIds and mailIntents. PATCH assignedStudentIds to withdraw. Queued mail waits for publication. The proposed link is /tests/{id}. A missing mail key yields 503. Handle 422 validation, 404 inaccessible records and 409 conflicts.
+- Keep publication disabled. Proposed POST /{id}/publish with version returns 409 PUBLICATION_REQUIRED for an empty draft. Execution remains unavailable even with pins. Problem publication still requires real verification. No reference job ID, polling endpoint or success state is available. Keep Student join, start, run and submit disabled.

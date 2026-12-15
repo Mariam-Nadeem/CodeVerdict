@@ -376,6 +376,103 @@ export function modules(db: PrismaClient) {
     await teacher.patch(path, { version: 9, title: 'Blocked' }).expect(409);
     expect((await admin.get('/admin/audit')).text.includes(marker)).toBe(false);
   });
+  it('protects assessment drafts and enforces UTC, publication, code and revision constraints', async () => {
+    const t = await principal('Teacher'),
+      other = await principal('Teacher'),
+      s = await principal('Student'),
+      a = await principal('Admin');
+    const path = '/teacher/tests',
+      body = {
+        title: 'Exam',
+        opensAt: '2099-01-01T00:00:00Z',
+        closesAt: '2099-01-02T00:00:00Z',
+        durationSeconds: 600,
+        joinMode: 'both',
+        accessCode: opaque(),
+        password: opaque(),
+        allowedLanguages: ['python'],
+        assignedStudentIds: [],
+        problemVersionIds: [],
+        submissionCaps: {},
+        scoring: 'partial',
+        selection: 'best',
+        standingsEnabled: false,
+        allowAiFeedback: false,
+      };
+    for (const actor of [s, a]) {
+      await actor.get(path).expect(403);
+      await actor.post(path, body).expect(403);
+    }
+    for (const patch of [
+      { opensAt: body.closesAt },
+      { opensAt: '2098-02-30T00:00:00Z' },
+      { durationSeconds: 0 },
+      { allowedLanguages: [] },
+      { assignedStudentIds: [other.id] },
+      { accessCode: 'bad' },
+      { password: 'short' },
+      { submissionCaps: { other: 0 } },
+      { owner: t.id },
+    ]) {
+      await t.post(path, { ...body, ...patch }).expect(422);
+    }
+    const created = await t.post(path, body).expect(201);
+    const url = path + '/' + created.body.id;
+    await other.get(url).expect(404);
+    await other.patch(url, { version: 1, title: 'Change' }).expect(404);
+    await other.post(url + '/assignments', { studentIds: [s.id] }).expect(404);
+    expect((await other.get(path)).body.items).toEqual([]);
+    await other.post(path, body).expect(409);
+    const row = await db.access_code.findFirstOrThrow({
+      where: { exam_id: created.body.id },
+    });
+    expect(row.password_hash?.startsWith('$argon2id$')).toBe(true);
+    expect(Buffer.from(row.sealed_code).includes(body.accessCode)).toBe(false);
+    const detail = await t.get(url).expect(200);
+    expect(detail.body).toMatchObject({
+      passwordRequired: true,
+      accessCode: body.accessCode,
+      status: 'draft',
+    });
+    expect(detail.text).not.toContain(body.password);
+    expect((await t.get(path)).text).not.toContain(body.accessCode);
+    const v = await db.problem_version.findFirstOrThrow();
+    await t
+      .patch(url, {
+        version: 1,
+        problemVersionIds: [v.id],
+        submissionCaps: { [v.id]: 1 },
+      })
+      .expect(409);
+    await t.post(url + '/publish', { version: 1 }).expect(409);
+    await t
+      .patch(url, { version: 1, title: 'Updated', password: null })
+      .expect(200);
+    await t.patch(url, { version: 1, title: 'Stale' }).expect(409);
+    const assigned = await t
+      .post(url + '/assignments', { studentIds: [s.id] })
+      .expect(200);
+    expect(assigned.body.mailIntents).toHaveLength(1);
+    const intent = assigned.body.mailIntents[0].id;
+    await processOne(async () => {
+      throw new Error();
+    });
+    expect(
+      (await db.mail_intent.findUniqueOrThrow({ where: { id: intent } }))
+        .attempts,
+    ).toBe(0);
+    expect((await t.get(url)).body).toMatchObject({
+      assignedStudentIds: [s.id],
+      passwordRequired: false,
+      version: 3,
+    });
+    await t.patch(url, { version: 3, assignedStudentIds: [] }).expect(200);
+    expect(
+      await db.assignment.count({
+        where: { exam_id: created.body.id, withdrawn: null },
+      }),
+    ).toBe(0);
+  });
   it('denies runtime publication writes, snapshot rewrites and delivery history deletion', async () => {
     for (const sql of [
       'DELETE FROM mail_attempt',

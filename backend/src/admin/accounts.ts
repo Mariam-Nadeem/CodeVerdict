@@ -112,7 +112,11 @@ export async function edit(tx: Tx, actor: string, user: string, body: unknown) {
     );
   if (role !== a.role) {
     check(
-      !(await tx.problem.count({ where: { owner: user } })),
+      !(await tx.problem.count({ where: { owner: user } })) &&
+        !(await tx.exam.count({ where: { owner: user } })) &&
+        !(await tx.assignment.count({
+          where: { student: user, withdrawn: null },
+        })),
       'OWNERSHIP_CONFLICT',
       409,
     );
