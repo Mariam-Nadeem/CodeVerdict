@@ -5,12 +5,16 @@ CodeVerdict is a university AI-Driven Software Development PBL project. Teacher 
 ## Ownership and workflow
 
 - Mariam owns the core backend, database, execution engine, AI integration, infrastructure and shared foundation. Kinza owns the frontend, UI and frontend integration. Coordinate shared contract changes and edits across ownership boundaries first.
+- Kinza owns the complete authentication frontend, including login, registration, separate Admin login, forgot/reset password and email verification pages, form validation, protected routes, role-based navigation and authentication API integration.
+- Mariam owns authentication APIs, password hashing, sessions and tokens, database operations, email verification and password reset logic, email delivery infrastructure, backend validation and authorization.
+- Both own end-to-end authentication integration testing (AUTH-01/02, STU-01, MAIL-01, QA-02/07/08/09). Backend authorization is authoritative. Frontend route guards cannot enforce server permissions.
+- Review `feature/project-foundation` through a pull request into `main`. After merge, Kinza creates `feature/frontend-foundation` from updated `main`. Mariam synchronizes `feature/backend-foundation` with updated `main` before restoring her saved work.
 - The team has exactly two students. Both members contribute through their own branches, commits, pull requests, testing and documentation. Never attribute work to someone who did not perform it.
 - Inspect branch, status and relevant files before editing. Preserve unrelated changes. Work in small reviewable steps within the requested phase. Use modular, strongly typed code.
 - Never use destructive Git commands. Get explicit permission before committing, pushing, merging or switching branches. Obtain approval before installing dependencies or running privileged commands.
-- Do not change the proposed stack without approval. Record unresolved questions instead of inventing requirements.
+- Do not change the conditionally approved stack without approval. Record unresolved questions instead of inventing requirements.
 
-## Proposed stack
+## Conditionally approved stack
 
 - React, TypeScript, Vite, Tailwind CSS and Monaco Editor.
 - Node.js, Express, TypeScript, PostgreSQL with Prisma ORM, Redis and BullMQ.

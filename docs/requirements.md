@@ -1,6 +1,6 @@
 # CodeVerdict requirements and acceptance register
 
-Authority is the local university Online Code Judge Platform brief for AI-Driven Software Development (`docs/reference/PBL.docx`). Headings identify source sections. P numbers count body paragraphs from zero, including headings. IDs replace the provisional brief numbering. Each row requires every listed condition unless explicitly qualified. Evidence is proposed, all checks remain unperformed and human review is pending. See [architecture](architecture.md) and [API](api-contract.md) for design proposals. No separate grading rubric appears in the source.
+Authority is the local university Online Code Judge Platform brief for AI-Driven Software Development (`docs/reference/PBL.docx`). Headings identify source sections. P numbers count body paragraphs from zero, including headings. IDs replace the provisional brief numbering. Each row requires every listed condition unless explicitly qualified. Acceptance evidence is proposed. Implementation checks and human acceptance remain pending. See [architecture](architecture.md) and [draft API](api-contract.md) for the conditionally approved design. No separate grading rubric appears in the source.
 
 ## Overview and §1 Project rules
 
@@ -34,7 +34,7 @@ Authority is the local university Online Code Judge Platform brief for AI-Driven
 |---|---|---|---|
 | PROB-01 | 41,49 | Reusable bank stores title, Markdown statement, input/output formats, constraints, difficulty, tags, time and memory limits, marks, per-language starters and draft/published status. | Round-trip fields and reuse in two tests |
 | SEC-01 | 42–43 | Per problem show ≥2 public input/expected pairs in solve view. Store ≥8 hidden cases server-side including edges and maximum-size inputs. Never expose hidden inputs or expectations in any form including API, page source, bundles, errors, student logs or sandbox files. | Count and inspect fixtures, QA-03 and sandbox inspection |
-| CMP-01 | 44–47 | stdin/stdout. Judge selects exact, ignore trailing whitespace (default), token-by-token or floating-point tolerance per problem. Point weight per case, public scoring switch. Single entry and bulk upload (zip, JSON or CSV). | Boundary pairs for each comparator, default, imports and weighted totals |
+| CMP-01 | 44–47 | stdin/stdout. Judge selects exact, ignore trailing whitespace (default), token-by-token or floating-point tolerance per problem. Point weight per case, public scoring switch. Single entry and bulk upload (ZIP, JSON or CSV). | Boundary pairs for each comparator, default, imports and weighted totals |
 | REF-01 | 48 | Judge uploads correct reference. Block publication unless platform runs it on every case and all pass within limits. | Failed, timed-out and passing real runs, invalidate stale verification |
 
 ## §3.3 Student solve view
@@ -139,4 +139,4 @@ Authority is the local university Online Code Judge Platform brief for AI-Driven
 
 ## Interpretation pending review
 
-The detailed public-scoring switch qualifies the overview’s emphasis on hidden grading. Staff standings are needed for QA-10 even if student standings stay disabled. Treat CSV import and prebuilt images as planned expectations. Preserve the strict performance target despite “should” wording. Section 6 requires mock-only tests, so agree how to gather meaningful §8 model evidence separately from the automated suite. See [open decisions](architecture.md#decisions-for-review) before treating any design default as policy.
+The detailed public-scoring switch qualifies the overview’s emphasis on hidden grading. Staff standings are needed for QA-10 even if student standings stay disabled. Treat student account CSV import (AUTH-01) and prebuilt images as planned expectations. Preserve the strict performance target despite “should” wording. Section 6 requires mock-only tests, so agree how to gather meaningful §8 model evidence separately from the automated suite. See [remaining conditions](architecture.md#remaining-conditions) before treating any design default as policy.
