@@ -1,3 +1,4 @@
+import { modules } from './modules.fixture.ts';
 import express from 'express';
 import request from 'supertest';
 import { afterAll, expect, it } from 'vitest';
@@ -261,3 +262,4 @@ it('throttles repeated failures without exposing credentials', async () => {
     expect(JSON.stringify(result.body).includes(password)).toBe(false);
   }
 });
+modules(db);

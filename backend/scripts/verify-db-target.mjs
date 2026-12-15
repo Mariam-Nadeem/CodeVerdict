@@ -171,6 +171,13 @@ if (import.meta.main) {
       );
       generate(directory);
       const model = verify(directory, 'test');
+      model.services.mailpit = {
+        image: 'axllent/mailpit:v1.27.8',
+        networks: ['testing'],
+        cap_drop: ['ALL'],
+        security_opt: ['no-new-privileges:true'],
+        environment: { MP_MAX_MESSAGES: '100' },
+      };
       writeFileSync(join(directory, 'test.json'), JSON.stringify(model), {
         mode: 0o600,
         flag: 'wx',

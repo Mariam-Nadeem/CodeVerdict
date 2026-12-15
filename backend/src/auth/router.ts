@@ -1,3 +1,6 @@
+import { adminRouter } from '../admin/router.ts';
+import { problemRouter } from '../problems/router.ts';
+import { staffErrors } from '../staff.ts';
 import express, {
   type RequestHandler,
   type ErrorRequestHandler,
@@ -13,9 +16,12 @@ export type Auth = {
   key: string;
   origin: string;
   mail?: Mailer;
+  mailKey?: Buffer;
+  caseKey?: Buffer;
 };
 const csrf = '__Host-cv-csrf';
-export function authRouter({ db, key, origin, mail }: Auth) {
+export function authRouter(auth: Auth) {
+  const { db, key, origin, mail, mailKey } = auth;
   if (
     key.length < 32 ||
     new URL(origin).origin !== origin ||
@@ -125,22 +131,24 @@ export function authRouter({ db, key, origin, mail }: Auth) {
             token,
             invite ? 'invite' : newPassword ? 'reset' : 'verify',
             password || newPassword,
+            mailKey,
           );
           if (!result) return fail(res, 422, 'INVALID_TOKEN');
           if (invite) res.json(result);
           else res.status(204).end();
           return;
         }
-        if (!mail) return fail(res, 503, 'MAIL_UNAVAILABLE');
+        if (!mail && !mailKey) return fail(res, 503, 'MAIL_UNAVAILABLE');
         const message =
           path === '/registrations'
-            ? await register(db, email, password)
+            ? await register(db, email, password, mailKey)
             : await requestToken(
                 db,
                 email,
                 path === '/verifications' ? 'verify' : 'reset',
+                mailKey,
               );
-        if (message) await mail(message);
+        if (message && mail) await mail(message);
         res.status(202).json({ message: 'If eligible, check your email.' });
       },
     );
@@ -150,6 +158,10 @@ export function authRouter({ db, key, origin, mail }: Auth) {
     if (err?.type === 'entity.parse.failed') return fail(res, 400, 'MALFORMED');
     next(err);
   };
+  router.use('/admin', adminRouter(auth, protect));
+  router.use('/admin/problems', problemRouter(auth, protect, true));
+  router.use('/problems', problemRouter(auth, protect, false));
+  router.use(staffErrors);
   router.use(errors);
   return router;
 }

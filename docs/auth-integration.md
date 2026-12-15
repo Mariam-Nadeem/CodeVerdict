@@ -18,7 +18,7 @@ Use a same-origin HTTPS proxy. Call `GET /me` with credentials first, including 
 
 Send only listed fields as JSON. New passwords currently require 15–128 characters. Verification gates login. The server checks the role and account state. Treat navigation as presentation only. Errors use `{"error":{"code":"…","message":"…"}}`. Handle 400 malformed, 401 signed out or generic invalid credentials, 403 CSRF or forbidden, 413 oversized, 422 validation or invalid token, 429 with Retry-After in seconds and generic 500/503. Keep recovery and registration notices generic.
 
-The integration suite injects an in-memory mail collector. The standalone server returns 503 for mail-dependent requests until a durable mail adapter is available. Invitation issuance and Admin account management are separate work. No browser integration has been verified.
+Existing authentication tests inject a collector. The new [staff and email handoff](staff-integration.md) covers durable SMTP, Admin issuance and management. Without a configured mail key, mail-dependent requests still return 503. No browser integration has been verified.
 
 ## Provisional backend parameters
 
@@ -29,4 +29,4 @@ Mariam accepted the tested backend scope on 2026-12-15. Joint review of these de
 - Sessions last eight hours and single-use account tokens last 30 minutes. Both use 32 random bytes and SHA-256 lookup digests.
 - Login, confirmation and recovery have separate 15-minute windows. Each allows 60 attempts per IP and six per email when supplied, including successes. Excess attempts trigger pauses from 30 seconds to eight minutes. The current 429 response always advises waiting 900 seconds. Proxy handling and campus network limits still need review.
 
-The 46 passing tests cover 37 unit tests and nine isolated database and authentication integration tests. End-to-end browser flows, live mail, persistent recovery, coverage, ZAP, CI and the 50-student run remain unverified.
+At the accepted identity checkpoint, the 46 passing tests cover 37 unit tests and nine isolated database and authentication integration tests. End-to-end browser flows, live mail, persistent recovery, coverage, ZAP, CI and the 50-student run remain unverified.

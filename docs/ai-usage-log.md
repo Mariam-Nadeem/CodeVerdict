@@ -2194,3 +2194,204 @@ Report the commit hash, pushed branch, final Git status and any blockers.
 ```
 
 **Output summary** — Codex checked the branch, both stash IDs, staged and working changes, untracked paths and ignore rules. A local pattern scan found no apparent credentials in the proposed files. Matches included test markers, environment references and Git hashes. Updated stale review wording and documented [provisional authentication parameters and limitations](auth-integration.md#provisional-backend-parameters). No implementation changes or new AI code failures during checkpoint preparation. New documentation awaits human review. Shared contract decisions, demo seed and outstanding QA and delivery evidence remain open (AUTH-01/02, DATA-01/02, MAIL-01, QA-13/15, LOG-01/02, REP-01–03, DEL-01–03).
+
+## 2026-12-15 — Assignment 2 backend modules, pending review
+
+Codex started from 034d57e. Prompt summary (no secrets included) — Mariam requested sequential Admin management, durable Nodemailer and Mailpit delivery, and Teacher problem authoring with all import and comparison modes. Preserve the 46-test baseline, approved stack, 95 conditions, Q1–Q12, private environments, existing databases, containers, volumes and stashes. Obtain dependency approval, use isolated Compose verification, document real results and corrections and stop for human review. No execution, AI judging, simulated verification or merge. AUTH-01/02, ADM-01, MAIL-01, EDU-01, PROB-01, SEC-01/04/05, CMP-01, REF-01, QA-01–09/15, LOG-01/02, REP-01–03, DEL-01–03.
+
+<details><summary>Original request (verbatim, no redactions)</summary>
+
+```text
+Continue CodeVerdict development on feature/backend-foundation from the latest verified and pushed checkpoint.
+
+Read AGENTS.md and the approved requirements, architecture, API contract, database design, decision register and authentication integration documentation.
+
+The database foundation, initial physical models, authentication and essential seed milestone has been accepted within its verified scope. All 46 existing automated tests passed.
+
+Assignment 2 requires an almost working version of CodeVerdict. Prioritize functional implementation over additional standalone planning reports.
+
+Implement the following modules sequentially.
+
+## Module 1 — Admin account and platform management
+
+Implement the approved Admin functionality:
+
+- Admin-only authorization.
+- Teacher and Student account creation.
+- Account listing, search, filtering and pagination.
+- Account detail and permitted updates.
+- Account activation and deactivation.
+- Teacher and Student invitation issuance.
+- Secure invitation acceptance.
+- Atomic CSV account import with validation and duplicate handling.
+- Platform settings management.
+- Supported language configuration.
+- Execution time and memory configuration.
+- AI enablement configuration.
+- Versioned settings.
+- Sanitized audit events.
+- Admin dashboard data based on actual implemented functionality.
+
+Implement the approved database models and explicit least-privilege migration grants.
+
+Do not permanently delete user records while the university deletion clarification remains pending.
+
+Do not fabricate queue statistics or worker status. Represent unimplemented services accurately.
+
+## Module 2 — Email infrastructure
+
+Implement the approved email architecture:
+
+- Nodemailer SMTP adapter.
+- Mailpit development email catcher.
+- Durable database-backed email intents.
+- Background email processing.
+- Bounded retries.
+- Sent and failed delivery records.
+- Secure SMTP environment configuration.
+- Invitation and welcome emails.
+- Email verification.
+- Password reset.
+- Extensible support for future assignment, submission and result notifications.
+
+Connect the existing authentication module to the real development mail adapter.
+
+Ensure email delivery failures do not expose credentials or block unrelated application operations.
+
+Verify actual email delivery to Mailpit using synthetic accounts.
+
+If new dependencies are required, provide their exact package names, versions and purposes for approval. Continue independent implementation tasks while approval is pending.
+
+## Module 3 — Teacher problem bank
+
+Implement the approved problem-bank database models and backend APIs:
+
+- Teacher-authorized problem creation, listing, editing and archiving.
+- Problem title and Markdown statement.
+- Input and output descriptions.
+- Constraints.
+- Difficulty and tags.
+- Time and memory limits.
+- Maximum marks.
+- Language-specific starter code.
+- Reference solutions.
+- Public and hidden test cases.
+- Test case weights.
+- Output comparison configuration.
+- Exact comparison.
+- Ignore trailing whitespace comparison.
+- Token comparison.
+- Floating-point tolerance comparison.
+- Single and bulk test case import using approved formats.
+- Draft and published problem version foundations.
+- Ownership and authorization enforcement.
+
+Preserve the mandatory minimum of two public and eight hidden test cases for publication.
+
+Implement publication prerequisites, but do not allow actual publication without successful reference-solution verification. The execution engine is not implemented yet. Never simulate successful verification or falsely mark a problem as verified.
+
+Ensure hidden inputs and expected outputs cannot appear in student-accessible API responses, errors or logs.
+
+## Verification
+
+Add and execute relevant automated tests for:
+
+- Admin-only permissions.
+- Teacher and Student account management.
+- Invitation issuance and acceptance.
+- CSV validation and atomic import.
+- Account deactivation and session revocation.
+- Settings validation and versioning.
+- Actual Mailpit email delivery.
+- Email failure and retry behavior.
+- Teacher problem ownership.
+- Problem and test case validation.
+- Output comparison modes.
+- Hidden test case disclosure prevention.
+- Publication prerequisite enforcement.
+- Database migration and runtime privilege enforcement.
+
+Preserve all existing passing tests.
+
+Run Prisma validation and generation, typecheck, lint, formatting, build, unit tests and isolated integration tests.
+
+Update README.md, database documentation, implementation status, docs/ai-usage-log.md and frontend integration documentation.
+
+## Restrictions
+
+- Continue using isolated Docker Compose environments for database-backed verification.
+- Do not modify the existing development database or private environment files.
+- Do not delete existing containers or volumes.
+- Do not expose credentials.
+- Do not weaken security controls.
+- Do not change the approved technology stack.
+- Do not silently change shared API contracts.
+- Preserve all 95 conditional design approvals and pending Q1–Q12.
+- Preserve both original Git stashes.
+- Do not install dependencies without approval.
+- Do not implement the full execution engine or AI judge in this milestone.
+- Do not fabricate implementation or testing evidence.
+- Do not merge into main.
+
+Proceed without unnecessary intermediate reviews. Stop only for required dependency approval, significant security issues, unresolved architectural decisions or verification failures.
+
+At completion, provide a concise consolidated implementation report, actual test results, files changed, frontend integration instructions, genuine AI mistakes and corrections, remaining blockers and readiness for Teacher assessment management and Student submissions.
+
+Stop for human review.
+```
+
+</details>
+
+Dependency decision — Mariam replied “Approve all listed packages and image” for nodemailer 10.6.7 (SMTP), csv-parse 7.0.3 (CSV), yauzl 3.4.0 (ZIP), @types/nodemailer 8.0.2 and @types/yauzl 3.4.0 (development declarations), and axllent/mailpit:v1.27.8. Installed exact direct versions with npm scripts disabled and pulled the catcher.
+
+Interim output and corrections — Codex added three migrations and the Admin, mail and bank modules. The comparator initially accessed tolerances before narrowing the TypeScript union. Restricting the numeric branch to float corrected that. Starting Mailpit before the database-only network assertion broke the fixture. Moved catcher startup behind those probes and retained isolation checks. Mixed-case synthetic email keys broke two integration scenarios. Normalized the fixture keys. Sandbox EPERM affected seven unit tests, which passed with loopback and subprocess permission. This is an environment issue. The first full integration attempt passed 12/15. A further registration test failure required a clean rerun.
+
+Final verification summary — From backend, npm run db:validate, npm run db:generate, npm run format, npm run typecheck, npm run lint, npm run format:check, npm run build and npm test passed. Unit tests passed 46/46 across eight files. From root, bash infra/postgres/test.sh exited zero with 15/15 integration tests across two files. Total 61, including the original 46. A fresh run applied four migrations, repeated deployment with no pending changes, seeded twice, verified privilege and sanitized audit assertions and confirmed fixture cleanup. The earlier registration failure did not recur in either subsequent run. Its cause was not established. The pg driver warned about overlapping queries on one client. Investigate before pg 9. Git diff checks passed. Human review pending.
+
+| AI-generated checks | Requirement | Steps and expected outcome | Final observation | Corrections |
+|---|---|---|---|---|
+| A2-01 | AUTH-01/02, ADM-01, QA-02 | Deny other roles, issue invitation, consume once, deactivate, reactivate, edit email | Passed, revoked cookie denied and changed address requires invitation | Normalize fixture identity |
+| A2-02 | AUTH-01, ADM-01 | Reject malformed and duplicate CSV atomically, import two valid rows, check pagination and stale settings | Passed, no partial account and one new revision | None |
+| A2-03 | MAIL-01, QA-07 | Read synthetic invitation from Mailpit, confirm welcome, verification and recovery messages, inject three send failures | Passed, terminal ciphertext cleared and failed attempts retained | Start catcher after provisioning |
+| A2-04 | EDU-01, PROB-01, SEC-01, REF-01, QA-02/03 | Exercise ownership, marker denials, ceilings, imports, case edits, publication and archive | Passed, no student marker response or publication | Normalize fixture identity |
+| A2-05 | CMP-01, QA-01 | Compare exact, line ends, tokens and numeric tolerances, check ZIP rejection and authenticated ciphertext | Passed | Narrow comparator type |
+| A2-06 | SEC-04/05, QA-09 partial | Attempt publication inserts, history deletion and snapshot updates with runtime login | Passed, denied | Updated both privilege inventories |
+
+The new tests are partial evidence for QA-15. No claim of comprehensive endpoint coverage, browser integration, external SMTP, CI, measured coverage, ZAP, runner/AI tests, persistent upgrades, performance or 50-student simulation. LOG-02, reporting and delivery obligations remain open. See [integration notes](staff-integration.md) and [database trust boundaries](database-design.md#assignment-2-backend-increment).
+
+## 2026-12-15 — Mariam accepted the Assignment 2 backend increment
+
+Mariam accepted Admin management, email infrastructure and the Teacher problem bank within the verified scope recorded above. She confirmed 61 passing tests including all 46 prior tests, and actual Mailpit delivery. This supersedes the pending milestone review. The checkpoint relies on those results. Codex did not rerun application tests or change dependencies during checkpoint preparation.
+
+**Prompt** (verbatim, no redactions)
+
+```text
+I, Mariam, accept the completed Admin management, email infrastructure and Teacher problem-bank milestone within its verified scope.
+
+All 61 automated tests passed, including the previous 46 tests. Actual Mailpit delivery was verified.
+
+Create a safe Git checkpoint before further feature development.
+
+- Verify branch feature/backend-foundation and base commit 034d57e.
+- Review all 37 changed and newly created project files.
+- Check dependency compatibility and known vulnerabilities.
+- Check for accidental secret disclosure.
+- Exclude private environment files, generated artifacts and temporary fixtures.
+- Record my acceptance and remaining limitations in docs/ai-usage-log.md.
+- Preserve the unresolved authentication test failure and PostgreSQL driver warning as documented findings.
+- Run Git diff checks.
+- Stage all reviewed and intended implementation files.
+- Commit with a descriptive message.
+- Push to origin feature/backend-foundation.
+- Preserve both original stashes.
+
+Do not merge into main, change branches, modify the development database or private environment files.
+
+Report the commit hash, push status, security findings and final Git status.
+```
+
+**Codex checkpoint summary** — Reviewed 19 modified and 18 new files on feature/backend-foundation at 034d57e. The local pattern scan found no apparent credentials. Embedded ZIP samples are synthetic test inputs. modules.fixture.ts is reusable test source. Private environments, generated clients, output directories, installed modules and disposable test data are excluded. Original stash IDs start with 66ae6ba and d15cddd. No new AI implementation failures during checkpoint preparation.
+
+**Dependency review** — npm ls --all passed. Node 24.24.0 satisfies the declared engine ranges in the backend lockfile. Both npm audit and npm audit --omit=dev reported three high entries, zero critical, attributable to the pre-existing prisma 7.10.1 → @prisma/config 7.10.1 → effect 3.20.0 chain ([regular expression denial of service](https://github.com/advisories/GHSA-7589-6fvf-x4pw)). Application reachability remains unverified. The suggested Prisma 6 downgrade requires compatibility review. Mailpit v1.27.8 falls within the [thumbnail denial-of-service advisory](https://github.com/axllent/mailpit/security/advisories/GHSA-379p-g4f4-hq5h), patched in 1.32.0. Restrict the catcher to isolated synthetic mail. Review upgrades and retest before wider use. No full container image scan was performed.
+
+**Open findings** — The earlier authentication registration failure remains unexplained despite two passing reruns. The pg warning about concurrent queries on a single client remains unresolved before pg 9. The acceptance excludes persistent activation and recovery, external SMTP, separate worker deployment, database separation for student academic reads, browser and performance evidence, CI, coverage, ZAP, execution, reference verification, publication, judging, assessment management and submissions. All 95 design conditions and Q1–Q12 remain open as previously recorded. QA-15, LOG-01/02, REP-01–03 and DEL-01–03 evidence remains partial. New checkpoint notes await human review.

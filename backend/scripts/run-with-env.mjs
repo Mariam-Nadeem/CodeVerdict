@@ -14,6 +14,16 @@ export function scopedEnvironment(directory, stage, purpose, parent) {
   if (stage === 'development' && purpose === 'runtime') {
     env.AUTH_MAC_KEY = parent.AUTH_MAC_KEY;
     env.AUTH_ORIGIN = parent.AUTH_ORIGIN;
+    for (const key of [
+      'CASE_KEY',
+      'MAIL_KEY',
+      'SMTP_HOST',
+      'SMTP_PORT',
+      'SMTP_USER',
+      'SMTP_PASSWORD',
+      'SMTP_FROM',
+    ])
+      if (parent[key]) env[key] = parent[key];
   }
   return env;
 }

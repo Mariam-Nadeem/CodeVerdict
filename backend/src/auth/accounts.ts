@@ -1,3 +1,4 @@
+import { enqueue } from '../mail/outbox.ts';
 import { Prisma, type PrismaClient } from '../generated/prisma/client.ts';
 import { audit, issue, lock, now, type Mail } from './store.ts';
 import { hashPassword, digest } from './security.ts';
@@ -6,6 +7,7 @@ export async function register(
   db: PrismaClient,
   email: string,
   password: string,
+  key?: Buffer,
 ) {
   const password_hash = await hashPassword(password);
   try {
@@ -18,7 +20,9 @@ export async function register(
         },
       });
       await audit(tx, 'register', a.id);
-      return issue(tx, a.id, a.rev, 'verify', email);
+      const m = await issue(tx, a.id, a.rev, 'verify', email);
+      if (key) await enqueue(tx, key, a.id, m);
+      else return m;
     });
   } catch (error) {
     if (
@@ -33,6 +37,7 @@ export async function requestToken(
   db: PrismaClient,
   email: string,
   purpose: 'verify' | 'reset',
+  key?: Buffer,
 ) {
   return db.$transaction(async (tx) => {
     const i = await tx.identity.findUnique({
@@ -47,7 +52,9 @@ export async function requestToken(
       a.state !== (purpose === 'verify' ? 'pending' : 'active')
     )
       return;
-    return issue(tx, a.id, a.rev, purpose, i.email);
+    const m = await issue(tx, a.id, a.rev, purpose, i.email);
+    if (key) await enqueue(tx, key, a.id, m);
+    else return m;
   });
 }
 export async function consume(
@@ -55,6 +62,7 @@ export async function consume(
   token: string,
   purpose: Mail['purpose'],
   password?: string,
+  key?: Buffer,
 ) {
   const t = await db.token.findUnique({ where: { digest: digest(token) } });
   if (!t || t.purpose !== purpose || t.consumed || t.invalidated) return;
@@ -101,6 +109,17 @@ export async function consume(
       data: { invalidated: stamp },
     });
     await audit(tx, purpose, a.id);
+    if (key && purpose !== 'reset') {
+      const options = (
+        await tx.settings.findFirstOrThrow({ orderBy: { rev: 'desc' } })
+      ).email_options as { welcome?: boolean };
+      if (options.welcome !== false) {
+        const i = await tx.identity.findUniqueOrThrow({
+          where: { user: a.id },
+        });
+        await enqueue(tx, key, a.id, { purpose: 'welcome', email: i.email });
+      }
+    }
     return { status: 'active' };
   });
 }

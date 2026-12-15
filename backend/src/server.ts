@@ -1,3 +1,6 @@
+import { deliver } from './mail/outbox.ts';
+import { smtp } from './mail/smtp.ts';
+import { readKey } from './seal.ts';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createApp } from './app.ts';
@@ -10,6 +13,7 @@ const controller = new AbortController();
 let shutdownMs = 10000;
 let app: ReturnType<typeof createApp>;
 let ready = false;
+let pending: Promise<void> | undefined;
 let stopping = false;
 let database: ReturnType<typeof createDatabase> | undefined;
 
@@ -39,6 +43,7 @@ async function shutdown() {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
     clearTimeout(drain);
+    await pending;
     await database?.$disconnect();
   } catch {
     console.error('CodeVerdict shutdown failed.');
@@ -55,7 +60,19 @@ try {
   const test = process.env.NODE_ENV === 'test';
   const client = createDatabase(test);
   database = client;
+  const mailKey = readKey(process.env.MAIL_KEY),
+    caseKey = readKey(process.env.CASE_KEY);
+  if (
+    (mailKey && caseKey?.equals(mailKey)) ||
+    [mailKey, caseKey].some(
+      (k) => k && k.toString('hex') === process.env.AUTH_MAC_KEY?.toLowerCase(),
+    )
+  )
+    throw new Error();
+  const send = mailKey ? smtp(process.env) : undefined;
   app = createApp({
+    mailKey,
+    caseKey,
     db: client,
     key: process.env.AUTH_MAC_KEY ?? '',
     origin: process.env.AUTH_ORIGIN ?? '',
@@ -68,6 +85,22 @@ try {
     controller.signal,
   );
   if (stopping) throw new Error();
+  if (send && mailKey) {
+    const tick = async () => {
+      try {
+        await deliver(client, mailKey, process.env.AUTH_ORIGIN!, send);
+      } catch {
+        console.error('Mail processing unavailable.');
+      }
+    };
+    const timer = setInterval(() => {
+      if (!pending && !stopping)
+        pending = tick().finally(() => {
+          pending = undefined;
+        });
+    }, 1000);
+    controller.signal.addEventListener('abort', () => clearInterval(timer));
+  }
   ready = true;
   console.log(`CodeVerdict listening on http://127.0.0.1:${port}`);
 } catch {

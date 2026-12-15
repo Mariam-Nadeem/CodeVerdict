@@ -28,11 +28,29 @@ DECLARE
     target oid := (SELECT oid FROM pg_database WHERE datname = admin_name);
     role_id oid;
     expected jsonb := '{
-      "_prisma_migrations":"","account":"INSERT,SELECT",
-      "identity":"INSERT,SELECT","session":"INSERT,SELECT",
-      "token":"INSERT,SELECT","throttle":"INSERT,SELECT",
-      "audit_event":"INSERT","language":"SELECT","settings":"SELECT"
-    }';
+    "_prisma_migrations": "",
+    "account": "INSERT,SELECT",
+    "identity": "INSERT,SELECT",
+    "session": "INSERT,SELECT",
+    "token": "INSERT,SELECT",
+    "throttle": "INSERT,SELECT",
+    "audit_event": "INSERT,SELECT",
+    "language": "SELECT",
+    "settings": "INSERT,SELECT",
+    "mail_intent": "INSERT,SELECT",
+    "mail_attempt": "INSERT,SELECT",
+    "problem": "INSERT,SELECT",
+    "problem_version": "INSERT,SELECT",
+    "starter": "INSERT,SELECT",
+    "test_case": "INSERT,SELECT",
+    "reference_solution": "INSERT,SELECT",
+    "marking_note": "INSERT,SELECT",
+    "example_data": "INSERT,SELECT",
+    "hidden_data": "INSERT,SELECT",
+    "managed_role": "SELECT",
+    "managed_identity": "SELECT",
+    "publication": "SELECT"
+}';
 BEGIN
     IF current_setting('server_version_num')::int / 10000 <> 17
        OR (admin_name, migration_name, runtime_name) NOT IN
@@ -58,10 +76,10 @@ BEGIN
        OR EXISTS (SELECT FROM pg_extension WHERE extname <> 'plpgsql')
        OR EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                   WHERE c.oid >= 16384 AND (fresh OR m IS NULL OR c.relowner<>m OR NOT (
-                    (nspname='app' AND ((relkind='r' AND expected ? relname::text)
+                    (nspname='app' AND ((relkind IN ('r','v') AND expected ? relname::text AND (relkind='v')=(relname IN ('managed_role','managed_identity')))
                       OR relkind='i')) OR (nspname='pg_toast' AND relkind IN ('t','i')))))
        OR EXISTS (SELECT FROM pg_class c WHERE relnamespace=to_regnamespace('app')
-                  AND relkind='r' AND (
+                  AND relkind IN ('r','v') AND (
                     EXISTS (SELECT FROM aclexplode(relacl) a WHERE grantee<>m
                       AND (grantee<>r OR grantor<>m OR is_grantable))
                     OR coalesce((SELECT string_agg(privilege_type,',' ORDER BY privilege_type)
@@ -70,9 +88,9 @@ BEGIN
                       WHERE attrelid=c.oid AND (grantee<>r OR grantor<>c.relowner OR is_grantable OR privilege_type<>'UPDATE'))
                     OR coalesce((SELECT string_agg(attname,',' ORDER BY attname)
                        FROM pg_attribute WHERE attrelid=c.oid AND attacl IS NOT NULL),'') <>
-                       CASE relname WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))
+                       CASE relname WHEN 'managed_role' THEN 'role' WHEN 'managed_identity' THEN 'email,email_key,name' WHEN 'mail_intent' THEN 'attempts,delivery_secret,due,state' WHEN 'mail_attempt' THEN 'ended_at,status' WHEN 'problem' THEN 'archived_at,rev' WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))
        OR (SELECT count(*) FROM pg_class WHERE relnamespace=to_regnamespace('app')
-           AND relkind='r') NOT IN (0,9)
+           AND relkind IN ('r','v')) NOT IN (0,22)
        OR EXISTS (SELECT FROM pg_trigger WHERE oid>=16384 AND NOT tgisinternal)
        OR EXISTS (SELECT FROM pg_proc WHERE oid >= 16384)
        OR EXISTS (SELECT FROM pg_type WHERE oid >= 16384 AND
@@ -81,6 +99,7 @@ BEGIN
        OR EXISTS (SELECT FROM pg_largeobject_metadata)
        OR EXISTS (SELECT FROM pg_event_trigger)
        OR EXISTS (SELECT FROM pg_depend WHERE objid >= 16384
+                  AND NOT (classid='pg_rewrite'::regclass AND EXISTS (SELECT FROM pg_rewrite w JOIN pg_class c ON c.oid=w.ev_class WHERE w.oid=pg_depend.objid AND c.relnamespace=to_regnamespace('app') AND c.relkind='v' AND c.relname IN ('managed_role','managed_identity') AND w.rulename='_RETURN'))
                   AND classid NOT IN ('pg_namespace'::regclass,'pg_default_acl'::regclass,
                   'pg_class'::regclass,'pg_type'::regclass,'pg_attrdef'::regclass,
                   'pg_constraint'::regclass,'pg_trigger'::regclass))

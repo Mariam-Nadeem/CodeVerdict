@@ -1,0 +1,50 @@
+# Assignment 2 backend handoff for Kinza
+
+These are provisional backend choices for joint review against the [draft contract](api-contract.md), decisions 9–24 and 70–82. No shared approvals have changed. Use [authentication bootstrap](auth-integration.md) and the same HTTPS origin under `/api/v1`. Send cookies, Origin and X-CSRF-Token on POST, PATCH and DELETE. Handle 409 by reloading the current record. List queries use optional `limit` (default 25, maximum 100) and `cursor` from the previous `nextCursor`. Discard cached staff data at logout. Treat text and Markdown as untrusted, sanitize before rendering and keep staff data out of student state, analytics and logs.
+
+## Admin
+
+- GET `/admin/users` supports `role`, `state` and `search` across names and emails. GET `/admin/users/{id}` returns id, role, state, version, name and email. Admin targets are excluded.
+- POST `/admin/users` takes name, email, role (Teacher or Student) and boolean invite. The response includes id, state, version and an optional queued mail job. An invited account cannot sign in until acceptance. POST `/admin/users/{id}/invitations` with {} replaces the invitation and returns 202 with id and status.
+- PATCH `/admin/users/{id}` takes version and one or more of name, email, role and active. Edits invalidate sessions and outstanding links. Address changes clear verification and password. Send a new invitation after an address change. Reactivation restores the appropriate verified, pending or invited state. Existing problem owners cannot change role. Use active=false for deactivation. There is no deletion action while Q12 is open.
+- POST `/admin/students/import` with multipart field `file` or raw text/csv. Use UTF-8, header `name,email`, at most 100 Students and 128 KiB of CSV. The whole batch creates accounts and invitations or rolls back. Trimmed lowercase duplicates conflict, including existing accounts. Success returns created. Validation may include error.rows with record numbers starting at 2. Malformed files receive a generic code.
+- GET or PATCH `/admin/settings`. PATCH requires version. Editable fields are enabledLanguages (nonempty subset of python, cpp, javascript), maxTimeMs (1–60000), maxMemoryMiB (1–4096), aiEnabled and emailOptions (optional welcome boolean, defaults on). These ceilings are provisional. Required mail cannot be switched off. AI configuration has no running judge.
+- GET `/admin/dashboard` is a proposed addition with account and mail groups, problem count, settings and judging availability. GET `/admin/judging` returns unavailable with null queue, workers and runner. GET `/admin/audit` filters by event, GET `/admin/mail` by status. Both support from/to timestamps. GET `/admin/problems` and its detail and cases paths offer read-only oversight. Tests and submissions remain unavailable.
+
+## Account links
+
+Proposed browser paths are `/invite`, `/verify` and `/reset`. Read the token from the URL fragment, immediately remove the fragment with history replacement and submit only on explicit action to the matching [confirmation endpoint](auth-integration.md). Never forward the fragment to analytics. Mailpit is for synthetic development accounts only. Delivery is asynchronous. A queued response does not confirm receipt.
+
+## Teacher bank
+
+Use GET and POST `/problems`, GET and PATCH `/problems/{id}` and POST `/problems/{id}/archive`. Filter by search, tag, difficulty or state (draft or archived). Admin listing also accepts owner. Each edit creates a new complete draft, including new case and reference IDs. Refresh after every change. Send the current integer version on mutations of an existing bank. Bulk import and case deletion accept a decimal version in the If-Match header. Never resend stale IDs.
+
+Example draft when all three languages are enabled
+
+```json
+{
+  "title": "Double",
+  "statementMarkdown": "Print twice the number.",
+  "inputFormat": "One integer",
+  "outputFormat": "One integer",
+  "constraints": "0 to 100",
+  "difficulty": "easy",
+  "tags": ["arithmetic"],
+  "timeMs": 1000,
+  "memoryMiB": 64,
+  "marks": 10,
+  "starters": {"python": "# start", "cpp": "// start", "javascript": "// start"},
+  "comparison": {"mode": "trimTrailing"}
+}
+```
+
+Provide starters for exactly the enabled languages. Optional markingNotes are private. countPublic and stopOnFailure default false. executionPercent and aiPercent default to 100 and 0 and must total 100. Exact mode is `exact`. Default `trimTrailing` normalizes CRLF and trims each line end while retaining the final newline distinction. `tokens` compares whitespace-separated strings. `float` requires finite decimal tokens and absTol and relTol between zero and one, at least one positive. Allowed error is the larger of absTol and relTol times the absolute expected value.
+
+Under `/problems/{id}` use the following routes.
+
+- GET or POST `/cases`, PATCH or DELETE `/cases/{caseId}`. Supply visibility (public or hidden), input, expected and nonnegative weight. Optional hidden booleans edge and maxSize record coverage. Visibility cannot change in place. Each input and expectation is limited to 65,536 UTF-16 code units.
+- POST `/cases/import` accepts an application/json array, text/csv with header `visibility,input,expected,weight` optionally followed by `,edge,maxSize` (true/false), or application/zip containing exactly one regular root file named cases.json or cases.csv. Multipart field `file` may carry these MIME types. Limits are 1 MiB request and decompressed manifest, 100 imported cases, 200 per draft and 2 MiB serialized draft. Import is atomic.
+- POST `/references` with language, source and version stores one reference per draft and returns id, version and verification unavailable. No job is created. POST `/verify` with referenceId and version returns 503 without an engine.
+- POST `/publish` with version and coverageConfirmed checks two public cases, eight hidden cases, edge and maximum coverage, positive scoring weight and reference presence. Even a complete draft receives 409 VERIFICATION_REQUIRED. Keep publication disabled until verified execution exists.
+
+If a settings change disables a draft's reference language, update the problem with compatible starters and limits. That edit leaves the old reference in history and clears it from the new draft. Supply a replacement in an enabled language.

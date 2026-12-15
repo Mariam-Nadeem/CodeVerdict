@@ -27,6 +27,30 @@ export function createDatabase(
   return new PrismaClient({ adapter, log: [] });
 }
 
+const grants = {
+  _prisma_migrations: '',
+  account: 'INSERT,SELECT',
+  identity: 'INSERT,SELECT',
+  session: 'INSERT,SELECT',
+  token: 'INSERT,SELECT',
+  throttle: 'INSERT,SELECT',
+  audit_event: 'INSERT,SELECT',
+  language: 'SELECT',
+  settings: 'INSERT,SELECT',
+  mail_intent: 'INSERT,SELECT',
+  mail_attempt: 'INSERT,SELECT',
+  problem: 'INSERT,SELECT',
+  problem_version: 'INSERT,SELECT',
+  starter: 'INSERT,SELECT',
+  test_case: 'INSERT,SELECT',
+  reference_solution: 'INSERT,SELECT',
+  marking_note: 'INSERT,SELECT',
+  example_data: 'INSERT,SELECT',
+  hidden_data: 'INSERT,SELECT',
+  managed_role: 'SELECT',
+  managed_identity: 'SELECT',
+  publication: 'SELECT',
+};
 export async function checkConnection(
   db: PrismaClient,
   test = false,
@@ -52,22 +76,20 @@ export async function checkConnection(
       AND has_schema_privilege('app','USAGE')
       AND has_schema_privilege('app','CREATE') = ${migration}
       AND NOT EXISTS (SELECT FROM pg_namespace WHERE nspname<>'app' AND has_schema_privilege(r.oid,oid,'CREATE'))
-      AND (SELECT count(*) FROM pg_class WHERE relnamespace='app'::regnamespace AND relkind='r') IN (${migration ? 0 : 9}::int,9)
+      AND (SELECT count(*) FROM pg_class WHERE relnamespace='app'::regnamespace AND relkind IN ('r','v')) IN (${migration ? 0 : 22}::int,22)
       AND NOT EXISTS (SELECT FROM pg_class c WHERE relnamespace='app'::regnamespace AND
-        (pg_get_userbyid(relowner)::text<>${owner} OR relkind NOT IN ('r','i') OR
-        (relkind='r' AND (relname NOT IN ('_prisma_migrations','account','identity','session','token','audit_event','language','settings','throttle')
+        (pg_get_userbyid(relowner)::text<>${owner} OR relkind NOT IN ('r','v','i') OR
+        (relkind IN ('r','v') AND ((relkind='v')<>(relname IN ('managed_role','managed_identity'))
+          OR NOT (${JSON.stringify(grants)}::jsonb ? relname::text)
           OR EXISTS (SELECT FROM aclexplode(relacl) a WHERE a.grantee<>relowner AND
-            (a.is_grantable OR pg_get_userbyid(a.grantee)::text<>${test ? 'cv_test_app' : 'cv_app'}
-            OR CASE relname WHEN '_prisma_migrations' THEN true
-              WHEN 'audit_event' THEN privilege_type<>'INSERT'
-              WHEN 'settings' THEN privilege_type<>'SELECT'
-              WHEN 'language' THEN privilege_type<>'SELECT'
-              ELSE privilege_type NOT IN ('SELECT','INSERT') END))
+            (a.grantor<>relowner OR a.is_grantable OR pg_get_userbyid(a.grantee)::text<>${test ? 'cv_test_app' : 'cv_app'}))
+          OR coalesce((SELECT string_agg(privilege_type,',' ORDER BY privilege_type)
+            FROM aclexplode(relacl) WHERE grantee<>relowner),'') <> (${JSON.stringify(grants)}::jsonb ->> relname::text)
           OR EXISTS (SELECT FROM pg_attribute, LATERAL aclexplode(attacl)
                       WHERE attrelid=c.oid AND (pg_get_userbyid(grantee)::text<>${test ? 'cv_test_app' : 'cv_app'} OR grantor<>c.relowner OR is_grantable OR privilege_type<>'UPDATE'))
                     OR coalesce((SELECT string_agg(attname,',' ORDER BY attname)
                        FROM pg_attribute WHERE attrelid=c.oid AND attacl IS NOT NULL),'') <>
-                       CASE relname WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))))
+                       CASE relname WHEN 'managed_role' THEN 'role' WHEN 'managed_identity' THEN 'email,email_key,name' WHEN 'mail_intent' THEN 'attempts,delivery_secret,due,state' WHEN 'mail_attempt' THEN 'ended_at,status' WHEN 'problem' THEN 'archived_at,rev' WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))))
       AS ok FROM pg_roles r WHERE rolname=current_user`;
   if (rows.length !== 1 || rows[0]?.ok !== true)
     throw new Error('Database identity rejected.');
