@@ -130,3 +130,115 @@ Stop for human review. Do not generate another expanded architecture decision re
 - Human decision — Mariam approved only the 22 enumerated designs under the stated conditions. The 73 shared decisions remain pending joint approval. No Kinza approval or human acceptance of this documentation is recorded.
 - Limits — A reserved attempt at cap one could eliminate manual submission. Q1–Q12 remain open. No application, container, performance, security or model evaluation was run. Earlier log excerpts still need their original prompt evidence. LOG-01/02, QA-15, REP-01–03 and DEL-01–03 evidence remains outstanding.
 - Evidence — Inline Python checked eight Markdown files including AGENTS.md for links, requirement IDs, table widths and trailing whitespace. Confirmed 95 consecutive rows, exact approval membership against the prompt, all 73 pending IDs grouped once and Q1–Q12 present. Reviewed policy alignment manually. `git diff --check` and `git diff --cached --check` passed but exclude untracked files. `git status -buall` showed eight untracked Markdown files and nothing staged. `git check-ignore -v docs/reference/PBL.docx` confirmed local exclusion. `sha256sum docs/reference/PBL.docx` matched the earlier hash before and after.
+
+## 2026-12-15 — Phase 1 shared foundation documentation
+
+### Phase 1 approval evidence
+
+Codex on `feature/project-foundation` at `c7e6342`. Full user task prompt including Kinza’s supplied message, no omissions or redactions. Earlier approval statuses describe those earlier sessions.
+
+```text
+Finalize Phase 1 shared foundation documentation for CodeVerdict.
+
+Current branch: feature/project-foundation.
+Current commit: c7e6342.
+
+The working tree is clean. Mariam's unfinished PostgreSQL and Prisma implementation and generated files are safely stored in two separate Git stashes. Do not access, apply, pop, drop or modify either stash.
+
+Read AGENTS.md, the original docs/reference/PBL.docx and all existing project documentation on the current branch.
+
+### Human approval evidence
+
+Mariam previously conditionally approved all 22 backend and infrastructure design decisions.
+
+Kinza has now provided the following explicit approval:
+
+"I've completed my review of all 8 groups of the CodeVerdict decision register.
+
+I approve all the recommendations, subject to the university clarifications Q1–Q12 remaining pending.
+
+Please compare my responses with your proposed decisions and let me know if there are any disagreements.
+
+Before we start coding, we also need to confirm that the shared foundation documentation is finalized and merged. Please tell me the correct foundation branch name that I should use as the base for my frontend branch.
+
+I haven't created my feature branch or started implementation yet because I want us to finalize the shared foundation first."
+
+No disagreements or exceptions were explicitly reported. Individual group-wise responses have not been provided, so do not claim that they were independently compared.
+
+### Agreed authentication responsibilities
+
+Kinza owns:
+- Complete authentication frontend.
+- Login and registration pages.
+- Separate Admin login interface.
+- Forgot/reset password pages.
+- Email verification pages.
+- Frontend form validation.
+- Protected frontend routes.
+- Role-based navigation.
+- Frontend authentication API integration.
+
+Mariam owns:
+- Authentication backend APIs.
+- Password hashing.
+- Session and token management.
+- Database operations.
+- Email verification and password reset logic.
+- Email delivery infrastructure.
+- Backend validation and authorization.
+
+Both developers own end-to-end authentication integration testing.
+
+Backend authorization remains authoritative. Frontend route protection is not a substitute for backend security.
+
+### Authorized documentation updates
+
+1. Update docs/decision-register.md to record the conditional approval of all 73 joint decisions while preserving the existing conditions on all 95 decisions.
+2. Update docs/joint-review.md to record Kinza's approval and remaining limitations.
+3. Update docs/architecture.md to reflect the agreed architecture and responsibilities.
+4. Update docs/api-contract.md to reflect joint design approval without prematurely finalizing university-dependent policies.
+5. Update AGENTS.md with the agreed authentication work division.
+6. Update docs/ai-usage-log.md with the actual approval evidence, this prompt, documentation changes and remaining limitations.
+7. Update any stale approval-status references in other existing documentation.
+8. Preserve all 12 university clarification questions as pending.
+9. Verify consistency across all documentation and preserve every mandatory university requirement.
+
+### Branch and collaboration workflow
+
+- Shared foundation branch: feature/project-foundation.
+- Backend branch: feature/backend-foundation.
+- Planned frontend branch: feature/frontend-foundation.
+- The shared foundation must be reviewed through a pull request and merged into main.
+- Kinza will create her frontend branch from updated main after the merge.
+- Mariam will synchronize her backend branch with updated main before restoring her saved work.
+
+### Restrictions
+
+- Documentation updates only.
+- Do not implement application functionality.
+- Do not install dependencies or start containers.
+- Do not modify the original university PBL document.
+- Do not import unfinished backend changes.
+- Do not access or modify Git stashes.
+- Do not change branches, stage, commit, push or merge.
+- Do not fabricate approvals, test results or teacher answers.
+- Do not mark proposed security controls as implemented or verified.
+
+At the end, report:
+- Files modified.
+- Approval status of all 95 decisions.
+- Authentication responsibilities.
+- Remaining university clarifications.
+- Documentation consistency checks.
+- Readiness for the shared foundation pull request.
+- Git status.
+
+Keep the report concise and actionable.
+
+Stop for human review.
+```
+
+- Approval summary — Mariam’s 22 earlier approvals stand. Kinza accepted the eight groups covering 73 shared decisions without reported exceptions. No individual responses were available to compare. All 95 approvals cover design only, with existing conditions and Q1–Q12 pending.
+- Output summary — Updated the decision register, joint review and branch handoff, architecture and AGENTS.md authentication responsibilities, draft API policy caveats and requirements status. Preserved historical entries.
+- Limitations and corrections — The first XML query returned no paragraphs. Descendant matching recovered the source and separate reads covered truncated output. This is not a LOG-01 code failure. No application, security, performance, container or CI tests ran. LOG-01/02, QA-15, REP-01–03 and DEL-01–03 evidence remains outstanding. Human review of these edits and PR merge are pending.
+- Evidence — Read the DOCX with Python zipfile and ElementTree. Inline Python compared tables with `git show HEAD`, confirming 65 unchanged requirement rows, 95 consecutive decisions unchanged except approval status, 73 joint IDs covered once across eight groups and 12 unchanged questions. Markdown links, anchors, table widths and current approval wording checks passed. Reviewed diffs. `git diff --check` passed and `git status -buall` showed seven unstaged documentation edits. `git check-ignore -v docs/reference/PBL.docx` confirmed exclusion and `sha256sum docs/reference/PBL.docx` matched the prior recorded hash before and after.
