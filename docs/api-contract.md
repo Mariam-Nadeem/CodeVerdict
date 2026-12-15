@@ -1,0 +1,113 @@
+# Draft API contract
+
+Mariam and Kinza [conditionally approved the design](joint-review.md). The [register](decision-register.md) preserves outstanding details, including methods, paths, schemas and CSRF flow (70–81). No implementation or verification is claimed. All [Q1–Q12](university-clarifications.md) remain pending. Teacher scope (Q1), expiry (Q2–Q4), grading and overrides (Q5–Q7), custom expectations (Q8), AI calls (Q9) and deletion retention (Q12) are provisional. Teachers retain final grading authority.
+
+JSON by default with documented file uploads and CSV downloads over HTTPS under `/api/v1`. Braces in paths identify opaque IDs. Fields below are allowlists, lists return {items,nextCursor}. IDs and timestamps are strings (UTC ISO 8601 for time), limits are positive integers and counts are nonnegative integers unless stated, scores and weights finite nonnegative numbers, switches boolean. Every PATCH requires current `version` in the JSON body alongside listed editable fields, including when omitted from the table shorthand. Case edits use the parent problem version. Return 200 for reads/updates, 201 for creation, 202 {id,status} for job-only creation (id identifies the job), 201 with resource ID and nested job {id,status} for resource creation that also queues work, 204 for empty success.
+
+On protected routes check active session, role, resource scope and state on every call including polling, downloads and nested IDs. Visitor routes and the coarse health probe do not require an active session. Resolve authenticated callers from the server session. Reject unknown fields, oversize strings/files, invalid enums, mismatched parents and unsupported languages. Use secure HttpOnly SameSite cookies, CSRF protection on mutations and rate limits on login, recovery, codes, runs and submissions. Errors use e.g. `{"error":{"code":"TEST_CLOSED","message":"The test has closed."}}`. Use 400 malformed, 401 unauthenticated, 403 forbidden, 404 absent or concealed, 409 stale/duplicate/state or attempt cap conflict, 413 oversized, 422 validation, 429 throttled with Retry-After, 500/503 safe server/unavailable. Never echo secrets, offending payloads, traces or raw infrastructure errors.
+
+## Accounts and operations (AUTH-01/02, ADM-01, REL-01)
+
+| Caller and route | Input → output |
+|---|---|
+| Visitor POST /registrations | email,password → generic verification notice, Student only |
+| Visitor POST /invitations/accept | single-use expiring token,password → activated invited account status, role from invitation |
+| Visitor POST /verifications or /password-resets | email → uniform accepted notice even for unknown addresses |
+| Visitor POST /verifications/confirm or /password-resets/confirm | token plus newPassword for reset → 204, consume token and revoke sessions on reset |
+| Visitor POST /sessions or /admin/sessions | email,password → cookie and {id,role}, dedicated Admin page and endpoint reject non-Admins, normal login excludes Admin |
+| Signed in GET /me or DELETE /sessions/current | → own id,email,role or invalidate session |
+| Probe GET /health | → status,db,queue,runner as coarse health states, 503 degraded |
+| Admin GET or POST /admin/users | filter role/state → accounts or name,email,role (Teacher or Student),invite → id,state,version |
+| Admin GET, PATCH or DELETE /admin/users/{id} | → account or update name,email,role,active → account/version or remove → 204, disallow Admin targets and revoke stale sessions |
+| Admin POST /admin/users/{id}/invitations | → invitation job |
+| Admin POST /admin/students/import | bounded multipart CSV name,email → created count and row numbers with error codes, validate duplicates |
+| Admin GET or PATCH /admin/settings | enabledLanguages,maxTimeMs,maxMemoryMiB,aiEnabled,emailOptions → policy and version, no SMTP secrets |
+| Admin GET /admin/judging | state filter → queued/running/failed totals and IDs, worker status, runner health |
+| Admin GET /admin/audit or /admin/mail | event/status and date filters → actor/action/target/time or delivery ID/type/status/attempts |
+| Admin GET /admin/problems, /admin/tests or /admin/submissions | all owners, filters → IDs, owner, title or verdict, state |
+| Admin GET /admin/problems/{id}, /admin/tests/{id} or /admin/submissions/{id} | → staff detail for selected resource, read only, exclude credentials and raw audit payloads |
+
+## Teacher / Judge authoring (EDU-01, PROB-01, CMP-01, REF-01, AI-03)
+
+All Teacher routes require Teacher and authorized resource scope. Proposed scope is owned or explicitly shared resources pending confirmation of “all submissions”. Staff objects must never be reused as student responses.
+
+Problem fields are title, statementMarkdown, inputFormat, outputFormat, constraints, difficulty, tags[], timeMs, memoryMiB, marks, starters by language, markingNotes, comparison (trimTrailing to ignore trailing whitespace by default, or exact, tokens or float with tolerance), countPublic, stopOnFailure and executionPercent/aiPercent summing to 100. Enforce platform ceilings and starter coverage. Case fields are visibility (public/hidden), input, expected and weight.
+
+| Route | Input → output |
+|---|---|
+| GET or POST /problems | bank filters → summaries or problem fields → id,draft status,version |
+| GET or PATCH /problems/{id} | → problem fields and lifecycle/version or edited fields → new draft version |
+| GET or POST /problems/{id}/cases | → staff case list or case fields → case ID and problem version |
+| PATCH or DELETE /problems/{id}/cases/{caseId} | case changes → version or remove → 204 |
+| POST /problems/{id}/cases/import | bounded ZIP, JSON or CSV bulk upload → IDs or safe archive, file or row errors. Apply [proposed ZIP controls](architecture.md#proposed-zip-controls). |
+| POST /problems/{id}/references | language,source → reference ID and initial verification job |
+| POST /problems/{id}/verify | referenceId,version → explicit re-verification job running all cases within limits |
+| POST /problems/{id}/publish or /problems/{id}/archive | version → status, require ≥2 public, ≥8 hidden including edges and max-size, current passing verification to publish |
+| POST /problems/{id}/suggestions | verified referenceId,version → input suggestion job |
+| GET /jobs/{id} | → staff status and type-specific verification failures, suggested inputs with reference-derived expected outputs, or rejudge progress |
+| POST /jobs/{id}/candidates/{candidateId}/decision | approve plus visibility and weight if approved → decision and optional case ID, invalidate old verification |
+
+## Teacher tests, monitoring and grading (EDU-01/02, GRADE-01/02, STAT-01)
+
+Test fields are title, published problemVersionIds[], opensAt < closesAt, durationSeconds, allowedLanguages[], submissionCaps by problem, scoring (partial/allOrNothing), selection (best/last), optional wrongPenalty, joinMode (assigned/code/both proposed), accessCode, optional password, assignedStudentIds[], standingsEnabled and allowAiFeedback. Validate eligible IDs, language intersection and future changes against existing attempts. Keep password write-only and restrict code distribution to authorized staff.
+
+| Route | Input → output |
+|---|---|
+| GET or POST /teacher/tests | → test summaries or test fields → id,version |
+| GET or PATCH /teacher/tests/{id} | → test configuration, version and release states or permitted edits → version |
+| POST /teacher/tests/{id}/assignments | studentIds[] → assignment IDs and mail intents |
+| GET /teacher/tests/{id}/participants | → student IDs, join state, start and deadline |
+| GET /teacher/tests/{id}/drafts | studentId,problemId filters → unsubmitted sources by language and savedAt during/after test |
+| GET /teacher/tests/{id}/submissions | student,problem,state,verdict,review filters → IDs, student, problem, status, verdict, score and flags for monitoring |
+| GET /teacher/submissions/{id} | → code, language, per-case staff details including hidden, execution verdict, validated AI-01 assessment, combined verdict, scoring breakdown, flags, feedback and history |
+| POST /teacher/submissions/{id}/rejudge or /problems/{id}/rejudge | verified targetVersion,reason → single or whole-problem job |
+| PATCH /teacher/submissions/{id}/grade | version, optional score within marks, reason for override, feedback and review decision → effective grade, review state and audit ID |
+| GET /teacher/tests/{id}/standings | → ranked students and totals before or after release |
+| GET /teacher/tests/{id}/analytics | optional problemId → acceptance rate, average, distribution and common verdicts |
+| POST /teacher/tests/{id}/release | version, results and/or standings switches → independent release states and times, reject disabled standings, notify on results release |
+| GET /teacher/tests/{id}/results.csv | → formula-safe student,problem,score,maximum,verdict CSV without private cases |
+
+## Student participation (STU-01, UI-01, RUN-01, SUB-01/02)
+
+Student only. Lists expose safe metadata. Require assignment or successful join for participation. Solve, draft reads and writes, runs and manual submissions require explicit start and an active server window. Require ownership for history and jobs even after expiry. Server computes status and deadline per [architecture](architecture.md). No client-supplied identity, clock, verdict or score.
+
+| Route | Input → output |
+|---|---|
+| GET /tests | → assigned and available id,title,opensAt,closesAt,durationSeconds,joinRequired,passwordRequired |
+| POST /tests/join | accessCode and password if required → testId,membership, generic denial on invalid pair |
+| POST /tests/{id}/start | → serverNow,startedAt,deadline, repeat cannot restart timer |
+| GET /tests/{id} | → metadata, serverNow,deadline,status, AI notice, allowed languages, attempt limits and problem IDs with notAttempted/attempted/solved during window |
+| GET /tests/{id}/problems/{problemId} | → title,statementMarkdown,formats,constraints,limits,marks,starters,public input/expected pairs |
+| GET or PUT /tests/{id}/drafts/{problemId}/{language} | → own source,revision or source,revision → next revision,savedAt, 409 stale |
+| POST /runs or /submissions | testId,problemId,language,source plus optional customInput for runs only → job ID and queued status |
+| GET /runs/{id} | → status and public/custom input,expected,actual,verdict,timeMs,memoryKiB,safe diagnostics per case, custom expected nullable pending Q8 on unavailable reference results |
+| GET /tests/{id}/submissions | → own IDs, problem, language, submittedAt, status and execution verdict |
+| GET /submissions/{id} | → own status, finished execution summary below, released grade only when authorized |
+| GET /tests/{id}/results | → after release only, own problem scores, maxima, combined verdicts, total and teacher feedback, approved safe AI feedback only if allowed |
+| GET /tests/{id}/standings | → enabled and released only, rank and alias, include total only after results release, no peer submission data |
+
+Use Idempotency-Key bound to caller and payload for submissions and retried job creation. Same key and payload returns original ID, changed payload conflicts. Enforce one active submission per student/problem across concurrent requests. Proposed expiry policy (Q2–Q4) persists the active language per problem, snapshots its latest eligible saved draft at cutoff and reserves one attempt within the cap. Deduplicate unchanged submissions and defer eligible snapshots behind active submissions. Agree selection persistence, reserve visibility and cap-one handling before freezing the contract. Expiry uses internal scheduling only.
+
+Proposed job semantics keep retries visible as pending work and expose exhausted Internal Error as a platform failure without student penalty. Keep AI status separate. Skip provider calls for Admin disable. Skipping calls at 100/0 remains provisional under Q9. Unavailable AI requires execution-only scoring and manual review. Immediate execution summaries never authorize academic results. Poll queued, running, finished independently of JOB-02 verdicts. Example before grade release
+
+```json
+{"id":"s1","status":"finished","execution":{"verdict":"Wrong Answer","skipped":0,"passed":9,"total":10,"timeMs":42,"memoryKiB":8192,"hiddenFailures":[{"failed":true,"verdict":"Wrong Answer"}]}}
+```
+
+Use allowlisted generic runtime messages for hidden errors and sanitized bounded compile diagnostics. No hidden streams, case IDs, inputs, expectations, per-case metrics, references, private notes, prompts or raw model output in student pages, APIs, downloads, errors, logs or mail. Check feedback and all rendered fields for disclosure, fail closed if unsafe. Suppress private content even after release. Test all surfaces under QA-03.
+
+## Mail matrix
+
+Proposed subjects and minimum bodies for MAIL-01 and QA-07. Use asynchronous retries and delivery logs as in architecture. No source, case data, grades or passwords in mail.
+
+| Event | Recipient | Subject | Body |
+|---|---|---|---|
+| Invitation | Invited account | Join CodeVerdict | Expiring activation link |
+| Registration | New student | Welcome to CodeVerdict | Sign-in guidance |
+| Verification request | Account email | Verify your email | Single-use link and expiry |
+| Reset request | Account email | Reset your password | Single-use link, expiry and ignore guidance |
+| Assignment | Assigned student | Test assigned | Title, window and test link |
+| Submission persisted | Submitter | Submission received | Receipt ID and time |
+| Results released | Each eligible participant | Results available | Test title and authenticated results link |
+
+Assignment mail selects the source’s assignment-or-reminder option. Agree templates, authorization scope and [remaining details](architecture.md#remaining-conditions) before implementation. Optional hints and integrity events have no agreed API.

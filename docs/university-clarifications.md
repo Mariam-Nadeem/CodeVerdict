@@ -1,0 +1,18 @@
+# University clarifications
+
+All twelve questions remain open. These interim proposals guide discussion only. See the [decision register](decision-register.md) and [source requirements](requirements.md). Q10 concerns a condition on design-approved decision 69.
+
+| ID | Question for the university | Interim proposal | Implementation impact |
+|---|---|---|---|
+| Q1 | Does “all submissions” cover every Teacher's tests or only authorized tests? | Limit Teacher access to owned or explicitly shared resources. Preserve Admin oversight. | 14 · Apply scope to lists, hidden details, drafts, jobs and exports. |
+| Q2 | Which language should be submitted at expiry when several drafts exist? | Persist active language per problem and snapshot its latest eligible saved revision. Fall back to latest eligible edit if selection is missing. | 31 · Show selected language and saved revision. Resolve empty or unsaved selections. |
+| Q3 | What happens at expiry when the cap is exhausted or a submission is active? | Reserve one attempt within the cap. Freeze eligible work and defer admission until the active slot clears. Never silently exceed the cap. | 32–33 · Show manual and reserved capacity. Resolve cap of one, unused reserve and already exhausted caps before enforcement. |
+| Q4 | Should identical already-submitted work be submitted again automatically? | Deduplicate unchanged work by participant, test, problem, language and source. Recheck after an active job finishes. | 32 · Avoid duplicate attempts and receipts. Preserve recovery for platform faults. |
+| Q5 | How do excluded examples and AI affect all-or-nothing grading? | Apply all-or-nothing to eligible execution cases, then blend with AI if enabled and available. | 48–49 · Failed execution may still earn AI credit. Confirm examples and scoring preview. |
+| Q6 | Is a distinct combined verdict required beyond execution, score and flags? | Provide full, partial or zero credit separately from execution and review status. | 52 · Agree classification after penalties and overrides and gate student release. |
+| Q7 | Does Teacher override authority extend to the test total? | Preserve final Teacher authority over all marks. Propose audited submission and problem overrides and clarify direct total adjustments. | 54 · Determine recalculation, history, CSV and standings behavior. |
+| Q8 | Must custom input receive an automatically computed expected output? | Use an isolated verified reference when possible. Clearly identify unavailable expectations. | 23 · Specify custom verdict and error display without exposing the reference. |
+| Q9 | Does 100/0 disable assessment or only its contribution? | Skip provider calls at 100/0 or Admin disable. Score by execution. | 65 · Distinguish intentional skip from unavailable AI requiring review. Use enabled blended scoring in QA-11. |
+| Q10 | How can real-model fairness evidence be collected under the mock-only testing rule? | Keep all automated AI tests mocked. Await an approved privacy-safe procedure and necessary university guidance before separate supervised real-model evaluation. | 69 · Plan synthetic variants and agreement measures for REP-01. Mock results alone cannot establish model fairness. |
+| Q11 | Does the under-ten-second median end at execution or combined grading? | Measure both from submission and report separately. | 89 · Capture timestamps for both and queue wait during the 50-student run. |
+| Q12 | Which academic records must survive account deletion and for how long? | Revoke access immediately and anonymize retained history where permitted. | 13 · Determine deletion, retention, audit and historical display rules. |
