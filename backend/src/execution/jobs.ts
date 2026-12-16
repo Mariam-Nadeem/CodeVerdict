@@ -59,12 +59,12 @@ export async function finish(tx: Tx, l: Lease, verdict: Verdict) {
   if (count !== 1) throw new Error('Execution lease lost');
   return state;
 }
-export async function reconcile(tx: Tx) {
+export async function reconcile(tx: Tx, kind?: Kind) {
   await tx.$executeRaw`UPDATE execution_job SET state=CASE WHEN fence=3 THEN 'exhausted' ELSE 'retry' END,
  lease_until=NULL,due=clock_timestamp(),finished_at=CASE WHEN fence=3 THEN clock_timestamp() END,
  verdict=CASE WHEN fence=3 THEN 'Internal Error' END
- WHERE state='leased' AND lease_until<=clock_timestamp()`;
+ WHERE state='leased' AND lease_until<=clock_timestamp() AND (${kind ?? null}::text IS NULL OR kind=${kind ?? null})`;
   return tx.$queryRaw<
     Ticket[]
-  >`SELECT id,kind FROM execution_job WHERE state IN ('pending','retry') AND due<=clock_timestamp() ORDER BY due,id LIMIT 100`;
+  >`SELECT id,kind FROM execution_job WHERE state IN ('pending','retry') AND due<=clock_timestamp() AND (${kind ?? null}::text IS NULL OR kind=${kind ?? null}) ORDER BY due,id LIMIT 100`;
 }

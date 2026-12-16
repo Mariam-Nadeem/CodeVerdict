@@ -5,7 +5,7 @@ services:
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
     networks: [queue]
     read_only: true
-    tmpfs: [/data:size=16m,noexec,nosuid,nodev]
+    tmpfs: ["/data:size=16m,noexec,nosuid,nodev"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 256m
