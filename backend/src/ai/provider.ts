@@ -53,7 +53,13 @@ export function provider(
           temperature: 0,
         }),
       });
-      check(response.ok && response.body);
+      if (!response.ok) {
+        await response.body?.cancel();
+        const transient =
+          response.status >= 500 || [408, 429].includes(response.status);
+        check(false, 'PROVIDER_REJECTED', transient ? 503 : 403);
+      }
+      check(response.body);
       const reader = response.body.getReader(),
         chunks: Buffer[] = [];
       let size = 0;

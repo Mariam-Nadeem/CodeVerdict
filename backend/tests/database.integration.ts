@@ -184,3 +184,46 @@ it('limits simultaneous run requests to the configured minute quota', async () =
     await db.$disconnect();
   }
 });
+
+import { expireOne } from '../src/exams/admission.ts';
+import { randomBytes } from 'node:crypto';
+import { vi } from 'vitest';
+
+it('permits the runtime expiry lock and recovers a PostgreSQL transaction after admission failure', async () => {
+  const db = createDatabase(true);
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    await db.$transaction(async (tx) => {
+      const key = randomBytes(32);
+      expect(await expireOne(tx, key)).toBe(false);
+      // Inject a missing target after the empty scan. No publication, cases or verdicts.
+      const student = randomUUID();
+      const failed = new Proxy(tx, {
+        get(original, property) {
+          if (property === '$queryRaw')
+            return async (sql: TemplateStringsArray) => {
+              if (sql[0]?.includes('FROM expiry'))
+                return [
+                  {
+                    student,
+                    exam_id: randomUUID(),
+                    bank: randomUUID(),
+                    active_lang: null,
+                  },
+                ];
+              await tx.$executeRaw`SELECT 1/0`;
+            };
+          return Reflect.get(original, property);
+        },
+      });
+      expect(await expireOne(failed, key)).toBe(true);
+      expect(log).toHaveBeenCalledWith('Expiry admission deferred.');
+      expect(await tx.$queryRaw`SELECT 1 AS recovered`).toEqual([
+        { recovered: 1 },
+      ]);
+    });
+  } finally {
+    log.mockRestore();
+    await db.$disconnect();
+  }
+});

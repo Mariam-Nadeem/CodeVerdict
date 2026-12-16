@@ -146,3 +146,44 @@ it('uses the reviewed template with a mocked HTTPS transport and refuses redirec
     vi.unstubAllGlobals();
   }
 });
+
+it('falls back without replaying a provider reply on audit failure', async () => {
+  const c = mock(JSON.stringify(good));
+  c.audit.mockRejectedValueOnce(new Error());
+  expect(await assess(c, sample, 20, 75)).toEqual({
+    state: 'unavailable',
+    score: 75,
+    review: true,
+  });
+  expect(c.provider.complete).toHaveBeenCalledTimes(1);
+});
+it.each([401, 429, 503])(
+  'cancels HTTP %i errors and retries transient failures only',
+  async (status) => {
+    const cancel = vi.fn();
+    const transport = vi.fn(
+      async () => new Response(new ReadableStream({ cancel }), { status }),
+    );
+    vi.stubGlobal('fetch', transport);
+    try {
+      const c = mock(JSON.stringify(good));
+      await assess(c, sample, 20, 75);
+      const prompt = c.provider.complete.mock.calls[0]![0];
+      const client = provider(
+        'https://example.invalid',
+        'model',
+        'mock',
+        new Set([fingerprint(prompt)]),
+      );
+      const result = await assess({ ...c, provider: client }, sample, 20, 75);
+      expect(result).toMatchObject({
+        state: 'unavailable',
+        score: 75,
+        review: true,
+      });
+      expect(cancel).toHaveBeenCalledTimes(status === 401 ? 1 : 3);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  },
+);

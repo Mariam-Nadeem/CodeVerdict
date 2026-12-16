@@ -1,4 +1,4 @@
-import { check, fields, str } from '../staff.ts';
+import { check, fields, str, Invalid } from '../staff.ts';
 import {
   studentSummary,
   type Language,
@@ -102,14 +102,20 @@ async function request<T>(c: Config, p: Prompt, validate: (v: unknown) => T) {
         ),
       ]);
       check(typeof raw === 'string' && Buffer.byteLength(raw) <= 32768);
-      await c.audit({
-        model: c.provider.model,
-        version: p.version,
-        raw,
-        attempt,
-      });
+      try {
+        await c.audit({
+          model: c.provider.model,
+          version: p.version,
+          raw,
+          attempt,
+        });
+      } catch {
+        // Do not request another chargeable reply when storage failed.
+        return;
+      }
       return validate(JSON.parse(raw));
-    } catch {
+    } catch (error) {
+      if (error instanceof Invalid && error.status === 403) return;
       if (attempt < 3)
         await new Promise((resolve) => setTimeout(resolve, attempt * 100));
     }

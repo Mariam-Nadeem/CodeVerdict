@@ -272,3 +272,30 @@ it('binds assessment to the leased submission and strips private case metadata',
     percent: 0,
   });
 });
+
+it('rolls back broken admission before postponing only that schedule', async () => {
+  const target = { student: 's', exam_id: 'e', bank: 'b', active_lang: 'l' };
+  const sql = vi.fn(async (...args: unknown[]) => args.length);
+  const tx = {
+    $queryRaw: async () => [target],
+    $executeRaw: sql,
+    account: {
+      findUniqueOrThrow: async () => {
+        throw Error('private');
+      },
+    },
+  };
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    expect(await expireOne(tx as unknown as Tx, randomBytes(32))).toBe(true);
+    expect(sql.mock.calls.map((c) => String(c[0]))).toEqual([
+      'SAVEPOINT expiry_attempt',
+      'ROLLBACK TO SAVEPOINT expiry_attempt',
+      expect.stringContaining("interval '30 seconds'"),
+    ]);
+    expect(sql.mock.calls[2]?.slice(1)).toEqual(['e', 's', 'b']);
+    expect(log).toHaveBeenCalledWith('Expiry admission deferred.');
+  } finally {
+    log.mockRestore();
+  }
+});

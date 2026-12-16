@@ -29,11 +29,22 @@ export function demoSecrets(env: NodeJS.ProcessEnv) {
           env[i < 2 ? 'DEMO_TEACHER_' + (i + 1) : 'DEMO_STUDENT_' + (i - 1)],
       }).password,
   );
-  check(new Set([...passwords, code, env.ADMIN_PASSWORD]).size === 14);
-  return { key, code, opens, closes, passwords };
+  const mail = readKey(env.MAIL_KEY),
+    auth = env.AUTH_MAC_KEY;
+  check(mail && auth && auth.length >= 32);
+  const secrets = [
+    ...passwords,
+    code,
+    auth,
+    key.toString('hex'),
+    mail.toString('hex'),
+  ];
+  if (env.ADMIN_PASSWORD) secrets.push(env.ADMIN_PASSWORD);
+  check(new Set(secrets.map((s) => s.toLowerCase())).size === secrets.length);
+  return { key, code, opens, closes, passwords, mail, auth };
 }
 export async function persistDemo(db: PrismaClient, env: NodeJS.ProcessEnv) {
-  const { key, code, opens, closes, passwords } = demoSecrets(env);
+  const { key, code, opens, closes, passwords, mail, auth } = demoSecrets(env);
   const hashes: string[] = [];
   for (const password of passwords) hashes.push(await hashPassword(password));
   return db.$transaction(
@@ -72,9 +83,6 @@ export async function persistDemo(db: PrismaClient, env: NodeJS.ProcessEnv) {
         await snapshot(tx, key, teacher, bank.id, 1, draft);
         tasks.push({ bank: bank.id, version: 1, candidates, references });
       }
-      const auth = env.AUTH_MAC_KEY,
-        mail = readKey(env.MAIL_KEY);
-      check(auth && auth.length >= 32 && mail && !key.equals(mail));
       const derive = (purpose: string) =>
         Buffer.from(hkdfSync('sha256', auth, 'CodeVerdict', purpose, 32));
       const owner = users.get(plan.test.owner)!;

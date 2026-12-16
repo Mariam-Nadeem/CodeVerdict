@@ -98,9 +98,28 @@ export async function admit(
 export async function expireOne(tx: Tx, key: Buffer) {
   const [row] = await tx.$queryRaw<
     (Target & { active_lang: string | null })[]
-  >`SELECT exam_id,student,bank,active_lang FROM expiry JOIN account a ON a.id=student WHERE outcome IS NULL AND due<=clock_timestamp() ORDER BY due LIMIT 1 FOR UPDATE OF a SKIP LOCKED`;
+  >`SELECT exam_id,student,bank,active_lang FROM expiry JOIN account a ON a.id=student WHERE outcome IS NULL AND due<=clock_timestamp() ORDER BY due LIMIT 1 FOR UPDATE OF a,expiry SKIP LOCKED`;
   if (!row) return false;
   const { active_lang, ...target } = row;
+  const { student, exam_id, bank } = target;
+  // A broken record must not block the entire due queue. Roll back every
+  // admission write together, retaining only the locks and a retry deadline.
+  await tx.$executeRaw`SAVEPOINT expiry_attempt`;
+  try {
+    return await settleExpiry(tx, key, target, active_lang);
+  } catch {
+    await tx.$executeRaw`ROLLBACK TO SAVEPOINT expiry_attempt`;
+    await tx.$executeRaw`UPDATE expiry SET due=clock_timestamp()+interval '30 seconds' WHERE exam_id=${exam_id}::uuid AND student=${student}::uuid AND bank=${bank}::uuid AND outcome IS NULL`;
+    console.error('Expiry admission deferred.');
+    return true;
+  }
+}
+async function settleExpiry(
+  tx: Tx,
+  key: Buffer,
+  target: Target,
+  active_lang: string | null,
+) {
   const { student, exam_id, bank } = target;
   const user = await lock(tx, student);
   const member = await tx.participation.findUniqueOrThrow({
