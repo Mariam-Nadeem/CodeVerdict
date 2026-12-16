@@ -172,7 +172,7 @@ if (import.meta.main) {
       generate(directory);
       const model = verify(directory, 'test');
       model.services.mailpit = {
-        image: 'axllent/mailpit:v1.27.8',
+        image: 'axllent/mailpit:v1.35.1',
         networks: ['testing'],
         cap_drop: ['ALL'],
         security_opt: ['no-new-privileges:true'],

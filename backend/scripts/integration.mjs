@@ -131,7 +131,7 @@ function main(action) {
   };
   model.services.mailpit = {
     ...common,
-    image: 'axllent/mailpit:v1.27.8',
+    image: 'axllent/mailpit:v1.35.1',
     environment: { MP_MAX_MESSAGES: '100' },
   };
   const client = {
@@ -265,7 +265,9 @@ function main(action) {
       'up',
       '--pull',
       'never',
-      '--no-recreate',
+      ...(services.length === 1 && services[0] === 'mailpit'
+        ? []
+        : ['--no-recreate']),
       '--wait',
       '--wait-timeout',
       '75',
@@ -319,7 +321,8 @@ function main(action) {
     if (action === 'setup' || action === 'seed') job('seed');
   }
   if (['setup', 'start', 'restart'].includes(action)) {
-    up('mailpit', 'api');
+    up('mailpit');
+    up('api');
     up('gateway');
   }
 }

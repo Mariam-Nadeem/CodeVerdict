@@ -9,7 +9,7 @@ From the repository root on Ubuntu WSL, use Linux Node 24.24, npm 11, OpenSSL an
 
 ```bash
 docker pull postgres:17.12-bookworm
-docker pull axllent/mailpit:v1.27.8
+docker pull axllent/mailpit:v1.35.1
 (cd backend && npm ci)
 ```
 
@@ -91,7 +91,7 @@ The standalone server requires an externally supplied random AUTH_MAC_KEY (at le
 
 Admin account and settings operations, durable authentication mail and Teacher draft authoring are implemented for review. See the [frontend handoff](docs/staff-integration.md) and [database limitations](docs/database-design.md#assignment-2-backend-increment). No execution workers, publication, AI judgments, assessments or student submission routes run yet.
 
-Use the locked backend packages and have both fixture images available locally, including `axllent/mailpit:v1.27.8`. The root verification command above starts a private catcher with no published ports. The separate development model declares loopback ports 1025 and 8025. The persistent integration gateway publishes only the viewer for mail. Use synthetic recipients only. Never forward this inbox or its links.
+Use the locked backend packages and have both fixture images available locally, including `axllent/mailpit:v1.35.1`. The root verification command above starts a private catcher with no published ports. The separate development model declares loopback ports 1025 and 8025. The persistent integration gateway publishes only the viewer for mail. Use synthetic recipients only. Never forward this inbox or its links.
 
 For a future authorized development launch, supply two independent cryptographically random 32-byte keys encoded as 64 hex characters in the server environment as `MAIL_KEY` and `CASE_KEY`. Keep them separate from `AUTH_MAC_KEY`. Preserve them securely across restarts. Missing keys disable the corresponding features. Set `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025` and `SMTP_FROM=service@example.test` for the WSL catcher if reachable. In Compose use host `mailpit`. Omit SMTP credentials for the catcher. External SMTP requires authenticated TLS on 465 or STARTTLS on 587 with environment-only `SMTP_USER` and `SMTP_PASSWORD`. Verify network reachability separately before use. Do not add these runtime values to the strict database settings files.
 

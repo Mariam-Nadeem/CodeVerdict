@@ -2723,3 +2723,56 @@ User prompt (verbatim, no redactions)
 Acceptance — Mariam, 2026-12-16, accepted the preceding milestone within its verified scope. She confirmed the recorded 56 unit and 16 disposable integration passes plus the separate HTTPS authentication smoke pass. These are prior runs, with status codes, corrections and limitations recorded above. Browser integration and security remediation remain open.
 
 Checkpoint review summary (LOG-01, QA-15) — verified feature/backend-foundation and its tracking ref at d29a037, two stashes, six modified files and three new scripts. Reviewed server binding, isolation, relay, HTTPS flow and handoff documentation. Git ignore checks covered private settings, TLS files, generated Prisma code, dependencies, builds, coverage and the university source. No implementation corrections during this review. Follow-up research and this new entry await human review.
+
+## 2026-12-16 — Assignment 2 dependency remediation (Codex, pending human review)
+
+Prompt (verbatim, no redactions)
+
+> I, Mariam, approve the following narrowly scoped security remediation:
+>
+> - Effect: 3.20.0 to 3.22.1 using a scoped npm override.
+> - Mailpit: v1.27.8 to v1.35.1.
+> - Retain Prisma 7.10.1.
+> - Retain PostgreSQL driver 8.23.1.
+>
+> Proceed with the required package and Docker image installation.
+>
+> Validate the changes in an isolated environment before replacing any running integration services.
+>
+> - Verify dependency resolution and compatibility.
+> - Run full and production-only npm audits.
+> - Verify Prisma generation and migration compatibility.
+> - Preserve all 72 existing passing tests.
+> - Rerun the HTTPS authentication smoke test.
+> - Verify actual Mailpit delivery, invitations, verification and password reset.
+> - Run typecheck, lint, formatting and build checks.
+> - Update all relevant image references and documentation.
+> - Record security remediation evidence in docs/ai-usage-log.md.
+>
+> If verification passes, safely update the persistent integration environment and confirm backend health.
+>
+> Do not delete database volumes or modify the original development database. Preserve existing private configuration and both original stashes.
+>
+> Document the unresolved registration failure and PostgreSQL driver warning. Do not delay independent development investigating them unless they cause a significant failure.
+>
+> After successful verification, create a reviewed Git checkpoint and push to feature/backend-foundation.
+>
+> Then immediately resume the previously authorized Assignment 2 implementation, beginning with the secure Docker execution runner, Redis, BullMQ and actual language execution.
+>
+> Our target is to complete the mandatory Assignment 2 functionality today.
+>
+> Do not stop for unnecessary planning reviews. Stop for required architecture approvals, new dependency approvals, security blockers or significant verification failures.
+>
+> Do not weaken security or fabricate verification results.
+
+Output summary (AUTH-01/02, STU-01, MAIL-01, QA-02/07/08/09, LOG-01/02) — isolated tracked copy from f866f15. Scoped @prisma/config@7.10.1 override changed only Effect in the lock. npm ls --all passed. npm ls effect pg prisma showed 3.22.1, 8.23.1 and 7.10.1 respectively. npm audit and npm audit --omit=dev each reported zero vulnerabilities. Docker pull returned Mailpit v1.35.1 digest sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721. No image vulnerability scan.
+
+Corrections — initial Prisma cache writes failed on the read-only sandbox. The first check sequence also overlapped a clean install, invalidating early results. After npm ci --offline and Prisma generation, npm run typecheck, lint, format:check and build passed. Restricted npm test returned 48/56 with loopback and spawn EPERM errors and an Argon2 timeout. Repeat outside the restricted sandbox with unchanged test limits.
+
+Verification summary — npm run db:generate and npm run db:validate passed. Unrestricted npm test passed 56/56. bash infra/postgres/test.sh passed 16/16 with five migrations applied, repeat deploy clean, migration identity and audit checks passed and disposable fixture cleanup verified. The historical registration failure remains unexplained and did not recur in successful reruns. The concurrent client.query deprecation recurred with pg 8.23.1 and needs resolution before pg 9.
+
+Isolated integration setup used fresh secrets, TLS and alternate loopback ports. node backend/scripts/check-https.mjs passed with port substitutions. A temporary AI-written HTTPS probe fetched real Mailpit links for synthetic users. Clearing cookies without refreshing CSRF produced 403 at Admin login. Corrected the probe to bootstrap GET /me after clearing cookies. Verification 204, reset confirmation 204, new password login 201, Admin login and Teacher creation 201, invitation acceptance 200 and Teacher login 201 passed. No production SMTP. Rechecked isolated start and HTTPS after splitting Mailpit reconciliation from no-recreate services. Stopped the temporary project and retained its state and volume.
+
+Persistent integration — npm install --offline --no-audit --no-fund --ignore-scripts changed one package with API stopped. The original API failed to restart with a stale Docker Desktop package.json bind mount. An initial recovery guard stopped on discovery of an anonymous volume. Verified project, service and stopped state, removed only the stopped API container without volume flags and recreated from unchanged settings. The gateway initially reported unhealthy, then recovered. Repeated integration start succeeded. Four services healthy, identical integration DB container, Mailpit image ID matched the pulled v1.35.1. GET /api/v1/health returned ok before and after node backend/scripts/check-https.mjs. Status sequence 401, 403, 202, 204, 201, 200, 403, 204, 401 passed. No original development DB access or volume deletion. No secrets recorded.
+
+Codex diff review — version scope, lock integrity change, Compose guard, installation references and recovery notes checked. Lint and formatting repeated after script changes. QA-15, REP-01–03 and DEL-01–03 remain partial. Human review pending.
