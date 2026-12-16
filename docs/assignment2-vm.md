@@ -6,11 +6,34 @@ Read-only checks from WSL found Windows 11 Pro build 26300, i5-10310U with eight
 
 A second read-only check on the same date found 2,132,280 KiB free on Windows (about 2.03 GiB), 232,370,339,840 bytes free on C, 5.0 GiB available within WSL and 950 GiB free on the WSL virtual disk. Do not add WSL available RAM to host RAM. HypervisorPresent remained true, both processor flags remained false, and neither New-VM nor vmms was found. Docker Compose reported v5.8.1. Host memory is currently below the proposed startup budget. No VM, switch or host feature was created.
 
+### Third check · provisioning blocked
+
+Windows CIM reported 2,509,688 KiB available (2.39 GiB of 15.61 GiB), 232,561,459,200 bytes free on C, DEP available, same Pro build, CPU and active hypervisor. All seven Microsoft-Hyper-V features reported InstallState 2 (disabled). No vmms, New-VM, ISO or proposed guest directory. Firmware virtualization, SLAT and VM monitor extensions all reported false under the running hypervisor. [Intel](https://www.intel.com/content/www/us/en/products/sku/201892/intel-core-i510310u-processor-6m-cache-up-to-4-40-ghz/specifications.html) confirms VT-x and EPT hardware support. Full Hyper-V readiness remains unverified. WSL had 5.9 GiB available and no /dev/kvm.
+
+Shortfall was 3.61 GiB. Save work and close only idle user apps normally. Grouped working sets from Get-Process included Chrome 1471 MiB, VS Code 1106 MiB (only unrelated windows), YouTube Music 861 MiB, WhatsApp 260 MiB and Edge 245 MiB. Shared pages and caches make actual recovery uncertain. Preserve the active session, WebView2, memory compression, security services, WSL, Docker and databases. Recheck after closing apps and again after reboot with the application workload running. Never start below budget.
+
 Use one generation 2 Hyper-V guest running Ubuntu Server 24.04 LTS amd64. Budget 2 virtual CPUs, fixed 4 GiB RAM, 32 GiB dynamically expanding disk plus ISO, approximately 10–20 GiB initial storage including images (estimate). Use one execution slot initially. Free at least 6 GiB of Windows RAM before starting. Keep unrelated workloads running unless their owner stops them. No nested virtualization is needed. This is a **proposal**, with no VM, working transport or measured sandbox limits yet.
 
 ## Installation after one consolidated approval only
 
-Requires local Windows administrator, a maintenance and reboot window, Hyper-V CPU prerequisites, unused switch names and subnet, a verified [Ubuntu Server ISO](https://releases.ubuntu.com/24.04/) at C:\ISO\ubuntu-server.iso and a trusted offline provisioning process. Match Get-FileHash against the signed SHA256SUMS for the exact ISO. In elevated PowerShell record the initial features and check memory, routes and available switches.
+Requires local Windows administrator, a maintenance and reboot window, Hyper-V CPU prerequisites, unused switch names and subnet, a verified [Ubuntu Server ISO](https://releases.ubuntu.com/24.04/) at C:\ISO\ubuntu-server.iso and a trusted offline provisioning process. Match Get-FileHash against the signed SHA256SUMS for the exact ISO. After approval, download the [24.04.5 amd64 server ISO and signed checksums](https://releases.ubuntu.com/24.04/) (about 3.8 GB plus metadata). From WSL with the existing Ubuntu keyring, use a new directory and fail closed on signature or digest failure.
+
+~~~bash
+(
+  set -eu
+  mkdir /mnt/c/ISO
+  cd /mnt/c/ISO
+  iso=ubuntu-24.04.5-live-server-amd64.iso
+  for file in SHA256SUMS SHA256SUMS.gpg "$iso"; do
+    curl -fSLO "https://releases.ubuntu.com/24.04/$file"
+  done
+  gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg SHA256SUMS.gpg SHA256SUMS
+  awk -v f="$iso" '$2==f || $2=="*"f' SHA256SUMS | sha256sum -c -
+  mv -n "$iso" ubuntu-server.iso
+)
+~~~
+
+If the directory already exists, stop and review existing files first. In elevated PowerShell record the initial features and check memory, routes and available switches.
 
 ~~~powershell
 Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All
@@ -21,14 +44,17 @@ Get-NetRoute -AddressFamily IPv4
 if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -lt 6291456) { throw 'Insufficient free RAM' }
 if ((Get-PSDrive C).Free -lt 40GB) { throw 'Reserve 40 GiB for the guest and media' }
 # Continue only after approval and review of prerequisites and existing feature state.
-Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All -NoRestart
+$change = Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All -All -NoRestart
+$change.RestartNeeded
+# Only during the approved window after saving work and quiescing workloads
+# Restart-Computer
 # Reboot manually during the approved window, then continue in elevated PowerShell.
 Get-Service vmms
 Get-VMHost
 Get-VMSwitch
 ~~~
 
-Stop on prerequisite failure, a conflict, or missing Default Switch. Do not change firmware, disable VBS or repurpose another network. Use Default Switch for installation only. Use basic console, no drives, clipboard, enhanced session, guest file copy, host mounts or shared credentials.
+Plan for one Windows reboot and guest installer restarts. Rollback may need another Windows reboot. Confirm CPU support independently if systeminfo hides requirements. Check for overlapping VPN, WSL and Docker routes. Stop on prerequisite failure, a conflict, or missing Default Switch. Do not change firmware, disable VBS or repurpose another network. Use Default Switch for installation only. Use basic console, no drives, clipboard, enhanced session, guest file copy, host mounts or shared credentials.
 
 ~~~powershell
 $ErrorActionPreference = 'Stop'
@@ -43,6 +69,7 @@ Set-VMMemory -VMName $n -DynamicMemoryEnabled $false
 Set-VM -Name $n -AutomaticStartAction Nothing -AutomaticCheckpointsEnabled $false
 $dvd = Add-VMDvdDrive -VMName $n -Path C:\ISO\ubuntu-server.iso -Passthru
 Set-VMFirmware -VMName $n -EnableSecureBoot On -SecureBootTemplate MicrosoftUEFICertificateAuthority -FirstBootDevice $dvd
+if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -lt 6291456) { throw 'Insufficient free RAM' }
 Start-VM $n
 vmconnect.exe localhost $n
 ~~~
@@ -72,6 +99,7 @@ These are candidate base images from [runner setup](runner-setup.md). Verify dig
 ~~~powershell
 Connect-VMNetworkAdapter -VMName CVRunnerA2 -SwitchName CVRunnerA2
 Get-VMNetworkAdapter -VMName CVRunnerA2 | Format-Table SwitchName,MacAddress
+if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -lt 6291456) { throw 'Insufficient free RAM' }
 Start-VM CVRunnerA2
 ~~~
 

@@ -3017,3 +3017,93 @@ Build and verification notes. The initial tools target built. Canceled the first
 Rebuilt both images successfully. API, gateway and non-execution background service share the node-user runtime. npm reported deprecated node-abort-controller and install script policy warnings. No dependency or policy changes. Container unit rerun passed 117/117. Initial runtime scan flagged dotenv English and Spanish README snippets. Inspected the abbreviated examples and excluded only their literal placeholder bodies in those two files. The network-disabled rerun passed for /app, including demo markers and private-key checks. Image environment names were PATH, NODE_VERSION and YARN_VERSION. No tracked frontend build assets here. Offline synthetic provider construction and rejection checks passed. No live credentials found or provider contacted.
 
 Final Docker evidence in docs/assignment2-delivery.md. All 20 PostgreSQL tests passed on rerun, with eight migrations then none pending, repeat seeds, final provisioning and teardown. The parallel wrapper returned nonzero for the original artifact scan described above. Corrected scan passed separately. Live disposable gateway smoke passed for three roles, including Student 403. API and Mailpit probes succeeded and background configuration confirmed AI disabled. pg concurrent-query deprecation remains. No browser, live provider, execution, coverage or complete platform claim. Q12 and expiry remain open. Human review pending.
+
+## 2026-12-16 · Codex · Assignment 2 host recheck and integration review
+
+Prompt (usage quota sentence omitted, no credentials supplied)
+
+> I, Mariam, accept backend checkpoints b42bf57 and 2894b9c within their verified scope.
+>
+> All 137 backend tests passed inside Docker. [Usage omitted.]
+>
+> Kinza reports 77 passing frontend tests, integrated authentication, Admin APIs, Teacher workflows and partial Student integration. She is updating to backend checkpoint 2894b9c.
+>
+> Our goal is to complete mandatory Assignment 2 functionality tonight. Defer final-PBL requirements to the weekend.
+>
+> ## Priority 1 — Resolve secure execution
+>
+> Read the existing docs/assignment2-vm.md, engine-review.md and docs/assignment2-delivery.md.
+>
+> Do not repeat previous architecture investigations.
+>
+> Recheck current host RAM availability, Hyper-V prerequisites and hardware virtualization capabilities.
+>
+> Determine whether the previously proposed isolated Ubuntu VM can now be provisioned safely.
+>
+> If sufficient RAM is unavailable, identify which nonessential resources can safely be stopped temporarily. Do not stop or delete persistent services without approval.
+>
+> Provide exact remaining privileged commands, required downloads, expected reboot requirements and rollback steps.
+>
+> Request consolidated approval before enabling Hyper-V, installing the VM or rebooting.
+>
+> Clearly document the university's Docker-only startup requirement and the unresolved VM exception.
+>
+> Do not execute untrusted code on the shared application Docker daemon.
+>
+> ## Priority 2 — Complete execution-dependent functionality
+>
+> After the approved execution environment is established and isolation is verified, immediately implement and verify:
+>
+> - Python, C++ and JavaScript execution.
+> - All eight required verdicts.
+> - Resource enforcement and mandatory containment tests.
+> - Reference verification.
+> - Problem and assessment publication.
+> - Public Run and full Submit.
+> - Automatic expiry execution.
+> - Rejudging, grading and results release.
+> - Verified demo expectations and genuine sample verdicts.
+>
+> Reuse the existing database, queue, worker and scoring infrastructure.
+>
+> ## Priority 3 — Live AI verification
+>
+> Complete the existing provider integration using synthetic submissions only.
+>
+> Identify the exact provider configuration and credentials required.
+>
+> Request approval before external API calls or costs.
+>
+> Verify correct, incorrect and hard-coded submissions, structured assessment, fallback and AI test case generation.
+>
+> Never expose hidden test data, student identities or secrets.
+>
+> ## Priority 4 — Assignment 2 delivery
+>
+> Coordinate with Kinza's latest frontend implementation.
+>
+> Provide updated API contracts and tested setup commands.
+>
+> Verify the mandatory end-to-end workflow and fresh-clone startup.
+>
+> Preserve all 137 existing passing backend tests.
+>
+> Record actual test evidence, screenshots and genuine AI mistakes.
+>
+> Review the mandatory Admin deletion requirement and request a decision on unresolved Q12 and expiry policies.
+>
+> Commit and push each verified milestone to feature/backend-foundation.
+>
+> Preserve both original stashes, private configuration and the original development database.
+>
+> Do not merge into main or make the repository public without joint approval.
+>
+> Do not implement final-PBL coverage targets, full CI/CD, ZAP scanning, 50-student simulation or optional features tonight.
+>
+> Do not fabricate execution results or bypass security.
+>
+> Keep responses concise. Stop only for necessary approvals or genuine blockers.
+>
+> Begin with the execution environment prerequisites now.
+
+Output summary · OPS-01, SEC-02/03, STU-01, MAIL-01, ADM-01, SUB-02, AI-01–05, LOG-01/02. Reviewed PBL source and previous delivery evidence. Sandbox WSL interop and DNS failed. Authorized PowerShell CIM and Git retries succeeded. See assignment2-vm.md for measurements and proposed commands. Insufficient host memory. Compared published c974690 against backend 2894b9c using git show and git grep. Results deep link unresolved. Recorded worker configuration and requested decisions. No VM, execution, database changes, live AI, screenshots or test reruns. No new verified AI code failure. Human review pending.
