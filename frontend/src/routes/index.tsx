@@ -16,6 +16,8 @@ import { ProblemBankPage } from '../pages/teacher/ProblemBankPage'
 import { CreateProblemPage } from '../pages/teacher/CreateProblemPage'
 import { TestsPage } from '../pages/teacher/TestsPage'
 import { CreateTestPage } from '../pages/teacher/CreateTestPage'
+import { SubmissionsPage } from '../pages/teacher/SubmissionsPage'
+import { SubmissionDetailPage } from '../pages/teacher/SubmissionDetailPage'
 
 function Page({
   section,
@@ -66,8 +68,8 @@ export function AppRoutes() {
         <Route element={<Page description="Test settings, participants, and release controls." section="Teacher" title="Test overview" />} path="tests/:testId" />
         <Route element={<Page description="Student participation and assignment status." section="Teacher" title="Participants" />} path="tests/:testId/participants" />
         <Route element={<Page description="Student drafts visible to authorized staff during and after a test." section="Teacher review" title="Student drafts" />} path="drafts" />
-        <Route element={<Page description="Submissions, verdicts, scores, and review flags." section="Teacher review" title="Submissions" />} path="submissions" />
-        <Route element={<Page description="Student code, case results, AI assessment, scoring breakdown, review history, and grading controls." section="Teacher review" title="Submission detail" />} path="submissions/:submissionId" />
+        <Route element={<SubmissionsPage />} path="submissions" />
+        <Route element={<SubmissionDetailPage />} path="submissions/:submissionId" />
         <Route element={<Page description="Staff standings and result release status." section="Teacher" title="Standings" />} path="standings" />
         <Route element={<Page description="Acceptance rate, average score, score distribution, and common verdicts." section="Teacher" title="Analytics" />} path="analytics" />
       </Route>

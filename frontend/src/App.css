@@ -401,6 +401,186 @@
   background: var(--color-surface-muted);
 }
 
+.submissions-page,
+.submission-detail-page {
+  max-width: 92rem;
+}
+
+.submissions-card,
+.submissions-toolbar {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.submissions-filters {
+  display: grid;
+  grid-template-columns: minmax(15rem, 1.5fr) repeat(3, minmax(10rem, 1fr));
+  gap: 0.85rem;
+}
+
+.submissions-table {
+  min-width: 70rem;
+}
+
+.submission-detail-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.submission-detail-id code {
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.45rem;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.submission-integration-notice,
+.submission-private-boundary {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.75rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.submission-detail-card {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.submission-section-heading {
+  display: grid;
+  gap: 0.35rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.submission-section-heading h2,
+.submission-section-heading p {
+  margin: 0;
+}
+
+.submission-section-heading h2 {
+  color: var(--color-text-primary);
+  font-size: 1.1rem;
+}
+
+.submission-section-heading p,
+.submission-data-pending {
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.submission-detail-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 1rem;
+  margin: 0;
+}
+
+.submission-detail-field {
+  min-width: 0;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.submission-detail-field dt {
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.submission-detail-field dd {
+  margin: 0.35rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.86rem;
+}
+
+.submission-source-empty {
+  min-width: 0;
+  min-height: 5rem;
+  overflow: auto;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.submission-private-boundary {
+  border-style: dashed;
+}
+
+.submission-data-pending {
+  margin: 0;
+}
+
+.submission-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.submission-actions-card .ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.submission-override-placeholder {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+
+.submission-override-placeholder legend {
+  padding-inline: 0.35rem;
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.submission-override-placeholder label {
+  color: var(--color-text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.submission-override-placeholder :is(input, textarea) {
+  width: 100%;
+  min-height: 2.65rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font: inherit;
+}
+
+.submission-override-placeholder textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.submission-override-placeholder .ui-button {
+  justify-self: start;
+}
+
 .create-test-page {
   max-width: 76rem;
 }
@@ -968,6 +1148,14 @@
   .teacher-tests-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .submissions-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .submissions-filter--search {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 480px) {
@@ -981,6 +1169,15 @@
 
   .teacher-tests-filters {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submissions-filters,
+  .submission-detail-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .submissions-filter--search {
+    grid-column: auto;
   }
 }
 
