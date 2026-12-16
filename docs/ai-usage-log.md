@@ -2810,3 +2810,17 @@ Mariam accepted 2accdb9 within verified scope. Prompt excerpts verbatim, omissio
 Output summary in engine-review.md. Initial sandbox socket access denied, approved read-only Docker checks showed Desktop cgroup v2. Neither candidate meets P63 as shipped. Human review pending.
 
 JOB-03 QA-15 · Prompt excerpt “Live Redis deployment and BullMQ connectivity.” Docker rejected the original unquoted tmpfs list. Quoted the complete options and reran bash infra/check-queue.sh. Redis healthy but BullMQ lacked an optional Redis client. Installed ioredis@5.11.1 with npm install --save-exact --ignore-scripts --no-audit --no-fund. Rerun passed the real ID round trip. npm audit signatures verified 398 signatures and 115 attestations. tests/pool.test.ts passed 1/1 with simulated transport failure, malformed ticket and shutdown. No student execution. Human review pending.
+
+AI-01–05 DATA-01 · Verbatim prompt excerpts “Implement independently testable AI components now” and “Prepare the complete demo seed structure.” Summary in architecture.md. No secret redactions. Mock-only tests cover JSON rejection, refusal of unapproved payloads, bounded retries, fallback, untrusted instructions, review flags and input-only generation. The constant-output fixture asks for full marks and receives a simulated 100, but still triggers review. This is a deterministic guard test, no real-model fairness evidence. Demo tests check structure and absence of inferred hidden expectations. Human review and second-tool comparison pending.
+
+STU-01 SUB-01/02 EDU-02 GRADE-01/02 MAIL-01 QA-02/15 · Prompt excerpts “Do not bypass publication safeguards or fabricate successful verdicts.” “Use controlled test doubles only in automated tests.” Output summarized in api-contract.md and database-design.md. Corrected missed runtime and provisioning privilege allowlists and migration count after separate fixture failures. Corrected feedback-only changes to preserve penalty semantics. Blocked release with unresolved platform failures. Initial sandbox unit run had EPERM on loopback and subprocesses. Authorized host rerun passed. Test evidence below was AI-generated and awaits human review.
+
+| ID | Steps and expected | Actual |
+| --- | --- | --- |
+| QA-15-A STU-01 SUB-02 | npm test with simulated clock and revisions, expect stale saves and deadline rejection | Passed, full unit run 97/97 |
+| QA-15-B GRADE-01/02 MAIL-01 | Unit grade bounds, selection, release retry and encrypted outbox, expect one intent | Passed with doubles |
+| QA-15-C QA-02 EDU-02 | bash infra/postgres/test.sh, deny other owners, wrong roles and unpublished access, repeat migrations and seed | 17/17 passed, post-provision policy, history and cleanup passed. pg concurrency deprecation warning observed |
+| QA-15-D AI-01–05 | Mock invalid JSON, injection and outage, expect review and fallback | Passed, provider transport mocked |
+| QA-15-E JOB-03 | bash infra/check-queue.sh, expect same opaque ID | Passed on private Redis |
+
+npm run db:generate, db:validate, typecheck, build, lint and format:check passed. No end-to-end published assessment, real grading, runner containment, browser, performance, coverage or security scan evidence. Human review pending.
