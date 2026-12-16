@@ -366,6 +366,201 @@
   font-size: 0.9rem;
 }
 
+.teacher-tests-page .page-heading {
+  align-items: center;
+}
+
+.teacher-tests-create-link {
+  text-decoration: none;
+}
+
+.teacher-tests-card,
+.teacher-tests-toolbar {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.teacher-tests-filters {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.5fr) repeat(3, minmax(10rem, 1fr));
+  gap: 0.85rem;
+}
+
+.teacher-tests-table {
+  min-width: 48rem;
+}
+
+.test-status--upcoming,
+.test-status--active {
+  border-color: var(--color-border-strong);
+  background: rgb(183 169 208 / 0.24);
+}
+
+.test-status--finished,
+.test-status--closed {
+  background: var(--color-surface-muted);
+}
+
+.create-test-page {
+  max-width: 76rem;
+}
+
+.test-configuration-notice {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.75rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.test-configuration-notice strong {
+  color: var(--color-text-primary);
+}
+
+.create-test-form {
+  display: grid;
+  gap: 1.35rem;
+}
+
+.test-form-section {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 2.6vw, 1.9rem);
+}
+
+.test-form-section__heading {
+  display: grid;
+  gap: 0.3rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.test-form-section__heading p,
+.test-form-section__heading h2,
+.test-form-section__heading span {
+  margin: 0;
+}
+
+.test-form-section__heading p {
+  color: var(--color-accent-strong);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.test-form-section__heading h2 {
+  color: var(--color-text-primary);
+  font-size: 1.15rem;
+}
+
+.test-form-section__heading span {
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+}
+
+.test-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.test-form-subsection {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+
+.test-form-subsection legend {
+  padding-inline: 0.35rem;
+  color: var(--color-text-primary);
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.test-form-subsection .form-field__message {
+  margin: 0;
+}
+
+.test-choice-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.test-choice {
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.test-choice:focus-within {
+  outline: 2px solid var(--color-border-strong);
+  outline-offset: 2px;
+}
+
+.test-choice input {
+  accent-color: var(--lavender-dusk-plum);
+}
+
+.test-assignment-empty {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 0.75rem;
+  background: var(--color-surface-muted);
+}
+
+.test-assignment-empty h3,
+.test-assignment-empty p {
+  margin: 0;
+}
+
+.test-assignment-empty h3 {
+  color: var(--color-text-primary);
+  font-size: 0.92rem;
+}
+
+.test-assignment-empty p,
+.create-test-footer p {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.create-test-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+}
+
+.create-test-footer p {
+  max-width: 42rem;
+  margin: 0;
+}
+
+.create-test-footer .ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .create-problem-page {
   max-width: 72rem;
 }
@@ -769,6 +964,10 @@
   .problem-bank-filter:first-child {
     grid-column: 1 / -1;
   }
+
+  .teacher-tests-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 480px) {
@@ -778,6 +977,21 @@
 
   .problem-bank-filter:first-child {
     grid-column: auto;
+  }
+
+  .teacher-tests-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .create-test-page .test-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .create-test-footer {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
 

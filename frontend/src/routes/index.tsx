@@ -14,6 +14,8 @@ import { RegistrationPage } from '../pages/auth/RegistrationPage'
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage'
 import { ProblemBankPage } from '../pages/teacher/ProblemBankPage'
 import { CreateProblemPage } from '../pages/teacher/CreateProblemPage'
+import { TestsPage } from '../pages/teacher/TestsPage'
+import { CreateTestPage } from '../pages/teacher/CreateTestPage'
 
 function Page({
   section,
@@ -59,8 +61,8 @@ export function AppRoutes() {
         <Route element={<Page description="Edit a problem draft and its versioned content." section="Teacher authoring" title="Edit problem" />} path="problems/:problemId/edit" />
         <Route element={<Page description="Public and hidden cases, individual entry, and bulk import." section="Teacher authoring" title="Problem test cases" />} path="problems/:problemId/cases" />
         <Route element={<Page description="Reference solution submission, verification, and review of generated case candidates." section="Teacher authoring" title="Reference and case suggestions" />} path="problems/:problemId/reference" />
-        <Route element={<Page description="Timed tests, problem selection, language and submission limits, scoring, and access settings." section="Teacher" title="Tests" />} path="tests" />
-        <Route element={<Page description="Create a test and configure its schedule, problems, participation, and scoring." section="Teacher authoring" title="Create test" />} path="tests/new" />
+        <Route element={<TestsPage />} path="tests" />
+        <Route element={<CreateTestPage />} path="tests/new" />
         <Route element={<Page description="Test settings, participants, and release controls." section="Teacher" title="Test overview" />} path="tests/:testId" />
         <Route element={<Page description="Student participation and assignment status." section="Teacher" title="Participants" />} path="tests/:testId/participants" />
         <Route element={<Page description="Student drafts visible to authorized staff during and after a test." section="Teacher review" title="Student drafts" />} path="drafts" />
