@@ -13,6 +13,7 @@ import { LoginPage } from '../pages/auth/LoginPage'
 import { RegistrationPage } from '../pages/auth/RegistrationPage'
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage'
 import { ProblemBankPage } from '../pages/teacher/ProblemBankPage'
+import { CreateProblemPage } from '../pages/teacher/CreateProblemPage'
 
 function Page({
   section,
@@ -54,7 +55,7 @@ export function AppRoutes() {
       <Route element={<TeacherLayout />} path="/teacher">
         <Route index element={<Navigate replace to="problems" />} />
         <Route element={<ProblemBankPage />} path="problems" />
-        <Route element={<Page description="Problem statement, formats, constraints, limits, marks, and language starters." section="Teacher authoring" title="Create problem" />} path="problems/new" />
+        <Route element={<CreateProblemPage />} path="problems/new" />
         <Route element={<Page description="Edit a problem draft and its versioned content." section="Teacher authoring" title="Edit problem" />} path="problems/:problemId/edit" />
         <Route element={<Page description="Public and hidden cases, individual entry, and bulk import." section="Teacher authoring" title="Problem test cases" />} path="problems/:problemId/cases" />
         <Route element={<Page description="Reference solution submission, verification, and review of generated case candidates." section="Teacher authoring" title="Reference and case suggestions" />} path="problems/:problemId/reference" />
