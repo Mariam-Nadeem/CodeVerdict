@@ -4,6 +4,7 @@ import { now, type Tx, type Mail } from '../auth/store.ts';
 import { digest } from '../auth/security.ts';
 import { open, seal } from '../seal.ts';
 type Notice =
+  | { purpose: 'results'; exam: string; email: string }
   | { purpose: 'assignment'; assignment: string; email: string }
   | Mail
   | { purpose: 'welcome'; email: string };
@@ -32,7 +33,12 @@ export async function enqueue(
       id,
       recipient,
       kind: m.purpose,
-      event_key: m.purpose === 'assignment' ? m.assignment : (token_id ?? id),
+      event_key:
+        m.purpose === 'assignment'
+          ? m.assignment
+          : m.purpose === 'results'
+            ? m.exam
+            : (token_id ?? id),
       token_id,
       delivery_secret: seal(key, id + recipient + m.purpose, m),
     },
@@ -40,6 +46,7 @@ export async function enqueue(
   return { id, status: 'queued' };
 }
 const subject = {
+  results: 'Results available',
   assignment: 'Test assigned',
   invite: 'Accept your CodeVerdict invitation',
   reset: 'Reset your password',
@@ -51,6 +58,12 @@ export function render(
   origin: string,
   test?: { id: string; title: string; opens: Date; closes: Date },
 ) {
+  if (m.purpose === 'results')
+    return {
+      to: m.email,
+      subject: subject.results,
+      text: origin + '/tests/' + m.exam + '/results',
+    };
   if (m.purpose === 'assignment') {
     if (!test) throw new Error();
     return {
@@ -169,6 +182,7 @@ export async function deliver(
       throw new Error();
     if (m.purpose === 'assignment' && m.assignment !== job.event_key)
       throw new Error();
+    if (m.purpose === 'results' && m.exam !== job.event_key) throw new Error();
     await send(render(m, origin, work.test));
     sent = true;
   } catch {

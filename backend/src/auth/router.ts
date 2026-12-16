@@ -1,3 +1,5 @@
+import { reviewRouter } from '../exams/results.ts';
+import { studentRouter } from '../exams/student.ts';
 import { examRouter } from '../exams/router.ts';
 import { adminRouter } from '../admin/router.ts';
 import { problemRouter } from '../problems/router.ts';
@@ -163,6 +165,13 @@ export function authRouter(auth: Auth) {
   router.use('/admin/problems', problemRouter(auth, protect, true));
   router.use('/problems', problemRouter(auth, protect, false));
   router.use('/teacher/tests', examRouter(auth, protect));
+  router.use('/teacher', reviewRouter(auth, protect));
+  router.use(
+    ['/tests', '/runs', '/submissions'].map(
+      (p) => new RegExp('^(?=' + p + '(?:/|$))'),
+    ),
+    studentRouter(auth, protect),
+  );
   router.use(staffErrors);
   router.use(errors);
   return router;

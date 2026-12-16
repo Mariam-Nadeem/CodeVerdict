@@ -454,6 +454,37 @@ export function modules(db: PrismaClient) {
     }
     const created = await t.post(path, body).expect(201);
     const url = path + '/' + created.body.id;
+    const testUrl = '/tests/' + created.body.id;
+    await t.get('/tests').expect(403);
+    await a.get('/tests').expect(403);
+    expect((await s.get('/tests').expect(200)).body.items).toEqual([]);
+    await s
+      .post('/tests/join', {
+        accessCode: body.accessCode,
+        password: body.password,
+      })
+      .expect(403);
+    await s.post(testUrl + '/start', {}).expect(404);
+    await s.get(testUrl).expect(404);
+    await s.get(testUrl + '/results').expect(404);
+    await s.get(testUrl + '/problems/' + s.id).expect(404);
+    await s.get(testUrl + '/drafts/' + s.id + '/python').expect(404);
+    await s.get('/submissions/' + s.id).expect(404);
+    await s.get(url + '/submissions').expect(403);
+    await other.get(url + '/submissions').expect(404);
+    await t.get(url + '/submissions').expect(200);
+    await t.post(url + '/release', { version: 1, results: true }).expect(409);
+    await other
+      .post(url + '/release', { version: 1, results: true })
+      .expect(404);
+    await s.patch('/teacher/submissions/' + s.id + '/grade', {}).expect(403);
+    await t.patch('/teacher/submissions/' + s.id + '/grade', {}).expect(404);
+    await t
+      .post('/teacher/submissions/' + s.id + '/rejudge', {
+        reason: 'review',
+        targetVersion: s.id,
+      })
+      .expect(404);
     await other.get(url).expect(404);
     await other.patch(url, { version: 1, title: 'Change' }).expect(404);
     await other.post(url + '/assignments', { studentIds: [s.id] }).expect(404);

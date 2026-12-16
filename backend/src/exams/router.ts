@@ -137,7 +137,7 @@ export function examRouter(auth: Auth, protect: RequestHandler) {
       version: e.rev,
       status: 'draft',
       passwordRequired: !!code?.password_hash,
-      resultsReleased: false,
+      resultsReleased: !!e.released_at,
       standingsReleased: false,
       weights: Object.fromEntries(
         e.problems.map(({ pin, published: { snapshot: v } }) => [

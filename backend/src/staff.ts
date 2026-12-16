@@ -94,7 +94,7 @@ export function event(
 export function staff(
   auth: Auth,
   protect: RequestHandler,
-  role: 'Admin' | 'Teacher',
+  role: 'Admin' | 'Teacher' | 'Student',
 ) {
   const r = express.Router();
   r.use(

@@ -1,0 +1,314 @@
+import { createHmac, hkdfSync } from 'node:crypto';
+import type { RequestHandler } from 'express';
+import { matches } from '../auth/security.ts';
+import { now, throttle } from '../auth/store.ts';
+import type { Auth } from '../auth/router.ts';
+import { check, fields, id, list, page, staff, str } from '../staff.ts';
+import { access, eligible, capacity } from './access.ts';
+import { results } from './results.ts';
+export function status(state: string) {
+  return state === 'leased'
+    ? 'running'
+    : state === 'succeeded' || state === 'exhausted'
+      ? 'finished'
+      : 'queued';
+}
+export function studentRouter(auth: Auth, protect: RequestHandler) {
+  const { db } = auth,
+    r = staff(auth, protect, 'Student');
+  r.get('/tests', async (req, res) => {
+    const student: string = res.locals.principal.id;
+    const { take, after } = page(req);
+    const rows = await db.exam.findMany({
+      where: {
+        published_at: { not: null },
+        id: { gt: after },
+        OR: [
+          { assignments: { some: { student, withdrawn: null } } },
+          { members: { some: { student, joined: true } } },
+          {
+            join_mode: { in: ['code', 'both'] },
+            closes: { gt: await now(db) },
+          },
+        ],
+      },
+      take,
+      orderBy: { id: 'asc' },
+      include: {
+        codes: { where: { revoked: null }, select: { password_hash: true } },
+        assignments: {
+          where: { student, withdrawn: null },
+          select: { id: true },
+        },
+        members: { where: { student } },
+      },
+    });
+    res.json(
+      list(
+        rows.map((e) => ({
+          id: e.id,
+          title: e.title,
+          opensAt: e.opens,
+          closesAt: e.closes,
+          durationSeconds: e.duration_s,
+          joinRequired: !eligible(
+            e.join_mode,
+            !!e.assignments.length,
+            !!e.members[0]?.joined,
+          ),
+          passwordRequired: !!e.codes[0]?.password_hash,
+        })),
+        take,
+      ),
+    );
+  });
+  r.post('/tests/join', async (req, res) => {
+    const student: string = res.locals.principal.id;
+    check(await throttle(db, auth.key, 'join', student, 10), 'RATE_LIMIT', 429);
+    const b: unknown = req.body;
+    fields(b, ['accessCode', 'password']);
+    const mac = hkdfSync(
+      'sha256',
+      auth.key,
+      'CodeVerdict',
+      'exam-code-lookup-v1',
+      32,
+    );
+    const lookup_mac = createHmac('sha256', Buffer.from(mac))
+      .update(str(b.accessCode, 64))
+      .digest();
+    const code = await db.access_code.findFirst({
+      where: {
+        lookup_mac,
+        revoked: null,
+        test: {
+          published_at: { not: null },
+          join_mode: { in: ['code', 'both'] },
+        },
+      },
+      select: { id: true, exam_id: true, password_hash: true },
+    });
+    const ok = await matches(
+      b.password === undefined ? '' : str(b.password, 128),
+      code?.password_hash ?? null,
+    );
+    check(code && (!code.password_hash || ok), 'JOIN_DENIED', 403);
+    const { exam_id } = code;
+    await db.$transaction(async (tx) => {
+      check(
+        await tx.access_code.count({
+          where: {
+            id: code.id,
+            revoked: null,
+            test: { closes: { gt: await now(tx) } },
+          },
+        }),
+        'JOIN_DENIED',
+        403,
+      );
+      await tx.participation.upsert({
+        where: { exam_id_student: { exam_id, student } },
+        create: { exam_id, student, joined: true },
+        update: { joined: true },
+      });
+    });
+    res.json({ testId: exam_id, membership: true });
+  });
+  r.post('/tests/:id/start', async (req, res) => {
+    fields(req.body ?? {}, []);
+    const { serverNow, startedAt, deadline } = await db.$transaction((tx) =>
+      access(tx, res.locals.principal.id, id(req.params.id), true),
+    );
+    res.json({ serverNow, startedAt, deadline });
+  });
+  r.get('/tests/:id', async (req, res) => {
+    const { test, languages, serverNow, startedAt, deadline } =
+      await db.$transaction((tx) =>
+        access(tx, res.locals.principal.id, id(req.params.id)),
+      );
+    res.json({
+      id: test.id,
+      title: test.title,
+      serverNow,
+      startedAt,
+      deadline,
+      status: 'active',
+      aiNotice: 'Submitted code may be assessed by AI.',
+      allowedLanguages: languages.map((l) => l.language.code),
+      problems: test.problems.map((p) => ({ id: p.bank, cap: p.cap })),
+    });
+  });
+  r.get('/tests/:id/problems/:problemId', async (req, res) => {
+    res.json(
+      await db.$transaction(async (tx) => {
+        const { test, languages } = await access(
+          tx,
+          res.locals.principal.id,
+          id(req.params.id),
+        );
+        const problem = id(req.params.problemId),
+          task = test.problems.find((p) => p.bank === problem);
+        check(task, 'NOT_FOUND', 404);
+        const v = await tx.problem_version.findUniqueOrThrow({
+          where: { id: task.pin },
+          select: {
+            title: true,
+            statement_md: true,
+            input_format: true,
+            output_format: true,
+            constraints_text: true,
+            time_ms: true,
+            memory_mib: true,
+            marks: true,
+            starters: {
+              where: { lang: { in: languages.map((l) => l.lang) } },
+              select: { language: { select: { code: true } }, source: true },
+            },
+            cases: {
+              where: { visibility: 'public' },
+              orderBy: { ordinal: 'asc' },
+              select: { example: { select: { stdin: true, expected: true } } },
+            },
+          },
+        });
+        return {
+          title: v.title,
+          statementMarkdown: v.statement_md,
+          inputFormat: v.input_format,
+          outputFormat: v.output_format,
+          constraints: v.constraints_text,
+          timeMs: v.time_ms,
+          memoryMiB: v.memory_mib,
+          marks: v.marks,
+          starters: Object.fromEntries(
+            v.starters.map((s) => [s.language.code, s.source]),
+          ),
+          examples: v.cases.map((c) => ({
+            input: c.example?.stdin,
+            expected: c.example?.expected,
+          })),
+        };
+      }),
+    );
+  });
+  const draft: RequestHandler = async (req, res) => {
+    const student: string = res.locals.principal.id,
+      exam_id = id(req.params.id),
+      bank = id(req.params.problemId);
+    res.json(
+      await db.$transaction(async (tx) => {
+        const { test, languages, deadline } = await access(
+          tx,
+          student,
+          exam_id,
+        );
+        const choice = languages.find(
+          (l) => l.language.code === req.params.language,
+        );
+        check(
+          choice && test.problems.some((p) => p.bank === bank),
+          'NOT_FOUND',
+          404,
+        );
+        const key = { student, exam_id, bank, lang: choice.lang },
+          where = { exam_id_student_bank_lang: key };
+        const old = await tx.draft.findUnique({ where });
+        if (req.method !== 'PUT')
+          return {
+            source: old?.source ?? null,
+            revision: old?.revision ?? 0,
+            savedAt: old?.saved_at ?? null,
+          };
+        const b: unknown = req.body;
+        fields(b, ['revision', 'source']);
+        const source = str(b.source, 65536, true);
+        check(Buffer.byteLength(source) <= 65536);
+        const revision = old?.revision ?? 0;
+        check(b.revision === revision, 'STALE', 409);
+        const saved_at = await now(tx);
+        check(saved_at < deadline, 'EXPIRED', 409);
+        const data = { source, revision: revision + 1, saved_at };
+        await tx.draft.upsert({
+          where,
+          create: { ...key, ...data },
+          update: data,
+        });
+        return { revision: data.revision, savedAt: saved_at };
+      }),
+    );
+  };
+  r.route('/tests/:id/drafts/:problemId/:language').get(draft).put(draft);
+  r.get('/tests/:id/results', async (req, res) => {
+    res.json(await results(db, res.locals.principal.id, id(req.params.id)));
+  });
+  const history: RequestHandler = async (req, res) => {
+    const single = req.params.submission !== undefined;
+    const { take, after } = page(req);
+    const rows = await db.submission.findMany({
+      where: {
+        student: res.locals.principal.id,
+        id: single ? id(req.params.submission) : { gt: after },
+        exam_id: single ? undefined : id(req.params.id),
+      },
+      take,
+      orderBy: { id: 'asc' },
+      select: {
+        id: true,
+        bank: true,
+        submitted_at: true,
+        choice: { select: { language: { select: { code: true } } } },
+        job: { select: { state: true, verdict: true } },
+      },
+    });
+    const items = rows.map((a) => ({
+      id: a.id,
+      problemId: a.bank,
+      submittedAt: a.submitted_at,
+      language: a.choice.language.code,
+      status: status(a.job.state),
+      verdict: a.job.verdict,
+    }));
+    if (single) check(items.length, 'NOT_FOUND', 404);
+    res.json(single ? items[0] : list(items, take));
+  };
+  r.get('/tests/:id/submissions', history);
+  r.get('/submissions/:submission', history);
+  r.post(['/submissions', '/runs'], async (req, res) => {
+    const b: unknown = req.body,
+      run = req.path === '/runs';
+    fields(b, [
+      'testId',
+      'problemId',
+      'language',
+      'source',
+      ...(run ? ['customInput'] : []),
+    ]);
+    const student: string = res.locals.principal.id,
+      exam_id = id(b.testId),
+      bank = id(b.problemId);
+    const source = str(b.source, 65536);
+    check(Buffer.byteLength(source) <= 65536);
+    if (!run) str(req.get('Idempotency-Key'), 128);
+    await db.$transaction(async (tx) => {
+      const { test, languages } = await access(tx, student, exam_id);
+      const task = test.problems.find((p) => p.bank === bank);
+      check(
+        task && languages.some((l) => l.language.code === b.language),
+        'NOT_FOUND',
+        404,
+      );
+      if (!run) {
+        const attempts = await tx.submission.findMany({
+          where: { student, exam_id, bank },
+          select: { job: { select: { state: true } } },
+        });
+        capacity(
+          attempts.map((a) => a.job.state),
+          task.cap,
+        );
+      }
+      check(false, 'EXECUTION_UNAVAILABLE', 503);
+    });
+  });
+  return r;
+}
