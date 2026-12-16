@@ -168,6 +168,15 @@ function main(action) {
       ),
     ],
   };
+  model.services.background = {
+    ...client,
+    command: ['src/background.ts'],
+    environment: {
+      ...databaseEnvironment(settings, 'development', 'runtime'),
+      CASE_KEY,
+      MAIL_KEY,
+    },
+  };
   model.services.api = {
     ...client,
     command: ['src/server.ts'],
@@ -278,7 +287,7 @@ function main(action) {
     console.log(name + ' passed');
   };
   if (action === 'stop' || action === 'restart')
-    compose('stop', 'gateway', 'api', 'mailpit', 'db');
+    compose('stop', 'gateway', 'api', 'background', 'mailpit', 'db');
   if (action === 'stop') return;
   check(
     ['start', 'restart', 'setup', 'migrate', 'seed', 'provision'].includes(
@@ -312,7 +321,7 @@ function main(action) {
       mode: 0o600,
     });
   if (['setup', 'provision', 'migrate', 'seed'].includes(action)) {
-    check(!compose('ps', '-q', 'api'));
+    check(!compose('ps', '-q', 'api', 'background'));
     job('db-provision');
     if (action === 'setup' || action === 'migrate') {
       job('migrate');
@@ -323,6 +332,7 @@ function main(action) {
   if (['setup', 'start', 'restart'].includes(action)) {
     up('mailpit');
     up('api');
+    up('background');
     up('gateway');
   }
 }

@@ -23,6 +23,7 @@ const mounts = [
   'vitest.db.config.ts',
   'scripts/check-migration.mjs',
   'scripts/seed.mjs',
+  'scripts/demo.mjs',
 ].flatMap((name) => [
   '-v',
   join(root, 'backend', name) + ':/backend/' + name + ':ro',
@@ -31,6 +32,21 @@ const credentials = {
   ADMIN_EMAIL: 'fixture@example.test',
   ADMIN_PASSWORD: crypto.randomUUID() + crypto.randomUUID(),
 };
+const demo = {
+  AUTH_MAC_KEY: crypto.randomUUID() + crypto.randomUUID(),
+  MAIL_KEY:
+    crypto.randomUUID().replaceAll('-', '') +
+    crypto.randomUUID().replaceAll('-', ''),
+  CASE_KEY:
+    crypto.randomUUID().replaceAll('-', '') +
+    crypto.randomUUID().replaceAll('-', ''),
+  DEMO_CODE: crypto.randomUUID(),
+  DEMO_OPENS: new Date().toISOString(),
+  DEMO_CLOSES: new Date(Date.now() + 3600000).toISOString(),
+};
+for (let i = 0; i < 12; i++)
+  demo[i < 2 ? 'DEMO_TEACHER_' + (i + 1) : 'DEMO_STUDENT_' + (i - 1)] =
+    crypto.randomUUID() + crypto.randomUUID();
 const deploy = [
   'node_modules/prisma/build/index.js',
   'migrate',
@@ -45,6 +61,8 @@ for (const step of [
   'check',
   'seed',
   'seed',
+  'demo',
+  'demo',
   'runtime',
 ]) {
   const purpose = step === 'runtime' ? 'runtime' : 'migration';
@@ -55,21 +73,23 @@ for (const step of [
     purpose,
   );
   const args =
-    step === 'seed'
-      ? ['scripts/seed.mjs']
-      : step === 'deploy'
-        ? deploy
-        : purpose === 'migration'
-          ? ['scripts/check-migration.mjs']
-          : [
-              'node_modules/vitest/vitest.mjs',
-              'run',
-              '--config',
-              'vitest.db.config.ts',
-              '--configLoader',
-              'native',
-              '--no-cache',
-            ];
+    step === 'demo'
+      ? ['scripts/demo.mjs']
+      : step === 'seed'
+        ? ['scripts/seed.mjs']
+        : step === 'deploy'
+          ? deploy
+          : purpose === 'migration'
+            ? ['scripts/check-migration.mjs']
+            : [
+                'node_modules/vitest/vitest.mjs',
+                'run',
+                '--config',
+                'vitest.db.config.ts',
+                '--configLoader',
+                'native',
+                '--no-cache',
+              ];
   const child = spawnSync(
     'docker',
     [
@@ -111,6 +131,7 @@ for (const step of [
         ...env,
         ...(step === 'runtime' ? { CV_DISPOSABLE: 'yes' } : {}),
         ...(step === 'seed' ? credentials : {}),
+        ...(step === 'demo' ? demo : {}),
       }),
       stdio: ['pipe', 'inherit', 'inherit'],
     },

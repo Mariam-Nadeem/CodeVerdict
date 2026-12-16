@@ -77,7 +77,29 @@ export function demoPlan(settings: Awaited<ReturnType<typeof policy>>) {
       weight: 1,
       visibility: 'hidden' as const,
     }));
-    return { owner: teachers[index < 5 ? 0 : 1]!.email, draft, candidates };
+    const expression = formula.replace('(a - b)**2', '(a - b)*(a - b)');
+    const references = {
+      python: draft.reference!.source,
+      javascript:
+        body.starters.javascript +
+        'console.log(' +
+        expression.replace(/(abs|max|min)\(/g, 'Math.$1(') +
+        ');\n',
+      cpp:
+        '#include <algorithm>\n#include <cstdlib>\n' +
+        body.starters.cpp!.replace(
+          '}',
+          'std::cout << (' +
+            expression.replace(/(abs|max|min)\(/g, 'std::$1(') +
+            ') << "\\n";}',
+        ),
+    };
+    return {
+      references,
+      owner: teachers[index < 5 ? 0 : 1]!.email,
+      draft,
+      candidates,
+    };
   });
   return {
     teachers,

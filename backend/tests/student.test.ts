@@ -34,6 +34,7 @@ function fixture() {
       parts[0]?.includes('session')
         ? [{ id: student, role: 'Student' }]
         : [{ stamp: new Date(time) }],
+    $executeRaw: vi.fn(),
     $transaction: async (fn: (tx: unknown) => unknown) => fn(db),
     account: {
       findUniqueOrThrow: async () => ({
@@ -58,6 +59,7 @@ function fixture() {
       },
     },
     submission: {
+      findUnique: async () => null,
       findMany: vi.fn(async () => [
         {
           id: randomUUID(),

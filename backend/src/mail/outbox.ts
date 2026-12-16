@@ -4,6 +4,7 @@ import { now, type Tx, type Mail } from '../auth/store.ts';
 import { digest } from '../auth/security.ts';
 import { open, seal } from '../seal.ts';
 type Notice =
+  | { purpose: 'submission'; email: string; submission: string; at: string }
   | { purpose: 'results'; exam: string; email: string }
   | { purpose: 'assignment'; assignment: string; email: string }
   | Mail
@@ -34,11 +35,13 @@ export async function enqueue(
       recipient,
       kind: m.purpose,
       event_key:
-        m.purpose === 'assignment'
-          ? m.assignment
-          : m.purpose === 'results'
-            ? m.exam
-            : (token_id ?? id),
+        m.purpose === 'submission'
+          ? m.submission
+          : m.purpose === 'assignment'
+            ? m.assignment
+            : m.purpose === 'results'
+              ? m.exam
+              : (token_id ?? id),
       token_id,
       delivery_secret: seal(key, id + recipient + m.purpose, m),
     },
@@ -58,6 +61,12 @@ export function render(
   origin: string,
   test?: { id: string; title: string; opens: Date; closes: Date },
 ) {
+  if (m.purpose === 'submission')
+    return {
+      to: m.email,
+      subject: 'Submission received',
+      text: m.submission + ' ' + m.at,
+    };
   if (m.purpose === 'results')
     return {
       to: m.email,
@@ -183,6 +192,21 @@ export async function deliver(
     if (m.purpose === 'assignment' && m.assignment !== job.event_key)
       throw new Error();
     if (m.purpose === 'results' && m.exam !== job.event_key) throw new Error();
+    if (m.purpose === 'submission' && m.submission !== job.event_key)
+      throw new Error();
+    if (
+      m.purpose === 'results' &&
+      !(await db.participation.count({
+        where: {
+          student: job.recipient,
+          exam_id: m.exam,
+          started: { not: null },
+          test: { released_at: { not: null } },
+          learner: { role: 'Student', verified_at: { not: null } },
+        },
+      }))
+    )
+      throw new Error();
     await send(render(m, origin, work.test));
     sent = true;
   } catch {

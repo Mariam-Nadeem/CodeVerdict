@@ -1,3 +1,4 @@
+import { processOne as aiStep } from '../src/ai/work.ts';
 import {
   enqueue,
   claim,
@@ -360,6 +361,28 @@ export function modules(db: PrismaClient) {
       .expect(503);
     expect((await publish(6)).body.error.code).toBe('VERIFICATION_REQUIRED');
     expect(await db.publication.count()).toBe(0);
+    const ap = path + '/ai-inputs';
+    await student.post(ap, { version: 6 }).expect(403);
+    await other.post(ap, { version: 6 }).expect(404);
+    const job = await teacher.post(ap, { version: 6 }).expect(202);
+    await aiStep(db, caseKey, {
+      model: 'mock',
+      complete: async (p) => {
+        expect(p.data).not.toContain(marker);
+        return JSON.stringify({ inputs: ['23'] });
+      },
+    });
+    const status = ap + '/' + job.body.id;
+    await other.get(status).expect(404);
+    const list = await teacher.get(status).expect(200);
+    expect(list.body.inputs[0].input).toBe('23');
+    const decision = ap + '/' + list.body.inputs[0].id;
+    await other.patch(decision, { choice: 'public' }).expect(404);
+    await teacher.patch(decision, { choice: 'hidden' }).expect(200);
+    await teacher.patch(decision, { choice: 'public' }).expect(409);
+    expect(
+      await db.$queryRaw`SELECT model,prompt FROM ai_audit WHERE work=${job.body.id}::uuid`,
+    ).toEqual([{ model: 'mock', prompt: 'clear-input-v1' }]);
     // One synthetic public row in a deflated cases.csv manifest.
     const archive = Buffer.from(
       'UEsDBBQAAAAIAJipj11e/gZsLwAAAC0AAAAJAAAAY2FzZXMuY3N2K8sszkzKzMksqdTJzCsoLdFJrShITS5JTdEpT81MzyjhKihNyslM1jHRMdUxBABQSwECFAMUAAAACACYqY9dXv4GbC8AAAAtAAAACQAAAAAAAAAAAAAAgAEAAAAAY2FzZXMuY3N2UEsFBgAAAAABAAEANwAAAFYAAAAAAA==',

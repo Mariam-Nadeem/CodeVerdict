@@ -1,3 +1,4 @@
+import { open } from '../seal.ts';
 import type { RequestHandler } from 'express';
 import type { Auth } from '../auth/router.ts';
 import type { Tx } from '../auth/store.ts';
@@ -127,7 +128,16 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
       },
     });
     check(attempt, 'NOT_FOUND', 404);
-    res.json(attempt);
+    const [ai] = await db.$queryRaw<
+      { id: string; result: Uint8Array | null }[]
+    >`SELECT id,result FROM ai_work WHERE attempt=${attempt.id}::uuid`;
+    res.json({
+      ...attempt,
+      ai:
+        ai?.result && auth.caseKey
+          ? open(auth.caseKey, ai.id + 'result', ai.result)
+          : null,
+    });
   });
   r.post('/submissions/:id/rejudge', async (req, res) => {
     const b: unknown = req.body;
@@ -227,6 +237,16 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
           if (test.released_at) return { releasedAt: test.released_at };
           const stamp = await now(tx);
           check(test.published_at && stamp >= test.closes, 'NOT_CLOSED', 409);
+          check(
+            !(
+              await tx.$queryRaw<
+                unknown[]
+              >`SELECT 1 FROM expiry WHERE exam_id=${exam_id}::uuid AND outcome IS NULL
+              UNION ALL SELECT 1 FROM ai_work w JOIN submission s ON s.id=w.attempt WHERE s.exam_id=${exam_id}::uuid AND w.result IS NULL LIMIT 1`
+            ).length,
+            'GRADING_PENDING',
+            409,
+          );
           check(mailKey, 'MAIL_UNAVAILABLE', 503);
           check(
             !(await tx.submission.count({

@@ -1,10 +1,11 @@
 import { createHmac, hkdfSync } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import { matches } from '../auth/security.ts';
-import { now, throttle } from '../auth/store.ts';
+import { now, throttle, type Tx } from '../auth/store.ts';
 import type { Auth } from '../auth/router.ts';
 import { check, fields, id, list, page, staff, str } from '../staff.ts';
-import { access, eligible, capacity } from './access.ts';
+import { access, eligible } from './access.ts';
+import { admit } from './admission.ts';
 import { results } from './results.ts';
 export function status(state: string) {
   return state === 'leased'
@@ -233,6 +234,7 @@ export function studentRouter(auth: Auth, protect: RequestHandler) {
           create: { ...key, ...data },
           update: data,
         });
+        await tx.$executeRaw`INSERT INTO expiry(exam_id,student,bank,due,active_lang) VALUES (${exam_id}::uuid,${student}::uuid,${bank}::uuid,${deadline},${choice.lang}::uuid) ON CONFLICT(exam_id,student,bank) DO UPDATE SET active_lang=excluded.active_lang`;
         return { revision: data.revision, savedAt: saved_at };
       }),
     );
@@ -288,27 +290,45 @@ export function studentRouter(auth: Auth, protect: RequestHandler) {
       bank = id(b.problemId);
     const source = str(b.source, 65536);
     check(Buffer.byteLength(source) <= 65536);
-    if (!run) str(req.get('Idempotency-Key'), 128);
-    await db.$transaction(async (tx) => {
-      const { test, languages } = await access(tx, student, exam_id);
-      const task = test.problems.find((p) => p.bank === bank);
-      check(
-        task && languages.some((l) => l.language.code === b.language),
-        'NOT_FOUND',
-        404,
-      );
-      if (!run) {
-        const attempts = await tx.submission.findMany({
-          where: { student, exam_id, bank },
-          select: { job: { select: { state: true } } },
-        });
-        capacity(
-          attempts.map((a) => a.job.state),
-          task.cap,
-        );
+    const requestKey = run ? undefined : str(req.get('Idempotency-Key'), 128);
+    if (run && b.customInput !== undefined)
+      check(Buffer.byteLength(str(b.customInput, 65536, true)) <= 65536);
+    const receipt = await db.$transaction(async (tx) => {
+      const { test, languages, deadline } = await access(tx, student, exam_id);
+      const task = test.problems.find((p) => p.bank === bank),
+        choice = languages.find((l) => l.language.code === b.language);
+      check(task && choice, 'NOT_FOUND', 404);
+      if (run) {
+        await runQuota(tx, auth.key, student);
+        return null;
       }
-      check(false, 'EXECUTION_UNAVAILABLE', 503);
+      return admit(
+        tx,
+        { student, exam_id, bank, source, lang: choice.lang },
+        task.pin,
+        task.cap,
+        deadline,
+        auth.mailKey,
+        requestKey,
+      );
     });
+    check(receipt, 'EXECUTION_UNAVAILABLE', 503);
+    res.json({ id: receipt });
   });
   return r;
+}
+
+export async function runQuota(tx: Tx, key: string, student: string) {
+  const mac = createHmac('sha256', key)
+    .update('run\0' + student)
+    .digest();
+  const allowed = await tx.$queryRaw<
+    unknown[]
+  >`INSERT INTO throttle AS t(scope,subject_mac,window_start,hits)
+        VALUES ('run',${mac},clock_timestamp(),1)
+        ON CONFLICT(scope,subject_mac) DO UPDATE SET
+        hits=CASE WHEN t.window_start<=clock_timestamp()-interval '1 minute' THEN 1 ELSE t.hits+1 END,
+        window_start=CASE WHEN t.window_start<=clock_timestamp()-interval '1 minute' THEN clock_timestamp() ELSE t.window_start END
+        WHERE t.window_start<=clock_timestamp()-interval '1 minute' OR t.hits<(SELECT runs_per_min FROM settings ORDER BY rev DESC LIMIT 1) RETURNING hits`;
+  check(allowed.length, 'RATE_LIMIT', 429);
 }

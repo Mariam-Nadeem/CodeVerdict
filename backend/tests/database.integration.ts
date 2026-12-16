@@ -118,3 +118,69 @@ it('starts with the verified runtime role and drains on SIGTERM', async () => {
     if (child.exitCode === null && !child.signalCode) child.kill('SIGKILL');
   }
 });
+
+it('keeps one unpublished demo, isolated encrypted bundle and ten assigned students', async () => {
+  const db = createDatabase(true);
+  try {
+    const drafts = await db.exam.findMany({
+      where: { title: 'Integer pairs' },
+      include: { assignments: true, languages: true, problems: true },
+    });
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.published_at).toBeNull();
+    expect(drafts[0]?.assignments).toHaveLength(10);
+    expect(drafts[0]?.languages).toHaveLength(3);
+    expect(drafts[0]?.problems).toHaveLength(0);
+    const owners = await db.account.findMany({
+      where: {
+        role: 'Teacher',
+        identity: {
+          email: { in: ['teacher1@example.test', 'teacher2@example.test'] },
+        },
+      },
+      include: {
+        problems: {
+          include: { versions: { include: { cases: true, starters: true } } },
+        },
+      },
+    });
+    expect(owners).toHaveLength(2);
+    for (const owner of owners) {
+      expect(owner.problems).toHaveLength(5);
+      for (const bank of owner.problems) {
+        expect(bank.versions).toHaveLength(1);
+        expect(bank.versions[0]?.cases).toHaveLength(2);
+        expect(bank.versions[0]?.starters).toHaveLength(3);
+      }
+    }
+    await expect(db.$queryRaw`SELECT * FROM demo_bundle`).rejects.toMatchObject(
+      { meta: { driverAdapterError: { cause: { originalCode: '42501' } } } },
+    );
+  } finally {
+    await db.$disconnect();
+  }
+});
+
+import { runQuota } from '../src/exams/student.ts';
+import { randomUUID } from 'node:crypto';
+it('limits simultaneous run requests to the configured minute quota', async () => {
+  const db = createDatabase(true);
+  try {
+    const key = randomUUID(),
+      student = randomUUID();
+    const limit = (
+      await db.settings.findFirstOrThrow({ orderBy: { rev: 'desc' } })
+    ).runs_per_min;
+    const attempts = await Promise.allSettled(
+      Array.from({ length: limit + 2 }, () => runQuota(db, key, student)),
+    );
+    expect(attempts.filter((r) => r.status === 'fulfilled')).toHaveLength(
+      limit,
+    );
+    for (const r of attempts)
+      if (r.status === 'rejected')
+        expect(r.reason).toMatchObject({ status: 429 });
+  } finally {
+    await db.$disconnect();
+  }
+});

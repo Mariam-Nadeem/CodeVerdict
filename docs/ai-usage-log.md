@@ -2824,3 +2824,131 @@ STU-01 SUB-01/02 EDU-02 GRADE-01/02 MAIL-01 QA-02/15 · Prompt excerpts “Do no
 | QA-15-E JOB-03 | bash infra/check-queue.sh, expect same opaque ID | Passed on private Redis |
 
 npm run db:generate, db:validate, typecheck, build, lint and format:check passed. No end-to-end published assessment, real grading, runner containment, browser, performance, coverage or security scan evidence. Human review pending.
+
+## 2026-12-16 · Codex · Assignment 2 background and delivery
+
+Mariam accepted a38ba30, 2c007ec and b29a729 only within previously verified scope. New work and evidence await human review. LOG-01/02, QA-15, REP-01–03 and DEL-01–03 remain open.
+
+User prompt verbatim, no redactions (repository instructions provided separately).
+
+~~~
+I, Mariam, accept checkpoints a38ba30, 2c007ec and b29a729 within their verified scope.
+
+The 97 unit tests, 17 PostgreSQL integration tests and live Redis/BullMQ verification passed.
+
+Do not repeat the completed Judge0 and Piston feasibility investigation.
+
+Retain the existing execution security gate.
+
+Our immediate priority is completing the remaining mandatory Assignment 2 functionality.
+
+## Task 1 — Complete remaining independent functionality
+
+Implement and verify:
+
+- Automatic expiry submission with durable scheduling and duplicate prevention.
+- Complete submission admission and concurrency enforcement.
+- Persistent AI assessment and audit storage.
+- Live configurable AI provider wiring.
+- AI worker integration.
+- AI retries, fallback and disagreement handling.
+- Teacher AI assessment review.
+- AI test case proposal persistence and approval workflow.
+- Result-release email verification.
+- Admin account deletion requirement review against pending Q12.
+
+Keep actual execution-dependent operations gated.
+
+Never send hidden test data, student identities or secrets to the AI provider.
+
+Use synthetic submissions for provider evaluation. Request approval before external API calls or costs. Never hardcode API credentials.
+
+## Task 2 — Complete demo data and delivery infrastructure
+
+Review the existing ten-problem demo data structure.
+
+Coordinate with Kinza rather than creating duplicate demo datasets.
+
+Implement:
+
+- Idempotent demo persistence.
+- Two teachers and ten students.
+- Ten complete problems.
+- Three-language starter code and reference solutions.
+- Minimum two public and eight hidden cases per problem.
+- Assessment seed structure.
+- Secure environment-based demo credentials.
+- Container-based migrations, seed and test commands.
+- Dockerfiles and Compose integration for all currently available services.
+
+Keep unverified problems and assessments unpublished.
+
+Do not fabricate expected outputs, successful reference verification or sample verdicts.
+
+## Task 3 — Dedicated Linux VM feasibility
+
+I approve investigating the dedicated isolated Linux VM approach in principle.
+
+Check the actual Windows and WSL host capabilities, available virtualization support, RAM, disk space and installation prerequisites.
+
+Propose the shortest reproducible VM setup with:
+
+- Separate Linux kernel.
+- Dedicated execution daemon.
+- No Windows filesystem sharing.
+- No application Docker socket access.
+- No database credentials or application secrets.
+- Private authenticated worker communication.
+- Verified CPU, memory, process, time, output and network limits.
+- Fresh disposable execution containers.
+- Python, C++ and JavaScript support.
+
+Reuse the existing execution interfaces and prepared runner implementation wherever appropriate.
+
+Explain the implications for the university's Docker-only fresh-machine startup requirement.
+
+Provide exact installation requirements, commands, expected resource usage and rollback steps.
+
+Request one consolidated approval before actual VM installation or host configuration changes.
+
+Do not weaken security or execute untrusted code on the current shared daemon.
+
+## Task 4 — Frontend handoff and verification
+
+Update the API integration documentation with all available endpoints and explicitly identify gated operations.
+
+Provide Kinza with exact migration and startup commands for the latest backend checkpoint.
+
+Preserve all 114 existing passing automated tests.
+
+Add tests for newly implemented expiry handling, AI persistence, provider failures, demo seed and permissions.
+
+Maintain genuine AI usage evidence.
+
+Create reviewed checkpoints and push verified milestones to feature/backend-foundation.
+
+Preserve the original database, persistent integration environment, private configuration and both original stashes.
+
+Do not modify Kinza's branch or merge into main without approval.
+
+Do not implement deferred final-PBL features.
+
+Continue safe implementation while VM approval is pending.
+
+Report actual completed functionality, test results, exact VM requirements and remaining Assignment 2 blockers.
+
+Begin immediately without repeating previous planning work.
+~~~
+
+Output summary and corrections. Added database-backed expiry, admission checks, gated finalizer, mock-tested AI worker and proposal review, delivery rechecks, private demo seed and fixture. See architecture and API inventory. During review I found the first implementation only changed the Node grant inventory. The independent provisioning allowlist would have rejected the updated schema. Updated both and added a post-migration audit. I also initially capped the AI lease fence at three, permitting an expired worker to reuse a later fence. Replaced it with monotonic increments and independent provider exhaustion. Both issues were identified by inspection. The original tests needed transaction mocks for new queries. Sandbox unit run had 12 failures including blocked local operations. An overlapping host run timed out in the password test (104/105). Sequential rerun passed 109/109 before adding two more tests. No timeouts increased. Earlier disposable runs passed 17/17 and 18/18. A pg concurrent-query deprecation warning requires follow-up. No external model calls, runner, hidden expectations, user documents, real credentials or private environments used as fixtures.
+
+Final backend evidence, Codex-generated tests pending human review. All commands from backend except the repository-root fixture. npm run db:validate, db:generate, typecheck, lint, format:check and build passed. npm test passed 111/111. bash infra/check-background.sh passed 19/19, eight migrations, repeated deploy, repeated essential/demo seeds, post-deploy privilege audit and disposable cleanup. Existing Redis evidence accepted as supplied. No rerun or new live queue claim.
+
+| ID | Requirement | AI-generated steps | Expected and actual | Result and scope |
+|---|---|---|---|---|
+| A2-BG-1 | SUB-02 | Simulate busy slot, deadline, later availability and repeated worker poll | One job and one receipt, observed once | Pass, mock transaction only |
+| A2-BG-2 | SUB-02 | Send concurrent quota requests over the configured minute limit | Configured count allowed and two 429 errors observed | Pass, PostgreSQL |
+| A2-BG-3 | AI-01/02/04/05 | Submit synthetic case summaries with stale IDs, disagreement and provider outage | Mismatch rejected, encrypted assessment, three failed calls and fallback observed | Pass, mocked worker DB and provider |
+| A2-BG-4 | AI-03 | Queue a mock input, attempt Student and foreign Teacher access and repeat a decision | 403, 404, one approval, 409 and audit row observed | Pass, PostgreSQL, no expected output |
+| A2-BG-5 | DATA-01 | Seed twice and read demo roles, drafts, assignments and restricted bundle | Two teachers, ten assignments, ten drafts and denied runtime read observed | Pass, PostgreSQL, unverified inputs only |
+| A2-BG-6 | MAIL-01 | Check release retries, eligible and ineligible fake deliveries | One link-only send when eligible, none otherwise | Pass, mocked release and delivery, no real publication |

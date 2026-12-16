@@ -29,9 +29,11 @@ function setup() {
   const db = {
     $transaction: async (fn: (tx: unknown) => unknown) => fn(db),
     $queryRaw: async (sql: TemplateStringsArray) =>
-      sql[0]?.includes('session')
-        ? [{ role: 'Teacher', id: owner }]
-        : [{ stamp: new Date(500) }],
+      sql[0]?.includes('FROM expiry')
+        ? []
+        : sql[0]?.includes('session')
+          ? [{ role: 'Teacher', id: owner }]
+          : [{ stamp: new Date(500) }],
     audit_event: { createMany: vi.fn() },
     exam: {
       findFirst: vi.fn(async () => test),

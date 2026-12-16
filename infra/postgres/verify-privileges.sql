@@ -50,6 +50,7 @@ DECLARE
     "managed_role": "SELECT",
     "managed_identity": "SELECT",
     "publication": "SELECT",
+    "expiry":"INSERT,SELECT", "demo_bundle":"", "ai_work":"INSERT,SELECT", "ai_input":"INSERT,SELECT", "ai_audit":"INSERT,SELECT",
     "participation": "INSERT,SELECT", "draft": "INSERT,SELECT",
     "submission": "INSERT,SELECT", "grade_change": "INSERT,SELECT",
     "execution_job": "INSERT,SELECT",
@@ -93,9 +94,9 @@ BEGIN
                       WHERE attrelid=c.oid AND (grantee<>r OR grantor<>c.relowner OR is_grantable OR privilege_type<>'UPDATE'))
                     OR coalesce((SELECT string_agg(attname,',' ORDER BY attname)
                        FROM pg_attribute WHERE attrelid=c.oid AND attacl IS NOT NULL),'') <>
-                       CASE relname WHEN 'participation' THEN 'deadline,joined,started' WHEN 'draft' THEN 'revision,saved_at,source' WHEN 'execution_job' THEN 'due,fence,finished_at,lease_until,state,verdict' WHEN 'exam' THEN CASE WHEN to_regclass('app.participation') IS NULL THEN 'allow_ai_feedback,closes,duration_s,join_mode,opens,rev,scoring,selection,standings_enabled,title,wrong_penalty' ELSE 'allow_ai_feedback,closes,duration_s,join_mode,opens,released_at,rev,scoring,selection,standings_enabled,title,wrong_penalty' END WHEN 'assignment' THEN 'withdrawn' WHEN 'access_code' THEN 'revoked' WHEN 'managed_role' THEN 'role' WHEN 'managed_identity' THEN 'email,email_key,name' WHEN 'mail_intent' THEN 'attempts,delivery_secret,due,state' WHEN 'mail_attempt' THEN 'ended_at,status' WHEN 'problem' THEN 'archived_at,rev' WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))
+                       CASE relname WHEN 'submission' THEN CASE WHEN to_regclass('app.expiry') IS NULL THEN '' ELSE 'score' END WHEN 'expiry' THEN 'active_lang,due,outcome' WHEN 'ai_work' THEN 'due,fence,result' WHEN 'ai_input' THEN 'decision,reviewed_at,reviewer' WHEN 'participation' THEN 'deadline,joined,started' WHEN 'draft' THEN 'revision,saved_at,source' WHEN 'execution_job' THEN 'due,fence,finished_at,lease_until,state,verdict' WHEN 'exam' THEN CASE WHEN to_regclass('app.participation') IS NULL THEN 'allow_ai_feedback,closes,duration_s,join_mode,opens,rev,scoring,selection,standings_enabled,title,wrong_penalty' ELSE 'allow_ai_feedback,closes,duration_s,join_mode,opens,released_at,rev,scoring,selection,standings_enabled,title,wrong_penalty' END WHEN 'assignment' THEN 'withdrawn' WHEN 'access_code' THEN 'revoked' WHEN 'managed_role' THEN 'role' WHEN 'managed_identity' THEN 'email,email_key,name' WHEN 'mail_intent' THEN 'attempts,delivery_secret,due,state' WHEN 'mail_attempt' THEN 'ended_at,status' WHEN 'problem' THEN 'archived_at,rev' WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))
        OR (SELECT count(*) FROM pg_class WHERE relnamespace=to_regnamespace('app')
-           AND relkind IN ('r','v')) NOT IN (0,CASE WHEN to_regclass('app.execution_job') IS NULL THEN 27 WHEN to_regclass('app.participation') IS NULL THEN 28 ELSE 32 END)
+           AND relkind IN ('r','v')) NOT IN (0,CASE WHEN to_regclass('app.execution_job') IS NULL THEN 27 WHEN to_regclass('app.participation') IS NULL THEN 28 WHEN to_regclass('app.expiry') IS NULL THEN 32 ELSE 37 END)
        OR EXISTS (SELECT FROM pg_trigger WHERE oid>=16384 AND NOT tgisinternal)
        OR EXISTS (SELECT FROM pg_proc WHERE oid >= 16384)
        OR EXISTS (SELECT FROM pg_type WHERE oid >= 16384 AND

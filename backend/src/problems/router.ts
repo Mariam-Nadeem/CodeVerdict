@@ -1,3 +1,4 @@
+import { proposals } from '../ai/routes.ts';
 import type { RequestHandler } from 'express';
 import type { Auth } from '../auth/router.ts';
 import { lock } from '../auth/store.ts';
@@ -105,6 +106,7 @@ export function problemRouter(
       });
   });
   if (admin) return r;
+  proposals(r, auth);
   r.post('/', async (req, res) => {
     check(caseKey, 'KEY_UNAVAILABLE', 503);
     const actor = res.locals.principal.id;
