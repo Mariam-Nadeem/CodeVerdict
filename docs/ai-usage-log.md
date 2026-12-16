@@ -2776,3 +2776,29 @@ Isolated integration setup used fresh secrets, TLS and alternate loopback ports.
 Persistent integration — npm install --offline --no-audit --no-fund --ignore-scripts changed one package with API stopped. The original API failed to restart with a stale Docker Desktop package.json bind mount. An initial recovery guard stopped on discovery of an anonymous volume. Verified project, service and stopped state, removed only the stopped API container without volume flags and recreated from unchanged settings. The gateway initially reported unhealthy, then recovered. Repeated integration start succeeded. Four services healthy, identical integration DB container, Mailpit image ID matched the pulled v1.35.1. GET /api/v1/health returned ok before and after node backend/scripts/check-https.mjs. Status sequence 401, 403, 202, 204, 201, 200, 403, 204, 401 passed. No original development DB access or volume deletion. No secrets recorded.
 
 Codex diff review — version scope, lock integrity change, Compose guard, installation references and recovery notes checked. Lint and formatting repeated after script changes. QA-15, REP-01–03 and DEL-01–03 remain partial. Human review pending.
+
+## 2026-12-16 — Assignment 2 execution boundary (LOG-01/02, QA-15)
+
+Mariam accepted 2f72dc4 within its verified scope and reported 72 tests, HTTPS, Mailpit and health checks passing. New work pending human review.
+
+Prompt excerpt (no redactions) — “Do not use the existing application Docker daemon to execute hostile student code.” “Do not assume rootless Docker alone guarantees sufficient isolation.” Summary of remaining request — inspect WSL, consolidate approval, preserve integration and stashes, implement durable jobs independently, gate execution and subsequent mandatory features on isolation. Evaluate Judge0 and Piston if infeasible.
+
+Host probe corrected the sandbox view of PID 1 (codex). Outside it systemd was running, unshare succeeded and Mariam's user service had delegation. This does not verify a dedicated runner. JOB-01–03, SEC-02/03, REF-01 and OPS-01 remain open.
+
+Output summary — added execution_job and grants, migration and fixture checks, claim/reconcile/heartbeat/finish operations, ID-only dispatch interface, comparison and reference preparation, student summary, resource configuration, Redis Compose proposal and runner notes. No API enabled. No installation approval received at this checkpoint.
+
+Review correction — the first summary trusted the TypeScript verdict union at runtime. Inspection identified that an invalid verdict supplied through an untyped boundary could carry arbitrary text into hiddenFailures. Added a runtime verdict allowlist. This is an implementation review finding, not a demonstrated sandbox failure.
+
+Evidence — npm run db:validate, db:generate, typecheck, build, lint and format:check passed in backend. Sandbox npm test had seven failures with denied loopback and subprocess operations. Host npm test passed 68/68 including 12 new tests. After adding a ticket test, node_modules/.bin/vitest run tests/execution.test.ts passed 13/13. bash infra/postgres/test.sh passed 17/17 including concurrent claim, expiry, stale fence and exhaustion. Six migrations, audit assertions and fixture cleanup passed. docker compose -f infra/queue.yaml -p cvqueue config --quiet passed. No hostile execution, live Redis, sandbox enforcement or new HTTPS smoke evidence. QA-04/05, QA-15, REP-01–03 and DEL-01–03 remain open. Human review pending.
+
+Regression evidence — added an untyped hidden verdict marker test. The execution suite passed 14/14, followed by typecheck and lint.
+
+### 2026-12-16 · JOB-01–03, SEC-02/03, OPS-01/02, QA-04/05/15, LOG-01/02
+
+Prompt excerpts (verbatim, intervening text omitted for length, no secret redactions) — “I, Mariam, approve the proposed consolidated runner installation batch, subject to the security and verification requirements below.” “Continue independent implementation if privileged installation temporarily blocks runner setup.” “Create reviewed Git checkpoints after verified milestones and push to feature/backend-foundation so Kinza can integrate new APIs immediately.” Mariam accepted the prior execution infrastructure within its stated tested scope only.
+
+Output summary — resolved Docker SHA-256 sidecars and amd64 manifests, pinned Redis index, prepared bootstrap and rollback, installed BullMQ 6.7.15 with npm install --ignore-scripts --no-audit --no-fund, implemented reference lease processing and mock tests. No live worker or API changes. Host sudo -n true requires interaction. Host stat showed /mnt/c 0777 and /init 0755. Moved the WSL stop ahead of provisioning during review. bash -n infra/runner-bootstrap.sh passed and bash infra/runner-bootstrap.sh stopped before setup as intended. apt-get -s install and docker compose -f infra/queue.yaml config --quiet passed.
+
+Evidence and corrections — initial registry check rejected historical keys. Checked signatures and SHA-512 for new tarballs, including two published before key expiry. npm audit signatures verified all 391 installed packages, 115 attestations. Transitive node-abort-controller 3.1.1 deprecated. Vitest execution and worker suites 18/18, npm run typecheck and npm run lint passed. Host npm test initially 73/74 with a password hashing test failure. No live DB, containment, role, AI, performance or fresh-machine evidence this turn. REP-01–03 and DEL-01–03 open. New work pending human review.
+
+Follow-up — npm test -- --maxWorkers=1 passed 74/74 on retry (wrapper forwarding unconfirmed). Build passed. Corrected formatting of worker.test.ts, npm run format:check passed and the four worker tests passed again. Cause of the earlier failure unconfirmed.

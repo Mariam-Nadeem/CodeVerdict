@@ -50,6 +50,7 @@ DECLARE
     "managed_role": "SELECT",
     "managed_identity": "SELECT",
     "publication": "SELECT",
+    "execution_job": "INSERT,SELECT",
     "exam": "INSERT,SELECT", "assignment": "INSERT,SELECT", "access_code": "INSERT,SELECT",
     "exam_problem": "DELETE,INSERT,SELECT", "exam_language": "DELETE,INSERT,SELECT"
 }';
@@ -90,9 +91,9 @@ BEGIN
                       WHERE attrelid=c.oid AND (grantee<>r OR grantor<>c.relowner OR is_grantable OR privilege_type<>'UPDATE'))
                     OR coalesce((SELECT string_agg(attname,',' ORDER BY attname)
                        FROM pg_attribute WHERE attrelid=c.oid AND attacl IS NOT NULL),'') <>
-                       CASE relname WHEN 'exam' THEN 'allow_ai_feedback,closes,duration_s,join_mode,opens,rev,scoring,selection,standings_enabled,title,wrong_penalty' WHEN 'assignment' THEN 'withdrawn' WHEN 'access_code' THEN 'revoked' WHEN 'managed_role' THEN 'role' WHEN 'managed_identity' THEN 'email,email_key,name' WHEN 'mail_intent' THEN 'attempts,delivery_secret,due,state' WHEN 'mail_attempt' THEN 'ended_at,status' WHEN 'problem' THEN 'archived_at,rev' WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))
+                       CASE relname WHEN 'execution_job' THEN 'due,fence,finished_at,lease_until,state,verdict' WHEN 'exam' THEN 'allow_ai_feedback,closes,duration_s,join_mode,opens,rev,scoring,selection,standings_enabled,title,wrong_penalty' WHEN 'assignment' THEN 'withdrawn' WHEN 'access_code' THEN 'revoked' WHEN 'managed_role' THEN 'role' WHEN 'managed_identity' THEN 'email,email_key,name' WHEN 'mail_intent' THEN 'attempts,delivery_secret,due,state' WHEN 'mail_attempt' THEN 'ended_at,status' WHEN 'problem' THEN 'archived_at,rev' WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))
        OR (SELECT count(*) FROM pg_class WHERE relnamespace=to_regnamespace('app')
-           AND relkind IN ('r','v')) NOT IN (0,27)
+           AND relkind IN ('r','v')) NOT IN (0,CASE WHEN to_regclass('app.execution_job') IS NULL THEN 27 ELSE 28 END)
        OR EXISTS (SELECT FROM pg_trigger WHERE oid>=16384 AND NOT tgisinternal)
        OR EXISTS (SELECT FROM pg_proc WHERE oid >= 16384)
        OR EXISTS (SELECT FROM pg_type WHERE oid >= 16384 AND

@@ -1,3 +1,10 @@
+import {
+  enqueue,
+  claim,
+  heartbeat,
+  reconcile,
+  finish,
+} from '../src/execution/jobs.ts';
 import request from 'supertest';
 import { it, expect } from 'vitest';
 import { randomBytes } from 'node:crypto';
@@ -375,6 +382,35 @@ export function modules(db: PrismaClient) {
     await teacher.post(path + '/archive', { version: 9 }).expect(200);
     await teacher.patch(path, { version: 9, title: 'Blocked' }).expect(409);
     expect((await admin.get('/admin/audit')).text.includes(marker)).toBe(false);
+  });
+  it('deduplicates execution and fences expired workers through exhaustion', async () => {
+    const version = await db.problem_version.findFirstOrThrow();
+    const key = crypto.randomUUID();
+    const ticket = await enqueue(db, 'reference', key, version.id);
+    expect(await enqueue(db, 'reference', key, version.id)).toEqual(ticket);
+    expect(await reconcile(db)).toContainEqual(ticket);
+    const claims = await Promise.all([claim(db, ticket), claim(db, ticket)]);
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    const first = claims.find(Boolean)!;
+    expect(await heartbeat(db, first)).toBe(true);
+    await db.$executeRaw`UPDATE execution_job SET lease_until=now() WHERE id=${ticket.id}::uuid`;
+    expect(await reconcile(db)).toContainEqual(ticket);
+    const second = (await claim(db, ticket))!;
+    expect(await heartbeat(db, first)).toBe(false);
+    await expect(finish(db, first, 'Accepted')).rejects.toThrow('lease lost');
+    expect(await finish(db, second, 'Internal Error')).toBe('retry');
+    expect(await claim(db, ticket)).toBeUndefined();
+    await db.$executeRaw`UPDATE execution_job SET due=now() WHERE id=${ticket.id}::uuid`;
+    const last = (await claim(db, ticket))!;
+    expect(await finish(db, last, 'Internal Error')).toBe('exhausted');
+    expect(await claim(db, ticket)).toBeUndefined();
+    expect(
+      await db.execution_job.findUnique({ where: { id: ticket.id } }),
+    ).toMatchObject({
+      state: 'exhausted',
+      verdict: 'Internal Error',
+      fence: 3,
+    });
   });
   it('protects assessment drafts and enforces UTC, publication, code and revision constraints', async () => {
     const t = await principal('Teacher'),

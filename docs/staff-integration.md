@@ -80,3 +80,7 @@ Provisional backend details for Kinza under `/api/v1/teacher/tests`. Use the sta
 - code and both require a unique case-sensitive accessCode of 6–64 ASCII letters, digits, underscores or hyphens. Optional password is write-only, 15–128 characters. Omit to preserve or send null to clear. Send accessCode null for assigned. Clear assignedStudentIds for code-only.
 - POST /{id}/assignments with studentIds adds active verified Students, up to 500 total. Returns version, new assignmentIds and mailIntents. PATCH assignedStudentIds to withdraw. Queued mail waits for publication. The proposed link is /tests/{id}. A missing mail key yields 503. Handle 422 validation, 404 inaccessible records and 409 conflicts.
 - Keep publication disabled. Proposed POST /{id}/publish with version returns 409 PUBLICATION_REQUIRED for an empty draft. Execution remains unavailable even with pins. Problem publication still requires real verification. No reference job ID, polling endpoint or success state is available. Keep Student join, start, run and submit disabled.
+
+### 2026-12-16 execution status
+
+No new HTTP routes or permission changes. Keep problem and assessment publication disabled. Reference jobs have a backend processor under mock tests only. A completed job alone cannot authorize publication. The dedicated runner, version checks at publication and end-to-end verification remain pending.

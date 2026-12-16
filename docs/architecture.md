@@ -103,3 +103,9 @@ MAIL-01 now persists encrypted delivery intents with account changes. A backgrou
 Teacher writes lock the owner account, check revision on PATCH, share the settings policy lock and lock eligible Student accounts. PostgreSQL commits the draft, version pins, assignments, encrypted mail intents and audit together. Only the owner detail response includes the decrypted access code. Assignment delivery waits for publication and rechecks live assignment, window, recipient and account eligibility. No assignment can currently reach SMTP.
 
 Runner gate stopped on 2026-12-15. Compose has no dedicated restricted daemon or runner. Available Docker contexts were default and desktop-linux. No user Docker socket or dockerd-rootless.sh was found. The fixture daemon controls unrelated resources and cannot be trusted to isolate hostile execution. Establish a separate restricted daemon with enforced resource controls and a worker-only runner interface before execution. Keep its control endpoint away from API and sandbox containers. No sandbox, queue, verdict or reference execution evidence exists. Health remains unchanged.
+
+### Execution checkpoint, 2026-12-16
+
+See [runner preflight and installation proposal](runner-setup.md) for SEC-02/03 and OPS-01. Backend execution modules provide the database lease operations, an ID-only queue adapter interface, reference preparation, comparison and safe summary helpers. The standalone Redis Compose proposal disables persistence because PostgreSQL owns rediscovery. No live transport, worker loop, runner or new API is enabled. Publication remains gated.
+
+JOB-02/03 update, 2026-12-16. BullMQ 6.7.15 is installed. The reference processor claims a PostgreSQL lease, renews every 15 seconds, aborts on renewal failure and fences completion. Only mock tests cover the processor. No live consumer, per-case persistence or publication is enabled. See the WSL blocker in runner-setup.md.
