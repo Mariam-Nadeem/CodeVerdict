@@ -4,6 +4,8 @@
 
 Read-only checks from WSL found Windows 11 Pro build 26300, i5-10310U with eight logical processors, 16,368,112 KiB usable RAM, 2,549,452 KiB free and 232,408,621,056 bytes free on C. HypervisorPresent was true. Win32_Processor returned false for both firmware virtualization and SLAT. An active hypervisor complicates capability reporting. Do not assume either a firmware problem or a successful full Hyper-V installation. New-VM and vmms were absent. WSL2 kernel 6.18.58.1 reported 7.6 GiB RAM, 4.5 GiB available, 5 GiB swap and 951 GiB virtual disk free, with no /dev/kvm. The virtual free disk figure exceeds the physical backing storage. This rules out relying on current WSL KVM. No change was made.
 
+A second read-only check on the same date found 2,132,280 KiB free on Windows (about 2.03 GiB), 232,370,339,840 bytes free on C, 5.0 GiB available within WSL and 950 GiB free on the WSL virtual disk. Do not add WSL available RAM to host RAM. HypervisorPresent remained true, both processor flags remained false, and neither New-VM nor vmms was found. Docker Compose reported v5.8.1. Host memory is currently below the proposed startup budget. No VM, switch or host feature was created.
+
 Use one generation 2 Hyper-V guest running Ubuntu Server 24.04 LTS amd64. Budget 2 virtual CPUs, fixed 4 GiB RAM, 32 GiB dynamically expanding disk plus ISO, approximately 10–20 GiB initial storage including images (estimate). Use one execution slot initially. Free at least 6 GiB of Windows RAM before starting. Keep unrelated workloads running unless their owner stops them. No nested virtualization is needed. This is a **proposal**, with no VM, working transport or measured sandbox limits yet.
 
 ## Installation after one consolidated approval only
@@ -16,6 +18,9 @@ Get-CimInstance Win32_OperatingSystem | Format-List FreePhysicalMemory
 Get-FileHash C:\ISO\ubuntu-server.iso -Algorithm SHA256
 systeminfo.exe
 Get-NetRoute -AddressFamily IPv4
+if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -lt 6291456) { throw 'Insufficient free RAM' }
+if ((Get-PSDrive C).Free -lt 40GB) { throw 'Reserve 40 GiB for the guest and media' }
+# Continue only after approval and review of prerequisites and existing feature state.
 Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All -NoRestart
 # Reboot manually during the approved window, then continue in elevated PowerShell.
 Get-Service vmms
@@ -34,6 +39,7 @@ New-VMSwitch -Name $n -SwitchType Internal
 New-NetIPAddress -InterfaceAlias "vEthernet ($n)" -IPAddress 192.168.246.1 -PrefixLength 30
 New-VM -Name $n -Generation 2 -MemoryStartupBytes 4GB -NewVHDPath "$d\runner.vhdx" -NewVHDSizeBytes 32GB -Path $d -SwitchName 'Default Switch'
 Set-VMProcessor -VMName $n -Count 2
+Set-VMMemory -VMName $n -DynamicMemoryEnabled $false
 Set-VM -Name $n -AutomaticStartAction Nothing -AutomaticCheckpointsEnabled $false
 $dvd = Add-VMDvdDrive -VMName $n -Path C:\ISO\ubuntu-server.iso -Passthru
 Set-VMFirmware -VMName $n -EnableSecureBoot On -SecureBootTemplate MicrosoftUEFICertificateAuthority -FirstBootDevice $dvd

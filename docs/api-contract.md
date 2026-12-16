@@ -154,3 +154,9 @@ curl -fsS http://127.0.0.1:3000/api/v1/health
 On first use only replace stop/migrate/seed/start with the README init/setup sequence. The launcher starts the non-executing background worker alongside the API. Use https://localhost:5173 and the existing proxy to port 3000. Mailpit is on loopback port 8025. This upgrade sequence has not been applied to Mariam's persistent project.
 
 **Coordination requested from Kinza.** Use the single backend/src/db/demo.ts plan and actual API UUIDs. No frontend copy of reference sources, hidden candidates or credentials. Review the AI extension, expiry language behavior and demo labels together before treating them as agreed.
+
+#### Recovery behavior for Kinza · SUB-02, AI-04/05, MAIL-01
+
+Use the migration sequence above for the current feature/backend-foundation branch. The recovery changes after 0ddd396 add no migration or route. The final migration remains 202612160003_background. Run the health check after startup. A healthy API does not imply a running execution service.
+
+Keep the saved draft revision when the timer expires. Do not submit from the browser after cutoff. The scheduler retries transient admission failures internally. Pending history can remain empty while a schedule waits. Keep release disabled on HTTP 409 GRADING_PENDING and let the owner refresh. An unavailable AI assessment carries the execution percentage and review flag. A missing assessment is nullable and does not imply a zero. The result email links to the frontend path /tests/:id/results. Fetch the protected Student endpoint after sign-in. Never render a grade from URL parameters or email text.
