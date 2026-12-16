@@ -2612,3 +2612,114 @@ Report the commit hash, push status, final Git status and remaining blockers. St
 **Continuation** — Resume on feature/backend-foundation at the commit containing this entry, titled “feat(backend): add Teacher assessment drafts and held assignment notifications”, directly after 6ca71f6acd378e49135d395915d39746ef651f6f. Verify local and origin tips and leave stashes 66ae6ba and d15cddd intact. Migration 202612150005_exams was verified on fresh disposable storage only. Next is Module 2, the SEC-02/03 dedicated restricted Docker daemon isolation gate. No runner setup has begun. Obtain approval for exact dependencies, images and privileged changes before setup. Keep hostile workloads blocked until isolation is established. Queues, recovery, execution, reference verification, publication, actual assignment delivery and Student participation remain pending.
 
 **Checkpoint review summary** — Reviewed the 17 intended paths. The prior dependency and Mailpit advisories, pg warning, historical authentication failure, key rotation, upgrade preflight, draft link privileges, publication freeze and wider QA gaps remain open. All 95 conditional decisions and Q1–Q12 are unchanged. No new AI code failures were observed during checkpoint preparation.
+
+## 2026-12-16 · Assignment 2 local integration · pending human review
+
+User prompt (verbatim, no redactions)
+
+> Resume CodeVerdict development on feature/backend-foundation from checkpoint d29a037.
+>
+> All 72 existing automated tests previously passed.
+>
+> Our deadline is Friday, December 18, 2026. Our immediate target is Assignment 2: Almost Working Version of the Online Code Judge Platform, not the complete final PBL submission.
+>
+> Read AGENTS.md, README.md, requirements, architecture, API contract, decision register, database design, auth-integration.md, staff-integration.md and PostgreSQL provisioning documentation.
+>
+> Kinza has completed the frontend foundation but identified these integration blockers:
+>
+> 1. Development database activation remains unauthorized.
+> 2. Migration and seed commands are unclear.
+> 3. Frontend HTTPS and Vite API proxy configuration are pending.
+> 4. Exact local development commands are required.
+>
+> Resolve these blockers with the shortest safe, reproducible implementation path.
+>
+> Prefer a fresh, isolated, persistent Docker Compose integration environment rather than modifying the existing development database if this avoids unnecessary activation delays.
+>
+> Implement and verify:
+>
+> - Secure private environment initialization.
+> - PostgreSQL startup and restricted role provisioning.
+> - Container-based Prisma migration deployment.
+> - Essential seed execution and repeatability.
+> - Mailpit startup.
+> - Backend startup and actual database connectivity.
+> - Backend health verification.
+> - Exact setup, start, stop, restart, migration, seed and test commands.
+> - A reproducible local development workflow for both team members.
+> - HTTPS frontend origin and Vite API proxy requirements.
+> - Secure cookies, CSRF bootstrap and credentialed authentication requests.
+>
+> Review the existing database activation safeguards. Do not bypass them. If the existing development database must be modified, provide verified activation, backup and rollback procedures and request explicit approval.
+>
+> Use actual repository scripts. Implement missing scripts where necessary rather than inventing commands.
+>
+> Review the documented effect dependency vulnerabilities, Mailpit advisory, intermittent authentication failure and PostgreSQL driver warning. Recommend compatible remediation and request approval before dependency changes.
+>
+> Preserve all existing passing tests, approved architecture, security controls, original stashes and pending university decisions.
+>
+> Do not modify Kinza's branch, merge into main, expose secrets or delete existing resources.
+>
+> Do not spend time implementing advanced final-PBL features.
+>
+> Update README.md, integration documentation and docs/ai-usage-log.md.
+>
+> At completion provide:
+>
+> - Actual verification results.
+> - Exact working commands for Mariam and Kinza.
+> - Database activation status.
+> - Backend URL and Mailpit access instructions.
+> - HTTPS and Vite proxy configuration.
+> - A ready-to-forward authentication integration handoff.
+> - Remaining blockers and files changed.
+>
+> Prioritize working implementation over lengthy planning. Stop for human review before committing or pushing.
+
+Initial output summary — inspected d29a037, two original stashes, activation checklist and isolated test runner. Selected a separate persistent project for OPS-01/02, DATA-01/02, AUTH-01/02, MAIL-01 and SEC-04/05.
+
+Output and correction summary — used existing Linux Node 24.24.0, backend dependencies and cached images. No install or version changes. Initial sandbox Docker and loopback access failed and authorized runs used the local engine. The first Prisma job failed with the PostgreSQL image environment. Removing its PGDATA, PG_MAJOR, PG_VERSION and PG_SHA256 defaults for Node kept strict connection validation and allowed deployment. Direct internal-bridge publishing yielded healthy containers with unreachable host ports. Added a separate fixed TCP relay with no application credentials and loopback-only publishing. The server listens on all container interfaces in Compose mode and retains loopback in WSL mode. Did not change Kinza's checkout, original dotenv files, development database, migrations, dependency lock, branches or stashes.
+
+Verification summary — backend npm run typecheck, lint, format:check, build and npm test passed (56 unit). Root bash infra/postgres/test.sh passed (16 integration, 72 total), including repeat migration and seed, SMTP, role denials, isolation checks, recovery probes and scoped cleanup. Node backend/scripts/integration.mjs init, setup, stop, migrate, seed, start and restart succeeded across the corrected runs. The provision job passed repeatedly. Final start checked the project marker, volume label, mount and internal network. Duplicate init and inherited DB_CONNECTION_MODE each exited 1. Private directory 0700 and settings and keys 0600. Post-restart curl returned status ok and Mailpit HTTP 200. Read-only count query on the integration cluster confirmed five finished migrations, one Admin, one settings revision, three languages, one seed audit and one verified smoke Student.
+
+Node backend/scripts/check-https.mjs passed against Vite using a pinned test certificate and synthetic mail. Observed /me 401, bad Origin 403, registration 202, verification 204, session 201, /me 200, Admin settings 403, logout 204 and /me 401. Checked cookie flags and CSRF pairing. This is a Node HTTPS client, not Kinza's browser. No secrets recorded. Fresh dependency installation, full Docker-only startup, original volume recovery, frontend UI, coverage, CI, ZAP and load tests remain unverified.
+
+Review pending — historical registration failure did not recur. Repeat in fresh fixtures under load and collect sanitized timing and database error categories before changing behavior. The pg 8.23.1 concurrent-query warning recurred. Trace with --trace-deprecation in the disposable client and serialize any same-client overlap or test a corrected adapter before pg 9. The installed Prisma config pins effect 3.20.0. [Effect advisory](https://github.com/advisories/GHSA-7589-6fvf-x4pw) gives 3.22.1 as the fix. Prefer an aligned Prisma 7 patch containing that fix after compatibility review. [Mailpit advisory](https://github.com/axllent/mailpit/security/advisories/GHSA-379p-g4f4-hq5h) gives 1.32.0 as the fix. Seek approval before upgrades and repeat audit and integration tests. No fresh dependency or image scan. LOG-01/02, QA-15, REP-01–03 and DEL-01–03 evidence remains partial. Q1–Q12 and all conditional decisions unchanged. Human review pending.
+
+## 2026-12-16 · Codex · Persistent integration checkpoint
+
+User prompt (verbatim, no redactions)
+
+> I, Mariam, accept the completed persistent integration environment milestone within its verified scope.
+>
+> All 72 existing automated tests and the additional HTTPS authentication smoke test passed.
+>
+> Create a safe Git checkpoint immediately so Kinza can start real frontend integration.
+>
+> - Verify branch feature/backend-foundation and base commit d29a037.
+> - Review all nine changed and newly created project files.
+> - Verify that .env.integration, credentials, TLS private keys and generated artifacts are excluded from Git.
+> - Record my acceptance and actual verification evidence in docs/ai-usage-log.md.
+> - Preserve the documented limitations and security findings.
+> - Run Git diff checks.
+> - Commit and push the reviewed integration implementation.
+> - Verify remote synchronization and a clean working tree.
+> - Preserve both original stashes.
+>
+> After the successful checkpoint, investigate compatible remediation for the reported effect and Mailpit vulnerabilities.
+>
+> I approve remediation in principle, but verify the exact compatible package and image versions, security advisories and migration implications before requesting installation approval.
+>
+> Do not perform unrelated dependency upgrades.
+>
+> Investigate the PostgreSQL driver warning and historical registration failure without delaying independent feature development unnecessarily.
+>
+> Do not modify the original development database, expose secrets, change branches or merge into main.
+>
+> Keep the working persistent integration environment available for frontend integration.
+>
+> Report the checkpoint hash, push status, exact proposed dependency updates and any blockers
+
+Acceptance — Mariam, 2026-12-16, accepted the preceding milestone within its verified scope. She confirmed the recorded 56 unit and 16 disposable integration passes plus the separate HTTPS authentication smoke pass. These are prior runs, with status codes, corrections and limitations recorded above. Browser integration and security remediation remain open.
+
+Checkpoint review summary (LOG-01, QA-15) — verified feature/backend-foundation and its tracking ref at d29a037, two stashes, six modified files and three new scripts. Reviewed server binding, isolation, relay, HTTPS flow and handoff documentation. Git ignore checks covered private settings, TLS files, generated Prisma code, dependencies, builds, coverage and the university source. No implementation corrections during this review. Follow-up research and this new entry await human review.

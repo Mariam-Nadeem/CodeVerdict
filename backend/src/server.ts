@@ -53,7 +53,9 @@ async function shutdown() {
 
 try {
   const port = readPort(process.env.PORT);
-  server.listen(port, '127.0.0.1');
+  const host =
+    process.env.DB_CONNECTION_MODE === 'compose' ? '0.0.0.0' : '127.0.0.1';
+  server.listen(port, host);
   await once(server, 'listening');
   const limits = runtimeLimits(process.env);
   shutdownMs = limits.SHUTDOWN_TIMEOUT_MS;
@@ -102,7 +104,7 @@ try {
     controller.signal.addEventListener('abort', () => clearInterval(timer));
   }
   ready = true;
-  console.log(`CodeVerdict listening on http://127.0.0.1:${port}`);
+  console.log(`CodeVerdict listening on http://${host}:${port}`);
 } catch {
   if (!stopping) {
     console.error('CodeVerdict failed to start.');

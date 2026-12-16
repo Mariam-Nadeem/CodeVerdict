@@ -1,6 +1,43 @@
 # CodeVerdict
 AI-powered online code judge platform for programming assessments, automated code execution and intelligent evaluation.
 
+## Assignment 2 local integration
+
+Use this checkout for the backend and a separate frontend checkout for Kinza. Each developer creates their own private state once. The existing development database remains unauthorized. Never set the activation flag for this workflow.
+
+From the repository root on Ubuntu WSL, use Linux Node 24.24, npm 11, OpenSSL and local Docker Compose with the default Unix socket. Reserve loopback ports 3000, 8025 and 5173, plus 5433 for disposable tests. On a fresh checkout only, with install approval, prepare the pinned dependencies and images. Skip installation if already present.
+
+```bash
+docker pull postgres:17.12-bookworm
+docker pull axllent/mailpit:v1.27.8
+(cd backend && npm ci)
+```
+
+Run once, stopping on any error. Setup explicitly provisions a fresh, project-specific volume, deploys migrations, seeds essentials and starts the services. Keep the ignored `.env.integration/` directory private and together with its volume. Never copy it to another machine.
+
+```bash
+(cd backend && npm run db:generate)
+node backend/scripts/integration.mjs init
+node backend/scripts/integration.mjs setup
+curl -fsS http://127.0.0.1:3000/api/v1/health
+```
+
+| Operation from repository root | Command |
+| --- | --- |
+| Start after stop | `node backend/scripts/integration.mjs start` |
+| Stop, preserve data | `node backend/scripts/integration.mjs stop` |
+| Restart after backend source edits | `node backend/scripts/integration.mjs restart` |
+| Audit provisioned roles with API stopped | `node backend/scripts/integration.mjs provision` |
+| Deploy with API stopped | `node backend/scripts/integration.mjs migrate` |
+| Repeat essential seed with API stopped | `node backend/scripts/integration.mjs seed` |
+| Unit tests | `(cd backend && npm test)` |
+| Disposable DB and mail tests | `bash infra/postgres/test.sh` |
+| HTTPS smoke after [TLS preparation](docs/auth-integration.md#local-https-for-assignment-2) | `node backend/scripts/check-https.mjs` |
+
+For maintenance run stop → migrate → seed → start. Start and restart never migrate or seed. Use [Mailpit](http://127.0.0.1:8025/) only for synthetic mail on a trusted local machine. Browser calls go through [Kinza's HTTPS proxy](docs/auth-integration.md#local-https-for-assignment-2). The API base is `http://127.0.0.1:3000/api/v1`. Health reports process availability after startup checks. The smoke test exercises live database access.
+
+See [isolation, prerequisites and recovery limits](infra/postgres/README.md#persistent-assignment-2-integration). This local workflow still uses host tooling. Full Docker-only PBL startup and demo data remain pending.
+
 ## Phase 2 backend foundation
 
 **Compose supplies PostgreSQL and a development Mailpit catcher.** Development targets Ubuntu WSL with Node.js 24, npm 11 and Docker Compose v2 or later. This implements part of OPS-01 and OPS-02. The identity migration and explicit essential seed run in isolated Compose verification. See the [authentication handoff](docs/auth-integration.md).
@@ -54,7 +91,7 @@ The standalone server requires an externally supplied random AUTH_MAC_KEY (at le
 
 Admin account and settings operations, durable authentication mail and Teacher draft authoring are implemented for review. See the [frontend handoff](docs/staff-integration.md) and [database limitations](docs/database-design.md#assignment-2-backend-increment). No execution workers, publication, AI judgments, assessments or student submission routes run yet.
 
-Use the locked backend packages and have both fixture images available locally, including `axllent/mailpit:v1.27.8`. The root verification command above starts a private catcher with no published ports. Only the separate development service publishes SMTP and the viewer on loopback ports 1025 and 8025. Use synthetic recipients only. Never forward this inbox or its links.
+Use the locked backend packages and have both fixture images available locally, including `axllent/mailpit:v1.27.8`. The root verification command above starts a private catcher with no published ports. The separate development model declares loopback ports 1025 and 8025. The persistent integration gateway publishes only the viewer for mail. Use synthetic recipients only. Never forward this inbox or its links.
 
 For a future authorized development launch, supply two independent cryptographically random 32-byte keys encoded as 64 hex characters in the server environment as `MAIL_KEY` and `CASE_KEY`. Keep them separate from `AUTH_MAC_KEY`. Preserve them securely across restarts. Missing keys disable the corresponding features. Set `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025` and `SMTP_FROM=service@example.test` for the WSL catcher if reachable. In Compose use host `mailpit`. Omit SMTP credentials for the catcher. External SMTP requires authenticated TLS on 465 or STARTTLS on 587 with environment-only `SMTP_USER` and `SMTP_PASSWORD`. Verify network reachability separately before use. Do not add these runtime values to the strict database settings files.
 

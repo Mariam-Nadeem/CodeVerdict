@@ -1,5 +1,7 @@
 # Assignment 2 backend handoff for Kinza
 
+For Assignment 2 use the [isolated backend commands](../README.md#assignment-2-local-integration) and [HTTPS proxy and smoke test](auth-integration.md#local-https-for-assignment-2). Sign in through /api/v1/admin/sessions with your own local seeded Admin to invite a Teacher. Use synthetic addresses and the loopback catcher only. Send credentials and the latest CSRF header on PATCH and multipart POST as well.
+
 These are provisional backend choices for joint review against the [draft contract](api-contract.md), decisions 9–24 and 70–82. No shared approvals have changed. Use [authentication bootstrap](auth-integration.md) and the same HTTPS origin under `/api/v1`. Send cookies, Origin and X-CSRF-Token on POST, PATCH and DELETE. Handle 409 by reloading the current record. List queries use optional `limit` (default 25, maximum 100) and `cursor` from the previous `nextCursor`. Discard cached staff data at logout. Treat text and Markdown as untrusted, sanitize before rendering and keep staff data out of student state, analytics and logs.
 
 ## Admin
