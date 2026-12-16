@@ -581,6 +581,52 @@
   justify-self: start;
 }
 
+.teacher-drafts-page {
+  max-width: 84rem;
+}
+
+.drafts-integration-notice {
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.8rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.drafts-integration-notice strong {
+  color: var(--color-text-primary);
+}
+
+.drafts-card,
+.drafts-toolbar {
+  display: grid;
+  gap: 1.35rem;
+}
+
+.drafts-toolbar {
+  grid-template-columns: minmax(0, 1.3fr) minmax(16rem, 1fr);
+  align-items: end;
+}
+
+.drafts-search {
+  min-width: 0;
+}
+
+.drafts-table {
+  min-width: 44rem;
+}
+
+.drafts-policy-note {
+  max-width: 68rem;
+  margin: 0;
+  padding-inline: 0.2rem;
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
 .create-test-page {
   max-width: 76rem;
 }
@@ -1155,6 +1201,10 @@
 
   .submissions-filter--search {
     grid-column: 1 / -1;
+  }
+
+  .drafts-toolbar {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

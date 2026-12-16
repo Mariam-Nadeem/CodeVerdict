@@ -18,6 +18,7 @@ import { TestsPage } from '../pages/teacher/TestsPage'
 import { CreateTestPage } from '../pages/teacher/CreateTestPage'
 import { SubmissionsPage } from '../pages/teacher/SubmissionsPage'
 import { SubmissionDetailPage } from '../pages/teacher/SubmissionDetailPage'
+import { DraftsPage } from '../pages/teacher/DraftsPage'
 
 function Page({
   section,
@@ -67,7 +68,7 @@ export function AppRoutes() {
         <Route element={<CreateTestPage />} path="tests/new" />
         <Route element={<Page description="Test settings, participants, and release controls." section="Teacher" title="Test overview" />} path="tests/:testId" />
         <Route element={<Page description="Student participation and assignment status." section="Teacher" title="Participants" />} path="tests/:testId/participants" />
-        <Route element={<Page description="Student drafts visible to authorized staff during and after a test." section="Teacher review" title="Student drafts" />} path="drafts" />
+        <Route element={<DraftsPage />} path="drafts" />
         <Route element={<SubmissionsPage />} path="submissions" />
         <Route element={<SubmissionDetailPage />} path="submissions/:submissionId" />
         <Route element={<Page description="Staff standings and result release status." section="Teacher" title="Standings" />} path="standings" />
