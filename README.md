@@ -98,3 +98,35 @@ For a future authorized development launch, supply two independent cryptographic
 ### Teacher assessment drafts · 2026-12-15
 
 Teacher draft configuration, assignments and held mail intents are available under `/api/v1/teacher/tests`. See [Kinza’s handoff](docs/staff-integration.md#teacher-assessment-drafts) and [implementation status](docs/database-design.md#assessment-implementation-status). Use the disposable fixture above. Keep AUTH_MAC_KEY stable because assessment code recovery depends on it. Assignment writes require MAIL_KEY. Publication and Student participation remain blocked pending isolated execution and verified problem versions.
+
+## Assignment 2 background checkpoint
+
+Use [the route inventory and migration handoff](docs/api-contract.md#kinzas-backend-update) for existing integrations. The [VM proposal](docs/assignment2-vm.md) is pending. No public test, runner or external AI call is enabled. For isolated database verification with the local prerequisites above run `bash infra/check-background.sh`. It generates a fresh project and private credentials, verifies provisioning and migrations, seeds twice, runs tests and removes only that fixture.
+
+### Fresh container delivery preview · OPS-01/02, DATA-01
+
+Separate from integration and development. Requires modern Docker Compose supporting !reset, a Linux shell, unused project name cvdelivery, ports 3100 and 8125 and permission to download images and build dependencies. The overlay removes DB port publishing. Keep the generated file private and stable. Never run Compose config without --quiet or --services on it. Use a fresh private directory outside the repository. Stop if it already exists. Commands are a build preview pending image verification.
+
+~~~bash
+set -eu
+umask 077
+mkdir -m 700 "$HOME/.cvdelivery"
+docker run --rm -i --network none node:24-bookworm-slim@sha256:987aaf3d2df4ec9686fff519d7a4f88b30843b1eed8576c14a045db49fcced96 node --input-type=module < infra/delivery-env.mjs > "$HOME/.cvdelivery/env"
+cv_delivery() {
+  docker compose --env-file "$HOME/.cvdelivery/env" -p cvdelivery -f compose.yaml -f infra/queue.yaml -f infra/backend.yaml "$@"
+}
+cv_delivery --profile tools config --quiet
+cv_delivery build api migrate
+cv_delivery up -d --wait db
+cv_delivery run --rm -T db-provision </dev/null
+cv_delivery run --rm -T migrate
+cv_delivery run --rm -T db-provision </dev/null
+cv_delivery run --rm -T seed
+cv_delivery run --rm -T unit
+# Only for a dedicated demo database
+cv_delivery run --rm -T demo
+cv_delivery up -d --wait
+curl -fsS http://127.0.0.1:3100/api/v1/health
+~~~
+
+On subsequent starts reuse the function and file, then run `cv_delivery up -d --wait`. Use `cv_delivery stop` to preserve data. Mailpit viewer uses 8125. Set the frontend proxy target to 3100 only for this preview. The normal integration ports remain unchanged. The optional demo creates teacher1 through teacher2 and student1 through student10 at example.test with individual DEMO_TEACHER_1 … 2 and DEMO_STUDENT_1 … 10 passwords. Adjust DEMO_OPENS and DEMO_CLOSES before first seed if necessary. The generator uses a one-day window. Reruns do not rotate secrets or move the exam. No verified cases, sample grades or published exams are implied. Frontend and verified execution images remain missing. This preview does not satisfy complete Docker-only startup.

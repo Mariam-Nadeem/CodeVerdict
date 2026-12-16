@@ -117,3 +117,40 @@ Assignment mail selects the source’s assignment-or-reminder option. Agree temp
 Student routes above are wired behind publication. No test can yet be published. Use problem bank UUID as problemId. GET /tests returns a page. Join returns membership true. Start is repeatable within the window. GET /tests/{id} requires start and returns active clock, aiNotice, allowedLanguages and problems [{id,cap}]. Solve returns starters keyed by language and examples [{input,expected}]. Draft GET defaults to {source:null,revision:0,savedAt:null}. PUT accepts UTF-8 up to 65536 bytes and requires current revision. History and detail return id, problemId, submittedAt, language, status and verdict only. No grade in polling. Runs and submissions stop with EXECUTION_UNAVAILABLE after valid admission checks. No execution writes or expiry dispatch yet.
 
 Teacher owner only. GET /teacher/tests/{id}/submissions returns paged id, student, bank, submitted_at, score, job {state,verdict} and grades (latest revision and score). GET /teacher/submissions/{id} adds source, choice.language.code and grade history. PATCH suffix /grade takes version (initial 0), reason and score and/or feedback. POST suffix /rejudge validates targetVersion and reason then remains unavailable. POST /teacher/tests/{id}/release accepts {version,results:true} after closure and completed grading, returns releasedAt and queues private links for active starters. GET /tests/{id}/results returns own problems [{problemId,maximum,score,feedback}] and total. No standings or AI text. These are implementation contracts pending integration review.
+
+### Assignment 2 route inventory · migration 202612160003_background
+
+This inventory supersedes the earlier status notes for backend integration. No frontend acceptance is implied. Paths are relative to `/api/v1`. Follow [auth](auth-integration.md) for same-origin HTTPS, cookie bootstrap and CSRF and [staff examples](staff-integration.md) for bodies, uploads, revisions and pagination. Include Origin, cookies and the latest X-CSRF-Token on all writes including PUT. Render provider text as untrusted text.
+
+| Scope | Registered methods and paths | Availability |
+|---|---|---|
+| Public and account | GET /health, GET /me, DELETE /sessions/current, POST /sessions, /admin/sessions, /registrations, /verifications, /verifications/confirm, /password-resets, /password-resets/confirm, /invitations/accept | GET /me issues a CSRF header even on unauthenticated bootstrap. Admin login is separate |
+| Admin | GET /admin/users, /admin/users/:id, /admin/settings, /admin/dashboard, /admin/mail, /admin/audit, /admin/judging. POST /admin/users, /admin/users/:id/invitations, /admin/students/import. PATCH /admin/users/:id, /admin/settings | Judging reports unavailable. Deactivation uses active=false. No DELETE under Q12 |
+| Admin bank | GET /admin/problems, /admin/problems/:id, /admin/problems/:id/cases | Read only |
+| Teacher bank | GET /problems, /problems/:id, /problems/:id/cases. POST /problems, /problems/:id/archive, /problems/:id/references, /problems/:id/cases, /problems/:id/cases/import. PATCH /problems/:id. PATCH or DELETE /problems/:id/cases/:caseId | Own drafts only |
+| Teacher inputs | POST /problems/:id/ai-inputs, GET /problems/:id/ai-inputs/:job, PATCH /problems/:id/ai-inputs/:proposal | New provisional extension below |
+| Teacher exams | GET /teacher/tests, /teacher/tests/:id. POST /teacher/tests, /teacher/tests/:id/assignments. PATCH /teacher/tests/:id | Drafts. Problem pins require verified publications |
+| Teacher review | GET /teacher/tests/:id/submissions, /teacher/submissions/:id. PATCH /teacher/submissions/:id/grade. POST /teacher/tests/:id/release | Owner only. Requires real submissions for grades and a closed published exam for release |
+| Student | GET /tests, /tests/:id, /tests/:id/problems/:problemId, /tests/:id/results, /tests/:id/submissions, /submissions/:id. POST /tests/join, /tests/:id/start. GET or PUT /tests/:id/drafts/:problemId/:language | Listings can be empty. Participation requires publication. Draft PUT schedules expiry and records the last saved language. No browser expiry POST |
+| Execution gates | POST /problems/:id/verify, /problems/:id/publish, /teacher/tests/:id/publish, /teacher/submissions/:id/rejudge, /runs, /submissions | Validation, access, rate and prerequisite errors can precede 503. Never present these as successful jobs |
+
+AI-01–05. Owner posts `{"version":6}` against a current draft with a reference and enabled AI. A 202 response contains a job id. Poll the job for `{version,state,inputs:[{id,input,decision}]}`. Stop on proposed, unavailable or disabled. PATCH the individual input ID with `{"choice":"hidden"}`, public or reject. A decision is single-use. Refresh on 409. Approval records intent only. Expected output, addition to a bank and publication require future reference execution. No external provider is enabled locally.
+
+Teacher submission detail adds nullable `ai` with state, score in percent and review. An assessed result includes disagreement and result containing assessment, score, reasoning, issues, time, space, quality and confidence. Use the existing versioned grade action for teacher authority. Never copy raw audit data or this object into a student view. Release waits for unfinished expiry, assessment and grading. Results mail contains only the sign-in protected link.
+
+### Kinza's backend update
+
+Use a separate backend checkout with the [prerequisites](../README.md#assignment-2-local-integration). For an existing private integration project run from its repository root, stopping on errors. Do not reinitialize or use the development database.
+
+~~~bash
+node backend/scripts/integration.mjs stop
+(cd backend && npm run db:generate)
+node backend/scripts/integration.mjs migrate
+node backend/scripts/integration.mjs seed
+node backend/scripts/integration.mjs start
+curl -fsS http://127.0.0.1:3000/api/v1/health
+~~~
+
+On first use only replace stop/migrate/seed/start with the README init/setup sequence. The launcher starts the non-executing background worker alongside the API. Use https://localhost:5173 and the existing proxy to port 3000. Mailpit is on loopback port 8025. This upgrade sequence has not been applied to Mariam's persistent project.
+
+**Coordination requested from Kinza.** Use the single backend/src/db/demo.ts plan and actual API UUIDs. No frontend copy of reference sources, hidden candidates or credentials. Review the AI extension, expiry language behavior and demo labels together before treating them as agreed.
