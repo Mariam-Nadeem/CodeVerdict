@@ -2966,3 +2966,52 @@ Codex output summary, human review pending. SUB-02 now locks the schedule and ac
 Generated checks and evidence. From backend, npm run typecheck, npm run lint, npm run format:check and npm run build passed. npm test passed 116/116 then 117/117 with demo validation. Mock HTTP 401 cancelled once, 429 and 503 three times, audit failure called the mock once and preserved execution scoring. The expiry mock checked rollback and a scoped postponement. From root, bash infra/check-background.sh passed 20/20 twice, including the runtime lock scan on an empty queue and a synthetic missing target with real PostgreSQL division-by-zero and savepoint recovery. No published exam, execution or real expiry job was created. Repeated deployment, both seed reruns, post-deploy grants and fixture teardown passed. The pg concurrent query deprecation warning remains. No live model, queue rerun, host installation, migration of persistent data or contact with Kinza. Existing result-release verification uses fake delivery. No performance, security scan, coverage or final acceptance claim.
 
 Delivery continuation for the same prompt after 25efa96. OPS-01/02 and QA-13. Added a Docker-only PostgreSQL test launcher for the tools image, revised the handoff and recorded the second read-only VM inventory. bash -n infra/check-delivery.sh passed. First render using /dev/stdin failed because Compose did not load required variables. Retried with a temporary private file as used in the script. docker compose --env-file <throwaway> -p cvverifyrender -f compose.yaml -f infra/verify.yaml --profile '*' config --format json piped to Python assertions passed for test network isolation, absent published test ports, runtime URL presence and twelve demo password variables. No values emitted. Images absent from cache. Image build, new launcher runtime and fresh startup unverified pending dependency installation approval. VM approval requested together with host configuration changes. Human review pending.
+
+### 2026-12-16 · Docker delivery · LOG-01/02, QA-15, REP-01–03, DEL-01–03
+
+Mariam's prompt verbatim, no redactions
+
+> I, Mariam, accept checkpoints 25efa96 and 8d2bd02 within their verified scope.
+>
+> All 137 automated tests passed.
+>
+> My remaining Codex usage is limited. Prioritize implementation and verification rather than lengthy planning or repeated investigations.
+>
+> I approve isolated Docker delivery image builds, including necessary package downloads and npm ci using the existing reviewed lockfile.
+>
+> Keep VM installation pending. Do not enable Hyper-V, reboot Windows or change host configuration yet.
+>
+> Complete the following:
+>
+> 1. Build the available backend, worker and test Docker images.
+> 2. Run the container-based automated test launcher.
+> 3. Verify all 137 existing tests inside disposable Docker infrastructure.
+> 4. Verify container-based migrations and idempotent essential and demo seeding.
+> 5. Verify service health, Redis connectivity and available API workflows.
+> 6. Check that no secrets, private keys or hidden test data are included in public-facing images or frontend assets.
+> 7. Verify the live AI provider configuration without external API calls.
+> 8. Document the exact tested Docker startup, migration, seed and test commands.
+> 9. Review the current Assignment 2 requirements and produce a concise remaining acceptance checklist.
+> 10. Commit and push verified changes to feature/backend-foundation.
+>
+> Preserve the existing persistent integration environment, original development database, private configuration and both original stashes.
+>
+> Do not install the VM or alternative execution engines.
+>
+> Do not enable unverified execution, publish unverified problems or fabricate sample verdicts.
+>
+> Do not make external AI calls without separate approval.
+>
+> Do not modify Kinza's branch or merge into main.
+>
+> Keep unresolved Q12 and expiry policy questions documented.
+>
+> Before the usage limit is reached, ensure all safe completed work is committed and pushed. Provide a concise continuation handoff containing the latest commit, exact remaining tasks, blockers and next commands.
+>
+> Begin immediately.
+
+Codex output summary, human review pending. Started Docker Desktop after the WSL socket was unavailable. Used fresh local credentials and a separate Compose project. SEC-01 and DATA-01 review found compiled demo inputs and references in the runtime COPY scope. Excluded seed modules before the copy and added an offline artifact and provider configuration check. Redis returned PONG. No external inference or execution.
+
+Build and verification notes. The initial tools target built. Canceled the first API build when its separate production npm install stalled. Switched to a temporary BuildKit mount of the tools npm cache for offline production npm ci. The lockfile is unchanged. During overlapping build activity the initial container unit suite passed 117/117 and integration passed 17/20. Registration/reset and Admin/Teacher tests exceeded 15 seconds and the server readiness assertion failed near the 10-second child deadline. The fixture was removed. Retest without changing limits or assertions.
+
+Rebuilt both images successfully. API, gateway and non-execution background service share the node-user runtime. npm reported deprecated node-abort-controller and install script policy warnings. No dependency or policy changes. Container unit rerun passed 117/117. Initial runtime scan flagged dotenv English and Spanish README snippets. Inspected the abbreviated examples and excluded only their literal placeholder bodies in those two files. The network-disabled rerun passed for /app, including demo markers and private-key checks. Image environment names were PATH, NODE_VERSION and YARN_VERSION. No tracked frontend build assets here. Offline synthetic provider construction and rejection checks passed. No live credentials found or provider contacted.

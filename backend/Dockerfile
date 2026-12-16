@@ -8,10 +8,13 @@ COPY .env.example ../
 COPY infra/postgres/ ../infra/postgres/
 COPY backend/ ./
 RUN npm run db:generate && npm run build
+# Seed scripts use TypeScript in tools. Keep draft cases and references out of runtime layers.
+RUN rm dist/db/demo.js dist/db/persist.js dist/db/seed.js
 USER node
 FROM base AS runtime
 COPY backend/package*.json ./
-RUN npm ci --omit=dev --no-fund --no-audit
+# Reuse the locked downloads without copying the npm cache into runtime.
+RUN --mount=type=bind,from=tools,source=/root/.npm,target=/root/.npm,rw npm ci --offline --omit=dev --no-fund --no-audit
 COPY --from=tools /app/backend/dist ./dist
 COPY backend/scripts/loopback.mjs ./scripts/
 USER node
