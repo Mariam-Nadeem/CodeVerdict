@@ -119,6 +119,28 @@
   font-weight: 500;
 }
 
+.dashboard-topbar__account {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.dashboard-topbar__email {
+  max-width: min(22rem, 32vw);
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-topbar__account .ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .role-badge {
   display: inline-flex;
   min-height: 2rem;
@@ -627,6 +649,339 @@
   line-height: 1.55;
 }
 
+.student-tests-page,
+.student-resource-page,
+.student-solve-page {
+  max-width: 92rem;
+}
+
+.student-integration-notice {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.75rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.89rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.student-test-list-card,
+.student-join-card,
+.student-resource-card {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.student-join-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.student-join-card > .ui-button {
+  justify-self: start;
+}
+
+.student-subtle-link {
+  margin: 0;
+}
+
+.student-resource-empty {
+  padding: 1.1rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 0.8rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+}
+
+.student-resource-empty h2,
+.student-resource-empty h3 {
+  margin: 0 0 0.45rem;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+}
+
+.student-resource-empty p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.student-resource-empty ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.65rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.87rem;
+}
+
+.student-solve-grid {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 1.2rem;
+}
+
+.student-problem-card,
+.student-code-card {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.student-problem-card h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.1rem;
+}
+
+.student-problem-card > p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.student-editor-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.student-editor-toolbar .form-field {
+  width: min(100%, 18rem);
+}
+
+.student-monaco-frame {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+
+.student-solve-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.student-solve-actions .ui-button:disabled,
+.student-join-card .ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.teacher-authoring-page,
+.admin-page {
+  max-width: 88rem;
+}
+
+.teacher-integration-notice,
+.admin-integration-notice {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.75rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.teacher-authoring-card,
+.admin-card {
+  display: grid;
+  min-width: 0;
+  gap: 1.15rem;
+}
+
+.teacher-authoring-heading,
+.admin-section-heading {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.teacher-authoring-heading h2,
+.admin-section-heading h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.05rem;
+}
+
+.teacher-authoring-heading p,
+.admin-section-heading p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.87rem;
+  line-height: 1.55;
+}
+
+.teacher-action-row,
+.admin-disabled-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.teacher-action-row .ui-button:disabled,
+.admin-disabled-actions .ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.temporary-case-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.temporary-case-list > h3 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 0.95rem;
+}
+
+.temporary-case {
+  display: grid;
+  min-width: 0;
+  gap: 0.7rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface-muted);
+}
+
+.temporary-case > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--color-text-primary);
+  font-size: 0.85rem;
+}
+
+.temporary-case pre {
+  min-width: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.55rem;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.temporary-case p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+}
+
+.teacher-monaco-frame {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+
+.teacher-workflow-fields h2 {
+  margin: 0 0 0.5rem;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+}
+
+.teacher-workflow-fields ul,
+.teacher-workflow-list,
+.admin-field-list {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--color-text-secondary);
+  font-size: 0.87rem;
+}
+
+.teacher-workflow-list {
+  padding: 0;
+  list-style: none;
+}
+
+.teacher-workflow-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  background: var(--color-surface-muted);
+}
+
+.admin-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.admin-card .problem-bank-empty h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+}
+
+.admin-card :is(input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.route-session-state {
+  display: grid;
+  width: min(100% - 2rem, 42rem);
+  margin: clamp(3rem, 12vh, 8rem) auto;
+}
+
+.route-session-state .ui-card {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.route-session-state h1,
+.route-session-state p {
+  margin: 0;
+}
+
+.route-session-state h1 {
+  font-size: 1.25rem;
+}
+
+@media (max-width: 900px) {
+  .student-solve-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .student-join-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-editor-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .student-editor-toolbar .form-field {
+    width: 100%;
+  }
+
+  .student-solve-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
 .create-test-page {
   max-width: 76rem;
 }
@@ -795,6 +1150,77 @@
   display: grid;
   gap: clamp(1.5rem, 3vw, 2.25rem);
   padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.problem-configuration-content {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.problem-starter-editor {
+  min-height: 12rem !important;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace !important;
+  font-size: 0.88rem !important;
+  line-height: 1.55;
+  tab-size: 4;
+}
+
+.problem-weight-status,
+.problem-review-notice {
+  margin: 0;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  background: var(--color-surface-muted);
+  color: var(--color-text-secondary);
+  font-size: 0.86rem;
+}
+
+.problem-weight-status--incomplete {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.problem-review-section {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.problem-review-section h3 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 0.98rem;
+}
+
+.problem-review-section dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0;
+}
+
+.problem-review-section dl > div {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: var(--color-surface-muted);
+}
+
+.problem-review-section dt {
+  color: var(--color-text-primary);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.problem-review-section dd {
+  max-height: 9rem;
+  overflow: auto;
+  margin: 0.35rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .wizard-progress ol {
@@ -1206,6 +1632,10 @@
   .drafts-toolbar {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .admin-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 480px) {
@@ -1228,6 +1658,11 @@
 
   .submissions-filter--search {
     grid-column: auto;
+  }
+
+  .admin-filter-grid,
+  .problem-review-section dl {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1598,6 +2033,15 @@
     flex-direction: column;
     gap: 0.55rem;
     padding-block: 0.75rem;
+  }
+
+  .dashboard-topbar__account {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .dashboard-topbar__email {
+    max-width: 35vw;
   }
 
   .ui-card {

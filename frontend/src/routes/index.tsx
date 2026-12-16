@@ -1,5 +1,4 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { PlaceholderPage } from '../components/common/PlaceholderPage'
 import { AdminLayout } from '../layouts/AdminLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { StudentLayout } from '../layouts/StudentLayout'
@@ -19,18 +18,29 @@ import { CreateTestPage } from '../pages/teacher/CreateTestPage'
 import { SubmissionsPage } from '../pages/teacher/SubmissionsPage'
 import { SubmissionDetailPage } from '../pages/teacher/SubmissionDetailPage'
 import { DraftsPage } from '../pages/teacher/DraftsPage'
-
-function Page({
-  section,
-  title,
-  description,
-}: {
-  section: string
-  title: string
-  description: string
-}) {
-  return <PlaceholderPage section={section} title={title} description={description} />
-}
+import { StudentResultsPage, StudentSubmissionsPage, StudentTestOverviewPage, StudentTestsPage } from '../pages/student/StudentTestsPage'
+import { StudentSolvePage } from '../pages/student/StudentSolvePage'
+import {
+  EditProblemPage,
+  ProblemCasesPage,
+  ProblemReferencePage,
+  TeacherAnalyticsPage,
+  TeacherParticipantsPage,
+  TeacherStandingsPage,
+  TeacherTestOverviewPage,
+} from '../pages/teacher/TeacherWorkflowPages'
+import {
+  AdminAuditPage,
+  AdminJudgingPage,
+  AdminMailPage,
+  AdminOverviewPage,
+  AdminProblemsPage,
+  AdminSettingsPage,
+  AdminStudentImportPage,
+  AdminSubmissionsPage,
+  AdminTestsPage,
+  AdminUsersPage,
+} from '../pages/admin/AdminPages'
 
 export function AppRoutes() {
   return (
@@ -50,43 +60,43 @@ export function AppRoutes() {
 
       <Route element={<StudentLayout />} path="/student">
         <Route index element={<Navigate replace to="tests" />} />
-        <Route element={<Page description="Assigned and available tests, with code-join entry where required." section="Student" title="Tests" />} path="tests" />
-        <Route element={<Page description="Test details, participation state, and problem entry." section="Student" title="Test overview" />} path="tests/:testId" />
-        <Route element={<Page description="Problem statement, public examples, code editor, run results, submission status, and countdown." section="Student solve view" title="Solve problem" />} path="tests/:testId/problems/:problemId" />
-        <Route element={<Page description="The student's own submission history." section="Student" title="Submission history" />} path="submissions" />
-        <Route element={<Page description="Results and feedback available after release, plus standings when enabled and released." section="Student" title="Results" />} path="results" />
+        <Route element={<StudentTestsPage />} path="tests" />
+        <Route element={<StudentTestOverviewPage />} path="tests/:testId" />
+        <Route element={<StudentSolvePage />} path="tests/:testId/problems/:problemId" />
+        <Route element={<StudentSubmissionsPage />} path="submissions" />
+        <Route element={<StudentResultsPage />} path="results" />
       </Route>
 
       <Route element={<TeacherLayout />} path="/teacher">
         <Route index element={<Navigate replace to="problems" />} />
         <Route element={<ProblemBankPage />} path="problems" />
         <Route element={<CreateProblemPage />} path="problems/new" />
-        <Route element={<Page description="Edit a problem draft and its versioned content." section="Teacher authoring" title="Edit problem" />} path="problems/:problemId/edit" />
-        <Route element={<Page description="Public and hidden cases, individual entry, and bulk import." section="Teacher authoring" title="Problem test cases" />} path="problems/:problemId/cases" />
-        <Route element={<Page description="Reference solution submission, verification, and review of generated case candidates." section="Teacher authoring" title="Reference and case suggestions" />} path="problems/:problemId/reference" />
+        <Route element={<EditProblemPage />} path="problems/:problemId/edit" />
+        <Route element={<ProblemCasesPage />} path="problems/:problemId/cases" />
+        <Route element={<ProblemReferencePage />} path="problems/:problemId/reference" />
         <Route element={<TestsPage />} path="tests" />
         <Route element={<CreateTestPage />} path="tests/new" />
-        <Route element={<Page description="Test settings, participants, and release controls." section="Teacher" title="Test overview" />} path="tests/:testId" />
-        <Route element={<Page description="Student participation and assignment status." section="Teacher" title="Participants" />} path="tests/:testId/participants" />
+        <Route element={<TeacherTestOverviewPage />} path="tests/:testId" />
+        <Route element={<TeacherParticipantsPage />} path="tests/:testId/participants" />
         <Route element={<DraftsPage />} path="drafts" />
         <Route element={<SubmissionsPage />} path="submissions" />
         <Route element={<SubmissionDetailPage />} path="submissions/:submissionId" />
-        <Route element={<Page description="Staff standings and result release status." section="Teacher" title="Standings" />} path="standings" />
-        <Route element={<Page description="Acceptance rate, average score, score distribution, and common verdicts." section="Teacher" title="Analytics" />} path="analytics" />
+        <Route element={<TeacherStandingsPage />} path="standings" />
+        <Route element={<TeacherAnalyticsPage />} path="analytics" />
       </Route>
 
       <Route element={<AdminLayout />} path="/admin">
         <Route index element={<Navigate replace to="overview" />} />
-        <Route element={<Page description="Platform operations and service health overview." section="Admin" title="Overview" />} path="overview" />
-        <Route element={<Page description="Create, edit, deactivate, and delete Teacher and Student accounts." section="Admin" title="Users" />} path="users" />
-        <Route element={<Page description="Bulk student account import from CSV." section="Admin" title="Student import" />} path="students/import" />
-        <Route element={<Page description="Enabled languages, time and memory ceilings, AI switch, and non-secret email settings." section="Admin" title="Platform settings" />} path="settings" />
-        <Route element={<Page description="Queued, running, and failed submissions, worker status, and runner health." section="Admin operations" title="Judging operations" />} path="judging" />
-        <Route element={<Page description="Platform-wide problem records." section="Admin oversight" title="Problems" />} path="problems" />
-        <Route element={<Page description="Platform-wide tests and participation records." section="Admin oversight" title="Tests" />} path="tests" />
-        <Route element={<Page description="Platform-wide submissions and judging states." section="Admin oversight" title="Submissions" />} path="submissions" />
-        <Route element={<Page description="Important account, release, override, and rejudge events." section="Admin oversight" title="Audit log" />} path="audit" />
-        <Route element={<Page description="Email delivery records for sent and failed messages." section="Admin operations" title="Email delivery" />} path="mail" />
+        <Route element={<AdminOverviewPage />} path="overview" />
+        <Route element={<AdminUsersPage />} path="users" />
+        <Route element={<AdminStudentImportPage />} path="students/import" />
+        <Route element={<AdminSettingsPage />} path="settings" />
+        <Route element={<AdminJudgingPage />} path="judging" />
+        <Route element={<AdminProblemsPage />} path="problems" />
+        <Route element={<AdminTestsPage />} path="tests" />
+        <Route element={<AdminSubmissionsPage />} path="submissions" />
+        <Route element={<AdminAuditPage />} path="audit" />
+        <Route element={<AdminMailPage />} path="mail" />
       </Route>
 
       <Route element={<NotFoundPage />} path="*" />

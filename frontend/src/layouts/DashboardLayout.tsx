@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Link, Outlet } from 'react-router-dom'
 import { NavigationItem } from '../components/common/NavigationItem'
 import type { NavigationLink } from '../routes/navigation'
+import { useSession } from '../auth/session'
+import { Button } from '../components/ui/Button'
 
 type DashboardRole = 'Student' | 'Teacher' | 'Admin'
 
@@ -16,6 +18,9 @@ export function DashboardLayout({
   navigation,
   children,
 }: DashboardLayoutProps) {
+  const { state } = useSession()
+  const sessionEmail = state.status === 'authenticated' ? state.user.email : ''
+
   return (
     <div className={`dashboard-shell dashboard-shell--${role.toLowerCase()}`}>
       <aside className="dashboard-sidebar">
@@ -37,7 +42,11 @@ export function DashboardLayout({
       <main className="dashboard-main">
         <div className="dashboard-topbar">
           <span className="dashboard-topbar__context">Code judge platform</span>
-          <span className="role-badge">{role}</span>
+          <div className="dashboard-topbar__account">
+            {sessionEmail ? <span className="dashboard-topbar__email">{sessionEmail}</span> : null}
+            <span className="role-badge">{role}</span>
+            <Button disabled title="Logout requires the unresolved CSRF bootstrap contract and backend integration" type="button" variant="ghost">Sign out — unavailable</Button>
+          </div>
         </div>
         <div className="dashboard-page">{children ?? <Outlet />}</div>
       </main>

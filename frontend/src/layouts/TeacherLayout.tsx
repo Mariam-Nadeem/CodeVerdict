@@ -1,6 +1,7 @@
 import { DashboardLayout } from './DashboardLayout'
 import { teacherNavigation } from '../routes/navigation'
+import { RequireRole } from './RequireRole'
 
 export function TeacherLayout() {
-  return <DashboardLayout navigation={teacherNavigation} role="Teacher" />
+  return <RequireRole role="Teacher"><DashboardLayout navigation={teacherNavigation} role="Teacher" /></RequireRole>
 }

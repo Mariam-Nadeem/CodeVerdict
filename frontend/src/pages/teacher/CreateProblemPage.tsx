@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
@@ -15,12 +15,21 @@ import {
   type ProblemDetailsDraft,
 } from './problemDetailsDraft'
 import { getStatementViewModel, renderMarkdownPreview, type StatementMode } from './markdownPreview'
+import {
+  doJudgeWeightsSumTo100,
+  emptyProblemEvaluationDraft,
+  emptyProblemStarterDraft,
+  problemComparisons,
+  starterLanguages,
+  type ProblemEvaluationDraft,
+  type ProblemStarterDraft,
+} from './problemConfiguration'
 
 const wizardSteps = [
   { title: 'Problem Details', description: 'Add the core description and input/output details for your problem.' },
-  { title: 'Evaluation Settings', description: 'Evaluation settings will be added in a later task.' },
-  { title: 'Starter Code', description: 'Starter code fields will be added in a later task.' },
-  { title: 'Review', description: 'The completed problem summary will appear here after the form sections are implemented.' },
+  { title: 'Evaluation Settings', description: 'Set limits, marks, comparison behavior, and judging weights.' },
+  { title: 'Starter Code', description: 'Provide starter code for the supported programming languages.' },
+  { title: 'Review', description: 'Review the configuration before backend saving and publication are available.' },
 ] as const
 
 function getDraftStorage() {
@@ -40,6 +49,8 @@ export function CreateProblemPage() {
   const [draftPersistenceAvailable, setDraftPersistenceAvailable] = useState(() => Boolean(getDraftStorage()))
   const [tagFeedback, setTagFeedback] = useState('')
   const [statementView, setStatementView] = useState<StatementMode>('write')
+  const [evaluation, setEvaluation] = useState<ProblemEvaluationDraft>({ ...emptyProblemEvaluationDraft })
+  const [starters, setStarters] = useState<ProblemStarterDraft>({ ...emptyProblemStarterDraft })
   const currentStep = wizardSteps[currentStepIndex]
   const isFirstStep = currentStepIndex === 0
   const isLastStep = currentStepIndex === wizardSteps.length - 1
@@ -72,6 +83,14 @@ export function CreateProblemPage() {
 
     storeProblemDetails({ ...problemDetails, tags: result.tags, tagInput: '' })
     setTagFeedback(result.result === 'duplicate' ? 'That tag has already been added.' : '')
+  }
+
+  function updateEvaluation<Key extends keyof ProblemEvaluationDraft>(field: Key, value: ProblemEvaluationDraft[Key]) {
+    setEvaluation((current) => ({ ...current, [field]: value }))
+  }
+
+  function updateStarter(language: keyof ProblemStarterDraft, source: string) {
+    setStarters((current) => ({ ...current, [language]: source }))
   }
 
   return (
@@ -286,9 +305,115 @@ export function CreateProblemPage() {
               </FormField>
               </div>
             </div>
-          ) : (
-            <p>{currentStep.description}</p>
-          )}
+          ) : null}
+          {currentStepIndex === 1 ? (
+            <div className="problem-configuration-content">
+              <p className="form-field__message">Limits, marks and scoring weights are editable configuration only. Values are not checked against server policy here.</p>
+              <div className="problem-details-grid__pair">
+                <FormField id="problem-time-ms" label="Time limit (ms)">
+                  <input id="problem-time-ms" min="1" onChange={(event) => updateEvaluation('timeMs', event.currentTarget.value)} type="number" value={evaluation.timeMs} />
+                </FormField>
+                <FormField id="problem-memory-mib" label="Memory limit (MiB)">
+                  <input id="problem-memory-mib" min="1" onChange={(event) => updateEvaluation('memoryMiB', event.currentTarget.value)} type="number" value={evaluation.memoryMiB} />
+                </FormField>
+              </div>
+              <div className="problem-details-grid__pair">
+                <FormField id="problem-marks" label="Marks">
+                  <input id="problem-marks" min="0" onChange={(event) => updateEvaluation('marks', event.currentTarget.value)} type="number" value={evaluation.marks} />
+                </FormField>
+                <FormField id="problem-comparison" label="Output comparison">
+                  <select id="problem-comparison" onChange={(event) => {
+                    if (problemComparisons.some((option) => option === event.currentTarget.value)) {
+                      updateEvaluation('comparison', event.currentTarget.value as ProblemEvaluationDraft['comparison'])
+                    }
+                  }} value={evaluation.comparison}>
+                    <option value="trimTrailing">Ignore trailing whitespace (default)</option>
+                    <option value="exact">Exact match</option>
+                    <option value="tokens">Token-by-token</option>
+                    <option value="float">Floating-point tolerance</option>
+                  </select>
+                </FormField>
+              </div>
+              {evaluation.comparison === 'float' ? <p className="problem-review-notice" role="status">Floating-point tolerance field shape remains unresolved. No tolerance value is assumed by this form.</p> : null}
+              <FormField id="problem-marking-notes" label="Marking notes">
+                <textarea id="problem-marking-notes" onChange={(event) => updateEvaluation('markingNotes', event.currentTarget.value)} rows={4} value={evaluation.markingNotes} />
+              </FormField>
+              <div className="problem-details-grid__pair">
+                <FormField id="problem-count-public" label="Count public cases in scoring">
+                  <select id="problem-count-public" onChange={(event) => updateEvaluation('countPublic', event.currentTarget.value as ProblemEvaluationDraft['countPublic'])} value={evaluation.countPublic}>
+                    <option value="">Choose an option</option><option value="yes">Yes</option><option value="no">No</option>
+                  </select>
+                </FormField>
+                <FormField id="problem-stop-on-failure" label="Stop evaluation on first failure">
+                  <select id="problem-stop-on-failure" onChange={(event) => updateEvaluation('stopOnFailure', event.currentTarget.value as ProblemEvaluationDraft['stopOnFailure'])} value={evaluation.stopOnFailure}>
+                    <option value="">Choose an option</option><option value="yes">Yes</option><option value="no">No</option>
+                  </select>
+                </FormField>
+              </div>
+              <div className="problem-details-grid__pair">
+                <FormField id="problem-execution-percent" label="Execution score weight (%)">
+                  <input id="problem-execution-percent" max="100" min="0" onChange={(event) => updateEvaluation('executionPercent', event.currentTarget.value)} type="number" value={evaluation.executionPercent} />
+                </FormField>
+                <FormField id="problem-ai-percent" label="AI score weight (%)">
+                  <input id="problem-ai-percent" max="100" min="0" onChange={(event) => updateEvaluation('aiPercent', event.currentTarget.value)} type="number" value={evaluation.aiPercent} />
+                </FormField>
+              </div>
+              {evaluation.executionPercent || evaluation.aiPercent ? (
+                <p className={`problem-weight-status${doJudgeWeightsSumTo100(evaluation.executionPercent, evaluation.aiPercent) ? '' : ' problem-weight-status--incomplete'}`} role="status">
+                  {doJudgeWeightsSumTo100(evaluation.executionPercent, evaluation.aiPercent)
+                    ? 'The entered weights total 100%.'
+                    : 'Enter both weights so they total 100%. No default weighting is assumed.'}
+                </p>
+              ) : <p className="form-field__message">Execution and AI weights must total 100%; no illustrative weighting is prefilled.</p>}
+            </div>
+          ) : null}
+          {currentStepIndex === 2 ? (
+            <div className="problem-configuration-content">
+              <p className="form-field__message">Starter code remains in this page until backend persistence is integrated.</p>
+              {starterLanguages.map((language) => (
+                <FormField id={`starter-${language.toLowerCase().replaceAll('+', 'p')}`} key={language} label={`${language} starter code`}>
+                  <textarea
+                    className="problem-starter-editor"
+                    id={`starter-${language.toLowerCase().replaceAll('+', 'p')}`}
+                    onChange={(event) => updateStarter(language, event.currentTarget.value)}
+                    placeholder={`Enter ${language} starter code`}
+                    rows={8}
+                    spellCheck={false}
+                    value={starters[language]}
+                  />
+                </FormField>
+              ))}
+            </div>
+          ) : null}
+          {currentStepIndex === 3 ? (
+            <div className="problem-configuration-content">
+              <p className="problem-review-notice" role="status">Review only. This page does not save, verify or publish a problem.</p>
+              <ReviewSection title="Problem details">
+                <ReviewValue label="Title" value={problemDetails.title} />
+                <ReviewValue label="Difficulty" value={problemDetails.difficulty} />
+                <ReviewValue label="Tags" value={problemDetails.tags.join(', ')} />
+                <ReviewValue label="Problem statement" value={problemDetails.statementMarkdown} />
+                <ReviewValue label="Input format" value={problemDetails.inputFormat} />
+                <ReviewValue label="Output format" value={problemDetails.outputFormat} />
+                <ReviewValue label="Constraints" value={problemDetails.constraints} />
+              </ReviewSection>
+              <ReviewSection title="Evaluation settings">
+                <ReviewValue label="Time limit (ms)" value={evaluation.timeMs} />
+                <ReviewValue label="Memory limit (MiB)" value={evaluation.memoryMiB} />
+                <ReviewValue label="Marks" value={evaluation.marks} />
+                <ReviewValue label="Marking notes" value={evaluation.markingNotes} />
+                <ReviewValue label="Comparison" value={evaluation.comparison} />
+                <ReviewValue label="Public cases counted" value={evaluation.countPublic} />
+                <ReviewValue label="Stop on failure" value={evaluation.stopOnFailure} />
+                <ReviewValue label="Execution weight (%)" value={evaluation.executionPercent} />
+                <ReviewValue label="AI weight (%)" value={evaluation.aiPercent} />
+              </ReviewSection>
+              <ReviewSection title="Starter code">
+                {starterLanguages.map((language) => <ReviewValue key={language} label={language} value={starters[language]} />)}
+              </ReviewSection>
+              <Button disabled type="button">Save problem — backend integration pending</Button>
+            </div>
+          ) : null}
         </section>
 
         <div className="wizard-actions">
@@ -311,4 +436,12 @@ export function CreateProblemPage() {
       </Card>
     </div>
   )
+}
+
+function ReviewSection({ title, children }: { title: string; children: ReactNode }) {
+  return <section className="problem-review-section"><h3>{title}</h3><dl>{children}</dl></section>
+}
+
+function ReviewValue({ label, value }: { label: string; value: string }) {
+  return <div><dt>{label}</dt><dd>{value || 'Not entered'}</dd></div>
 }
