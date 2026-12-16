@@ -438,3 +438,131 @@ Stop for human review.
 - No missing joint decisions or disagreements found. Group 2 explicitly applies Q8 and safeguards to both 23 and 24, while the register names Q8 on 23. Preserve that qualification alongside pinned versions on 24. The other stated safeguards align with the existing design. Q10 concerns Mariam’s Decision 69 and remains pending through the overall Q1–Q12 statement alone.
 - All 95 approvals remain conditional and limited to design. The responses establish no technical verification or acceptance of the corrected Decisions 20–21 in PR #1. Human review of the update and Kinza’s formal GitHub approval remain pending. No application tests ran.
 - Verification — Inline Python confirmed 73 unique joint IDs, matching explicit ranges, 95 design approvals, the historical log checksum, Markdown table widths and local links. SHA-256 checks confirmed unchanged register, requirements, architecture, draft API, questions and PBL. git diff --check passed. git status -sb showed the same six unstaged documentation files.
+
+## 2026-12-15 — Frontend foundation task 1
+
+OpenAI Codex · Frontend design tokens and global styles · LOG-01
+
+### User prompt (verbatim, no redactions)
+
+```text
+I approve Task 1 only: Design Tokens and Global Styles.
+
+For typography, use an Inter-first font stack with suitable system fallbacks for now. Do not install dependencies or download font files.
+
+Requirements:
+
+- Define all five Lavender Dusk colors as CSS custom properties:\
+  \#29243B, #51436B, #8174A8, #B7A9D0, #EAE4F2.
+- Establish reusable background, text, border and surface tokens.
+- Apply the agreed premium dashboard styling foundation.
+- Add basic global reset and typography styles.
+- Update the document title to CodeVerdict.
+- Preserve the existing project configuration and dependencies.
+
+Do not start Task 2 or create layouts/routes yet.
+
+After completing Task 1, report changed files and explain the changes. Do not commit or push. Wait for my review.
+```
+
+### Output, omissions and correction
+
+- Output summary — Added Lavender Dusk and semantic color tokens, an Inter-first system fallback stack, global reset and typography rules, and the CodeVerdict document title. No route, layout, dependency or project-configuration changes were made.
+- Inspection finding — No Inter font file is present in the frontend. Per instruction, the CSS requests Inter first and falls back to installed system sans-serif fonts; actual Inter rendering depends on a font being available on the host.
+- Mistakes — None identified during this scoped change. No font files were downloaded and no dependencies were installed.
+- Verification — Reviewed the edited file contents and Git status. `git diff --check` reported no whitespace errors; it printed existing line-ending conversion warnings. No build, lint or tests were run. Human review is pending.
+
+## 2026-12-15 — Frontend foundation route shells
+
+OpenAI Codex · Shared UI, routes and role layouts · LOG-01
+
+### User prompt (verbatim, no redactions)
+
+```text
+Task 1 is reviewed and the production build passes.
+
+Proceed with the remaining Frontend Foundation as one implementation batch:
+
+1. Create reusable shared UI components (buttons, cards, page headings, form fields and navigation items).
+2. Configure React Router with `/auth/*`, `/student/*`, `/teacher/*` and `/admin/*` route groups.
+3. Create separate Student, Teacher and Admin layouts with distinct sidebars.
+4. Add appropriate placeholder pages for the confirmed pages in each role.
+5. Apply the Lavender Dusk design system consistently.
+6. Ensure responsive layouts for desktop, tablet and mobile.
+7. Keep the existing folder structure and dependencies. Do not install additional packages.
+8. Do not implement authentication logic or backend integration yet.
+
+Important:
+
+- Preserve existing Task 1 changes.
+- Do not invent new product features.
+- Keep components reusable and TypeScript types clear.
+- Follow the existing project instructions and frontend ownership boundaries.
+
+After implementation:
+
+- Run `npm run build`.
+- Report all changed files and completed functionality.
+- Identify anything incomplete.
+- Do not commit or push.
+
+This is one foundation milestone. Wait for my review before proceeding to authentication integration.
+```
+
+### Output, omissions and correction
+
+- Output summary — Replaced the starter view with shared button, card, page-heading, form-field, navigation-item and placeholder components; wired React Router to the four requested route groups; added an auth shell and separate Student, Teacher and Admin dashboard layouts with role-specific sidebar contents; added placeholders for the confirmed workflows; and replaced starter styling with responsive Lavender Dusk dashboard styles. Preserved Task 1 tokens/title and used existing packages only. No authentication behavior, backend calls, data, or product actions were implemented.
+- Build findings — `npm run build` stopped before TypeScript because Windows command shims for `tsc` are absent in the existing `node_modules/.bin`. Running the equivalent TypeScript and Vite steps directly with Node showed TypeScript compilation succeeded, but Vite could not load the installed Rolldown native binding for Windows. No dependencies were installed. Build remains unverified in this environment.
+- Mistakes/omissions — No application feature behavior was implemented. Route leaf names are scaffolding to represent documented pages; the API remains draft and no auth guards or server permissions are implied. Accessibility and visual review beyond source inspection remain to be performed.
+- Verification — Production build requested; see the environment failures above. No lint or separate tests were run. Human review is pending.
+
+## 2026-12-15 — Authentication frontend UI (LOG-01, LOG-02)
+
+- Tool/model — OpenAI Codex (GPT-6), workspace implementation session.
+- Prompt — “Implement the complete CodeVerdict authentication frontend UI in one batch. Read AGENTS.md and existing frontend conventions first. Create dedicated, responsive pages for all seven registered authentication routes: Login (Student/Teacher), Admin login, Student registration, Invitation acceptance, Email verification, Forgot password, Reset password. Use existing Lavender Dusk tokens and shared components; use React Hook Form and Zod only if already installed; implement client-side validation based on confirmed handoff constraints; include loading, validation-error, success-notice and API-unavailable UI states where appropriate; link related pages; ensure accessibility, responsive layout and unchanged route paths. Do not invent API calls, fake successful authentication, or add mock user sessions. Do not implement session context or route guards. Update this log. Do not modify backend files, install packages, or perform Git operations. Report changed files and issues; run available frontend checks only if supported.”
+- Evidence/context used — Root `AGENTS.md`, existing auth route declarations and shared frontend components/styles, `frontend/package.json`, `docs/requirements.md`, and the authentication API handoff inspected from `origin/feature/backend-foundation` in the earlier review. The local `docs/auth-integration.md` is absent. No Git commands were used in this task.
+- Output summary — Added reusable authentication page, field, feedback, submit, local validation/form and URL-fragment token helpers. Implemented distinct UI for all seven existing `/auth/*` routes. Email, login password, new password, password confirmation and 43-character token constraints follow the inspected backend handoff; URL tokens are removed from the fragment and never persisted. Valid submission displays an API-unavailable notice and sends no request. Invalid or absent link tokens display an error. Added responsive feedback/form styling and related page links. No session state, authentication request, or backend behavior was introduced.
+- Limitations/risks — The auth handoff documentation is missing from the local checkout, so the frontend constraints were taken from the previously inspected remote implementation; verify these against the eventual shared contract. Backend emails were previously observed to use `/invite`, `/verify` and `/reset`, which differ from the existing registered `/auth/accept-invitation`, `/auth/verify-email` and `/auth/reset-password` routes; preserve route names pending coordinated contract change. Success and loading UI components are prepared for integration but are not shown as outcomes of the current nonfunctional form, avoiding a false success or pending state.
+- Mistakes/omissions — None known after the checks below. Success/loading visual states are reusable placeholders for later integration; this UI does not claim the user action succeeded.
+- Verification — `npm run build` could not start TypeScript because the existing Windows `tsc` command shim is unavailable. `node node_modules/typescript/bin/tsc -b` passed. `npm run lint` could not find its existing `eslint` command shim; `node node_modules/eslint/bin/eslint.js .` passed. `node node_modules/vite/bin/vite.js build` failed because the installed Rolldown Windows native binding is missing. Thus typecheck and lint passed; production build is blocked by the pre-existing environment/dependency installation. No packages were installed. No Git operation, API request, or backend edit was performed. Human review is pending.
+
+## 2026-12-15 — Remaining authentication page styling (LOG-01, LOG-02)
+
+- Tool/model — OpenAI Codex (GPT-6), workspace implementation session.
+- Prompt — “Refine the six remaining CodeVerdict authentication pages to follow the supplied Gemini visual reference descriptions. The Student/Teacher Sign-In page (`/auth/login`) has already been refined. Do not modify it unless a shared component change is essential. Refine `/auth/admin-login`, `/auth/register`, `/auth/forgot-password`, `/auth/accept-invitation`, `/auth/verify-email` and `/auth/reset-password`. Use a centered CV badge and wordmark, pale lavender background, constrained centered column, left heading, elevated white card, existing Lavender Dusk tokens, responsive layout and accessible controls. Preserve each specified heading, subtitle, fields, validation/navigation, submit labels, divider and footer links. Show the exact supplied missing/invalid token notices; preserve valid-token forms. Keep tokens out of storage. Do not invent API calls or success, alter paths, install dependencies, edit backend files, perform Git operations, or overwrite docs. Update this log. Run typecheck, ESLint and build where supported; report changed files, implemented states, remaining issues and actual check results without claiming browser testing.”
+- Evidence/context used — Existing six route components, shared auth layout/page/field/feedback/form components, Lavender Dusk stylesheet and root `AGENTS.md`. Login page component was left unchanged. No Git commands were used.
+- Output summary — Added shared styling for auth cards, page headings, full-width plum submit buttons and mobile spacing. The existing shell continues to center the brand mark/wordmark above each centered page column. Existing six page components already contained the requested copy, fields and footer links; their invalid-token notices and valid-token forms were retained without route or behavior changes. The shared styles use the existing Lavender Dusk tokens.
+- Functional limitations — Forms remain intentionally disconnected from the backend. Valid form submission reports that authentication is unavailable and does not send data or claim success. Valid-token verification/reset/invitation forms are present but cannot complete their server-side actions until integration. Tokens are read from the URL fragment and not persisted.
+- Verification — `node node_modules/typescript/bin/tsc -b` passed. `node node_modules/eslint/bin/eslint.js .` passed. `npm run build` could not locate the existing Windows `tsc` shim. Direct `node node_modules/vite/bin/vite.js build` failed because the installed Rolldown Windows native binding is missing. Production build is therefore blocked by the current environment. No browser testing was performed, no packages were installed, and no Git operation or backend edit was performed. Human review is pending.
+
+## 2026-12-15 — Authentication frontend review and focused tests (LOG-01, LOG-02)
+
+- Tool/model — OpenAI Codex (GPT-6), workspace implementation session.
+- Prompt — “Review and test the existing CodeVerdict authentication frontend. Scope: all seven auth pages under `frontend/src/pages/auth/`, shared authentication components and route configuration. Inspect validation and navigation; add/improve focused frontend tests for empty fields, invalid email, password requirements, password mismatch and invalid/missing tokens; verify navigation among login, registration, admin login, forgot password and sign-in links; ensure no API calls or fake success; do not alter design; follow `AGENTS.md`; update this log. Do not install dependencies, edit backend files, perform Git operations or change API contracts. Run available relevant tests, TypeScript, ESLint and production build where supported; report changed files and actual results.”
+- Evidence/context used — Root `AGENTS.md`, all auth page and shared auth source files, route config, frontend package scripts/dependencies, and installed tooling. Vitest, Playwright, Testing Library and jsdom are not installed. No Git commands were used.
+- Output summary — Added six focused validation unit tests using Node’s built-in `node:test`, which runs with the already-installed Node runtime and adds no dependency. The tests cover empty/invalid/overlong email, empty and overlong login passwords, new-password length/whitespace/NUL requirements, missing/mismatched confirmation, and missing/malformed/incorrect-length tokens. Registration, invitation acceptance and reset now call the same existing `matchingPasswordError` helper that the test covers; behavior and displayed messages remain equivalent. Inspected all auth route declarations and Link destinations: login links to registration, admin login and forgot password; each recovery/invitation/verification sign-in link points to `/auth/login`; existing paths remain unchanged. Source inspection found no authentication API call in auth pages/components. No design changes, sessions or fake success behavior were added.
+- Verification — `node --test tests/authValidation.test.ts`: 6 passed, 0 failed. `node node_modules/typescript/bin/tsc -b`: passed. `node node_modules/eslint/bin/eslint.js .`: passed. `npm run build` could not locate the existing Windows `tsc` command shim; direct `node node_modules/vite/bin/vite.js build` failed because the installed Rolldown Windows native binding is missing. No browser navigation test was run because no browser/DOM test harness is installed; navigation was verified by inspecting route declarations and links. No dependencies were installed, no backend files or API contracts changed, and no Git operations were performed. Human review is pending.
+- Remaining limitation — The new tests exercise shared pure validation functions. They do not render React pages or simulate browser navigation; a UI integration test requires an approved/available DOM or browser testing dependency.
+
+## 2026-12-15 — Teacher problem bank listing page (LOG-01, LOG-02)
+
+- Tool/model — OpenAI Codex (GPT-6), workspace implementation session.
+- Prompt — “Implement the Teacher Problem Bank listing page in CodeVerdict. First review `AGENTS.md`, `requirements.md`, `architecture.md`, and the existing Teacher layout, shared components, routes, and CSS. Replace the placeholder at `/teacher/problems`. Add a professional responsive problem listing using Lavender Dusk, heading/Create Problem action, title search, difficulty and publication status filters, title/difficulty/marks/test-case count/status/actions columns, and empty/no-search-results states. Use shared components, be accessible and responsive. Do not connect APIs, invent real records or claim data saved, add dependencies, edit backend, change routes, or perform Git operations. Update this log. Run TypeScript, ESLint and production build where supported; report files and actual results.”
+- Evidence/context used — Root `AGENTS.md`, `docs/requirements.md` (PROB-01, EDU-01), `docs/architecture.md`, `docs/api-contract.md`, `docs/decision-register.md`, Teacher layout, shared page-heading/button/card components, route declarations, navigation and CSS. The register defines draft/published/archived lifecycle but does not enumerate difficulty values; no difficulty labels were invented. No Git commands were used.
+- Output summary — Added a typed Teacher Problem Bank page and registered it at the existing `/teacher/problems` route. It includes title search, a free-text difficulty filter to avoid assuming unspecified levels, draft/published/archived status filtering, and a responsive accessible table designed to display title, difficulty, marks, case count, status and edit/case-management links for real records. Create Problem links to the already registered `/teacher/problems/new` route. With no backend connection, the record collection is empty and the page clearly reports that data is not loaded; filtering shows a no-match state. No saved or sample records, API requests, or backend behavior were added. Added Lavender Dusk responsive styles.
+- Verification — `node node_modules/typescript/bin/tsc -b`: passed. `node node_modules/eslint/bin/eslint.js .`: passed. `npm run build` stopped because Windows cannot find the existing `tsc` command shim. Direct `node node_modules/vite/bin/vite.js build` failed because the installed Rolldown Windows native binding is missing. Therefore the production build could not complete in this environment. No browser testing, dependency installation, backend edit, or Git operation was performed. Human review is pending.
+- Limitations — The current local collection is intentionally empty until approved API integration, so rows and row actions are rendered only when actual problem records are supplied. Create/edit/case routes currently have their existing placeholder behavior.
+## 2026-12-15 - Not Found page implementation (LOG-01)
+
+- Tool/model - OpenAI Codex (GPT-6), workspace implementation session.
+- Task - Added a dedicated Not Found page for unmatched frontend routes, following the existing Lavender Dusk design system.
+- Output summary - Created `NotFoundPage.tsx` and registered the wildcard route in the frontend route configuration. The page provides a clear not-found message and navigation back to the login page. No backend behavior or dependencies were added.
+- Verification - Inspected the route configuration and verified the wildcard route declaration. No separate browser test was performed. Human review pending.
+
+## 2026-12-16 - Frontend README documentation (LOG-01)
+
+- Tool/model - OpenAI Codex (GPT-6), documentation assistance session.
+- Task - Prepared frontend-specific setup and development documentation.
+- Output summary - Added `frontend/README.md` covering the project overview, technology stack, prerequisites, installation, development commands, available scripts, folder structure, current implementation status, limitations and development notes. The documentation distinguishes implemented frontend foundations from unfinished backend integration and placeholder workflows.
+- Verification - Reviewed the complete README, corrected its heading and folder tree, and ran `git diff --cached --check` successfully. No application code, dependencies or backend files were changed.
+- Git - Committed separately as `0ccb751` (`docs(frontend): add project setup documentation`).
