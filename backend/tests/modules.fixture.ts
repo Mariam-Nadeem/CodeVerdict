@@ -165,7 +165,13 @@ export function modules(db: PrismaClient) {
       .patch(path, { version: 4, email: 'changed@example.test' })
       .expect(200);
     expect((await admin.get(path)).body.state).toBe('invited');
-    await admin.remove(path).expect(404);
+    await student.remove(path).send({ version: 5 }).expect(403);
+    await admin.remove(path).send({ version: 4 }).expect(409);
+    await admin.remove(path).send({ version: 5 }).expect(204);
+    expect((await admin.get(path)).body.state).toBe('deletion_pending');
+    await admin.patch(path, { version: 6, active: true }).expect(403);
+    await admin.post(path + '/restore', { version: 6 }).expect(200);
+    expect((await admin.get(path)).body.state).toBe('disabled');
   });
   it('queues registration and recovery atomically, records three failed delivery attempts without payloads', async () => {
     const visitor = client(''),

@@ -138,6 +138,17 @@ export async function edit(tx: Tx, actor: string, user: string, body: unknown) {
         : !changed && i.password_hash
           ? 'pending'
           : 'invited';
+  await revokeAccess(tx, user);
+  const updated = await tx.account.update({
+    where: { id: user },
+    data: { state, verified_at, rev: { increment: 1 } },
+    select: selection,
+  });
+  await event(tx, actor, 'account_update', user);
+  return account(updated);
+}
+
+async function revokeAccess(tx: Tx, user: string) {
   const stamp = await now(tx);
   await tx.session.updateMany({
     where: { user, revoked: null },
@@ -147,11 +158,30 @@ export async function edit(tx: Tx, actor: string, user: string, body: unknown) {
     where: { user, invalidated: null, consumed: null },
     data: { invalidated: stamp },
   });
+}
+
+export async function setDeleted(
+  tx: Tx,
+  actor: string,
+  user: string,
+  body: unknown,
+  deleted: boolean,
+) {
+  fields(body, ['version']);
+  const a = await lock(tx, user);
+  check(a.role !== 'Admin' && !a.revoked_at, 'FORBIDDEN', 403);
+  check(integer(body.version) === a.rev, 'STALE', 409);
+  check((a.state === 'deletion_pending') !== deleted, 'INVALID_STATE', 409);
+  await revokeAccess(tx, user);
+  // Restoration requires a separate, explicit activation.
   const updated = await tx.account.update({
     where: { id: user },
-    data: { state, verified_at, rev: { increment: 1 } },
+    data: {
+      state: deleted ? 'deletion_pending' : 'disabled',
+      rev: { increment: 1 },
+    },
     select: selection,
   });
-  await event(tx, actor, 'account_update', user);
+  await event(tx, actor, deleted ? 'account_delete' : 'account_restore', user);
   return account(updated);
 }

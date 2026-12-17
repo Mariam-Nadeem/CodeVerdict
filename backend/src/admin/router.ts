@@ -18,6 +18,7 @@ import {
   invite,
   person,
   selection,
+  setDeleted,
 } from './accounts.ts';
 import { policy, save } from './settings.ts';
 export function adminRouter(auth: Auth, protect: RequestHandler) {
@@ -74,6 +75,31 @@ export function adminRouter(auth: Auth, protect: RequestHandler) {
           create(tx, res.locals.principal.id, p, mailKey),
         ),
       );
+  });
+  r.delete('/users/:id', async (req, res) => {
+    await db.$transaction((tx) =>
+      setDeleted(
+        tx,
+        res.locals.principal.id,
+        id(req.params.id),
+        req.body,
+        true,
+      ),
+    );
+    res.sendStatus(204);
+  });
+  r.post('/users/:id/restore', async (req, res) => {
+    res.json(
+      await db.$transaction((tx) =>
+        setDeleted(
+          tx,
+          res.locals.principal.id,
+          id(req.params.id),
+          req.body,
+          false,
+        ),
+      ),
+    );
   });
   r.patch('/users/:id', async (req, res) => {
     res.json(

@@ -87,4 +87,4 @@ No new HTTP routes or permission changes. Keep problem and assessment publicatio
 
 ### 17 December · Kinza handoff
 
-Decision 37 changes infrastructure only. Keep publication and execution unavailable until backend verification. SUB-02 provisional policy retains the latest saved language, defers behind active jobs and respects the cap without reservation. No saved draft means no automatic submission. Q2–Q4 remain open. Q12 proposal is reversible soft deletion with retained history and reserved email. Keep DELETE disabled pending implementation. Coordinate any route changes before integration.
+Decision 37 changes infrastructure only. Keep publication and execution unavailable until backend verification. SUB-02 provisional policy retains the latest saved language, defers behind active jobs and respects the cap without reservation. No saved draft means no automatic submission. Q2–Q4 remain open. Q12 proposal is reversible soft deletion with retained history and reserved email. Keep the UI disabled pending coordination of the provisional DELETE and restore contract in api-contract.md. Coordinate any route changes before integration.
