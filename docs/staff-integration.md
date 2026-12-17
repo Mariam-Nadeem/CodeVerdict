@@ -84,3 +84,7 @@ Provisional backend details for Kinza under `/api/v1/teacher/tests`. Use the sta
 ### 2026-12-16 execution status
 
 No new HTTP routes or permission changes. Keep problem and assessment publication disabled. Reference jobs have a backend processor under mock tests only. A completed job alone cannot authorize publication. The dedicated runner, version checks at publication and end-to-end verification remain pending.
+
+### 17 December · Kinza handoff
+
+Decision 37 changes infrastructure only. Keep publication and execution unavailable until backend verification. SUB-02 provisional policy retains the latest saved language, defers behind active jobs and respects the cap without reservation. No saved draft means no automatic submission. Q2–Q4 remain open. Q12 proposal is reversible soft deletion with retained history and reserved email. Keep DELETE disabled pending implementation. Coordinate any route changes before integration.

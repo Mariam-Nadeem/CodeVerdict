@@ -3107,3 +3107,9 @@ Prompt (usage quota sentence omitted, no credentials supplied)
 > Begin with the execution environment prerequisites now.
 
 Output summary · OPS-01, SEC-02/03, STU-01, MAIL-01, ADM-01, SUB-02, AI-01–05, LOG-01/02. Reviewed PBL source and previous delivery evidence. Sandbox WSL interop and DNS failed. Authorized PowerShell CIM and Git retries succeeded. See assignment2-vm.md for measurements and proposed commands. Insufficient host memory. Compared published c974690 against backend 2894b9c using git show and git grep. Results deep link unresolved. Recorded worker configuration and requested decisions. No VM, execution, database changes, live AI, screenshots or test reruns. No new verified AI code failure. Human review pending.
+
+### 2026-12-17 · Mariam request, Codex response, human review pending
+
+LOG-01/02, QA-15, REP-01–03, DEL-01–03. Prompt excerpt (remaining task list omitted for brevity, no redactions) “I withdraw the proposed VM installation plan.” “Use the existing Docker Desktop and Ubuntu WSL environment.” “Do not bypass a failed security check.” Requested Assignment 2 completion, mock/live separation and verified checkpoints. Output summary follows. Revised decision 37 for shared daemon risk and drafted a standalone runner and sequential probes. Initial npm test had 11 failures with sandbox listen EPERM. Loopback-enabled rerun passed 117. No live AI calls. No acceptance inferred.
+
+bash infra/check-delivery.sh passed 20 integration tests on the cached tools image. The standalone compiler invocation used incompatible options, corrected by extending the backend tsconfig. Runner runtime evidence pending image availability.

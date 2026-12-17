@@ -46,7 +46,7 @@ DB, Redis, Mailpit and API reported healthy. Redis returned PONG on its own inte
 
 ## Remaining acceptance
 
-- [ ] OPS-01/02, JOB-01–03, SEC-02/03. Obtain separate VM approval, verify isolation, resource limits, teardown and recovery for all three languages, then integrate queue and execution. Include frontend, runner and health checks in one-command Compose startup.
+- [ ] OPS-01/02, JOB-01–03, SEC-02/03. Use decision 37 on Docker Desktop, verify isolation, resource limits, teardown and recovery for all three languages, then integrate queue and execution. Include frontend, runner and health checks in one-command Compose startup.
 - [ ] REF-01, DATA-01/02. Verify all ten problem references and 2 public plus 8 hidden cases per problem, approve cases, publish a timed assigned test with code and generate varied real submissions. Repeat the full seed.
 - [ ] ADM-01, SUB-02. Resolve [Q12 retention and Q2/Q3 expiry](university-clarifications.md), including missing drafts, active submissions and exhausted caps. Verify deletion and expiry against the agreed rules.
 - [ ] AUTH-01/02, EDU-01/02, STU-01, UI-01, RUN-01, GRADE-01/02, STAT-01, MAIL-01. Coordinate frontend integration with Kinza. Exercise the complete browser journey, scoring, overrides, release, standings, exports and mail.

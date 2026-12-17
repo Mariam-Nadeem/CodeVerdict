@@ -1,3 +1,5 @@
+> Historical only. Decision 37 supersedes this proposal. Do not provision or run bootstrap commands.
+
 # Assignment 2 runner preflight
 
 2026-12-16. OPS-01/02, SEC-02/03, JOB-01–03, QA-04/05. Proposed setup only. No execution authorization follows from package installation.

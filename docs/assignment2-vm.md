@@ -1,3 +1,5 @@
+> Historical only. Decision 37 supersedes this proposal. Do not provision or run bootstrap commands.
+
 # Dedicated execution VM proposal · OPS-01/02, JOB-01–03, SEC-02/03, QA-04/05
 
 ## Preflight on 16 December 2026

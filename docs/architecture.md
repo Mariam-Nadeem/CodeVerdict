@@ -141,3 +141,9 @@ The expiry claim now locks both the account and schedule with SKIP LOCKED. The w
 The provider adapter cancels unsuccessful response bodies. HTTP 408, 429 and 5xx remain retryable. Permanent HTTP rejection, failed prompt approval and audit write failure stop further provider attempts for this claim. An unaudited response cannot influence a score or proposal. If the fallback itself cannot be stored, the existing lease recovery applies. A missing audit row is possible after failed storage. The integration worker remains offline.
 
 Demo seed validates distinct demo passwords, join code, authentication and encryption keys before opening its transaction. The isolated demo command does not receive the essential seed's administrator password. Generate all credentials independently. The repeated seed preserves the original credentials and schedule.
+
+## 17 December 2026 · decision 37 supersedes the dedicated daemon gate
+
+SEC-02/03, JOB-01/02, OPS-01. Controlled member-authored demonstrations only on existing WSL and Desktop. Only the trusted runner may control Docker. Socket access allows control of other containers, their credentials, volumes and accessible host shares. A compromised runner or container escape can affect the entire development environment. Keep the runner offline except for a private worker channel, with fixed images and commands. Never accept public or real student code. Stop on failed isolation checks.
+
+The standalone prototype uses pinned images, a separate compile container and bounded binary transfer through pipes. Run node runner/check.ts after staging the three digests listed in runner/docker.ts. No API activation. Peak memory telemetry, crash recovery and worker integration remain open.
