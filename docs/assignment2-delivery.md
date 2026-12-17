@@ -86,3 +86,20 @@ Mariam accepted e99935e within its tested scope. Checkpoint 71c721a connects the
 Each Python reference passed two public checks, produced expectations for eight hidden inputs and passed the complete revision before publication. The demo uses an 80% execution and 20% mock weighting. Samples run on the first problem and include one constant-output flag. No live model was contacted. Additional JavaScript and C++ seed variants were not exhaustively verified. Case review and the 11-case reverification in the journey are separate from the ten seeded exercises.
 
 The launcher uses Docker Compose for application services and a WSL process for Docker control. Docker-only startup still requires an approved runner boundary. Do not mount a daemon socket into the API, web gateway or background process. The end-to-end API journey uses a disposable fixture and is separate from the HTTPS login checks. QA-08 browser acceptance remains pending frontend integration. The restart exercise covers SIGTERM. Hard process death, aggregate resource protection, hostile workloads, full leak analysis and performance remain open.
+
+### Kinza handoff at d684046 • 17 December
+
+Commands checked against scripts. Use the [README prerequisites](../README.md#assignment-2-local-integration) and run from the repository root in clean WSL with live provider variables unset. Stop on errors. Choose one stack at a time.
+
+* For a fresh private integration project only, run `(cd backend && npm run db:generate)`, then `node backend/scripts/integration.mjs init` and `node backend/scripts/integration.mjs setup`. Setup migrates, seeds essentials and starts services. For an existing project use the [upgrade sequence](api-contract.md#kinzas-backend-update). Routine startup is `node backend/scripts/integration.mjs start`. Execution stays disabled.
+* For the disposable graded demo run `bash infra/assignment2.sh`. It provisions, runs deploy-test, seed-test and demo-test, then activates samples with the worker. No manual database commands. Open https://localhost:5173 after activation. Use Ctrl+C to stop. For automatic smoke and teardown use `CV_SMOKE_ONLY=yes bash infra/assignment2.sh` instead.
+* Run serially with installed backend dependencies. Unit suite `(cd backend && node_modules/.bin/vitest run --configLoader native --no-cache --maxWorkers=1)`. Disposable DB suite after the demo build `CV_TOOLS_TAG=delivery bash infra/check-delivery.sh`. For the separate journey build `docker build -f backend/Dockerfile --target tools -t codeverdict-tools:activation .` then run `CV_RECOVERY=yes bash infra/academic.sh`.
+
+[New QA-02 evidence](evidence/access.txt) covers wrong roles and two ownership checks. Docker access was denied during this review. Earlier stack results above remain historical. The 16 December checklist predates the verified seed and journey.
+
+Remaining acceptance priorities for this handoff
+
+1. QA-08/03. Coordinate Run and Submit with Kinza, then exercise login through release in-browser and scan failed hidden cases, errors and assets for leaks.
+2. QA-02/03. Complete positive and negative route coverage with real DB sessions, including cross-student drafts, results and submissions. Check prompt and log isolation.
+3. QA-05/07. Check peer survival, abrupt worker loss and mail retry recovery in disposable infrastructure. Confirm outstanding expiry and retention decisions before acceptance.
+4. QA-15, REP-01–03. Review evidence together and record actual reviewers. Whole-project requirements remain separate from this handoff.

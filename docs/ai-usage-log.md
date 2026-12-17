@@ -3144,3 +3144,32 @@ Same prompt • AI-01–05, DATA-01, SUB-02, OPS-01. GitHub showed a4130e4 had b
 Same request • QA-15, LOG-01/02, REP-01–03, DEL-01–03. Corrected TypeScript inference for generated case and pin arrays. The extended journey, Docker matrix, 120 unit and 20 integration tests passed. The controlled expiry test advanced deadlines and called the handler twice. The mock marked a constant answer for review. See assignment2-delivery.md. Human review pending.
 
 Same request • DATA-01/02, OPS-01, QA-13/15. Codex ran CV_SMOKE_ONLY=yes bash infra/assignment2.sh. The repeated synthetic seed, real sample verdicts and mock review assertions passed. Checked both frontend entry assets through HTTPS. Preserved the frontend revision and both stashes. No Docker socket mount into Compose or live AI. See evidence/seed.txt. Human review pending.
+
+### 17 December 2026 • QA-02/15, LOG-01/02, REP-01–03, DEL-01–03
+
+Prompt (verbatim, no redactions)
+
+> My five-hour Codex allowance has only 13% remaining and resets at 22:55.
+>
+> Prioritize only essential Assignment 2 delivery tasks.
+>
+> Using checkpoint d684046:
+>
+> - Confirm exact startup, migration, seed and test commands for Kinza.
+> - Verify that the API contract matches the working backend.
+> - Identify missing mandatory acceptance tests and complete the highest-priority checks within the available session.
+> - Save genuine backend test evidence.
+> - Commit and push verified changes.
+> - List remaining tasks in priority order.
+>
+> Do not repeat completed work, perform broad refactoring or implement final-PBL features.
+>
+> Keep live AI calls disabled pending approval.
+>
+> Preserve all existing data, private configuration and stashes.
+>
+> Do not merge into main.
+>
+> Keep responses concise and report actual tests, latest commit, blockers and percentages done and remaining.
+
+Output summary. Updated handoff and corrected stale API notes after source review. Initial matrix extraction missed GET /admin/judging, added before verification. Loopback EPERM blocked the first run. With loopback access all 59 targeted tests passed using stubbed persistence. See [output](evidence/access.txt). TypeScript, targeted ESLint and Prettier, launcher syntax checks passed. Docker socket denied, no stack rerun or live AI. Human review pending.

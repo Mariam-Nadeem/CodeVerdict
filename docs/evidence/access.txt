@@ -1,0 +1,17 @@
+QA-02 • d684046 + tests/access.test.ts • Node 24.24.0
+From backend/ with temporary loopback access, after sandbox listen EPERM.
+env -i PATH="$PATH" NO_COLOR=1 node_modules/.bin/vitest run tests/access.test.ts --configLoader native --no-cache --maxWorkers=1
+
+Vitest output excerpt (workspace path omitted)
+
+ ✓ tests/access.test.ts (59 tests) 630ms
+
+ Test Files  1 passed (1)
+      Tests  59 passed (59)
+   Start at  19:12:38
+   Duration  1.50s (transform 439ms, setup 0ms, import 699ms, tests 630ms, environment 0ms)
+
+57 method/path pairs × two disallowed roles. Express checks role before
+route matching, so a 403 alone cannot establish that a route exists.
+Submission query scope + concealed miss and encrypted foreign run denial.
+Stubbed Prisma, no database, browser, runner or provider. Human review pending.
