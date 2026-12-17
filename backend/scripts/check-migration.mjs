@@ -1,11 +1,23 @@
+import assert from 'node:assert/strict';
 import { createDatabase, checkConnection } from '../src/db/client.ts';
 let db;
 try {
-  db = createDatabase(true, 'migration');
-  await checkConnection(db, true, 'migration');
-  console.log('Test migration identity verified.');
+  const purpose = process.argv[2] === 'runtime' ? 'runtime' : 'migration';
+  db = createDatabase(true, purpose);
+  if (process.argv[3] === 'reject') {
+    if (purpose !== 'runtime') throw new Error('Unexpected identity check.');
+    await assert.rejects(checkConnection(db, true, purpose), {
+      message: 'Database identity rejected.',
+    });
+    console.log(
+      'Test runtime identity correctly rejected the previous schema.',
+    );
+  } else {
+    await checkConnection(db, true, purpose);
+    console.log(`Test ${purpose} identity verified.`);
+  }
 } catch {
-  console.error('Migration identity check failed.');
+  console.error('Database identity check failed.');
   process.exitCode = 1;
 } finally {
   await db?.$disconnect().catch(() => {

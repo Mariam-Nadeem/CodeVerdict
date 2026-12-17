@@ -103,3 +103,9 @@ Remaining acceptance priorities for this handoff
 2. QA-02/03. Complete positive and negative route coverage with real DB sessions, including cross-student drafts, results and submissions. Check prompt and log isolation.
 3. QA-05/07. Check peer survival, abrupt worker loss and mail retry recovery in disposable infrastructure. Confirm outstanding expiry and retention decisions before acceptance.
 4. QA-15, REP-01–03. Review evidence together and record actual reviewers. Whole-project requirements remain separate from this handoff.
+
+### Database upgrade checkpoint · OPS-01/02, REF-01, QA-13/15
+
+The 37-relation schema matches the first eight migrations. `202612170001_activation` adds the checked `app.verified_publication` view and its runtime grant, Run request/result columns and the assessment publication grant. Building a backend image does not deploy this migration. The provisioning audit accepts the old inventory for maintenance. API startup correctly rejects it.
+
+`CV_TOOLS_TAG=delivery bash infra/check-delivery.sh` passed the in-place upgrade with an existing Admin, then started a separate tmpfs database and deployed all nine migrations. A repeat deploy found zero pending migrations in both fixtures. Repeated seeds and all 20 database integration tests passed. Keep Kinza's existing project and credentials and use the [upgrade commands for its launcher](api-contract.md#kinzas-backend-update). See [test output](evidence/startup-upgrade.txt).

@@ -1,6 +1,6 @@
 # Draft API contract
 
-For Assignment 2 use the [implementation inventory](#assignment-2-route-inventory--migration-202612160003_background) and academic exercise below. The opening design tables are proposals.
+For Assignment 2 use the [implementation inventory](#assignment-2-route-inventory) and academic exercise below. The opening design tables are proposals.
 
 Mariam and Kinza [conditionally approved the design](joint-review.md). The [register](decision-register.md) preserves outstanding details, including methods, paths, schemas and CSRF flow (70–81). No implementation or verification is claimed. All [Q1–Q12](university-clarifications.md) remain pending. Teacher scope (Q1), expiry (Q2–Q4), grading and overrides (Q5–Q7), custom expectations (Q8), AI calls (Q9) and deletion retention (Q12) are provisional. Teachers retain final grading authority.
 
@@ -120,7 +120,7 @@ Student routes above are wired behind publication. Publication requires the synt
 
 Teacher owner only. GET /teacher/tests/{id}/submissions returns paged id, student, bank, submitted_at, score, job {state,verdict} and grades (latest revision and score). GET /teacher/submissions/{id} adds source, choice.language.code and grade history. PATCH suffix /grade takes version (initial 0), reason and score and/or feedback. POST suffix /rejudge validates targetVersion and reason and requires academic mode. POST /teacher/tests/{id}/release accepts {version,results:true} after closure and completed grading, returns releasedAt and queues private links for active starters. GET /tests/{id}/results returns own problems [{problemId,maximum,score,feedback}] and total. No standings or AI text. These are implementation contracts pending integration review.
 
-### Assignment 2 route inventory · migration 202612160003_background
+### Assignment 2 route inventory
 
 Checked against router registrations at d684046. GET /health returns only `{"status":"ok"}`. This inventory supersedes the earlier status notes for backend integration. No frontend acceptance is implied. Paths are relative to `/api/v1`. Follow [auth](auth-integration.md) for same-origin HTTPS, cookie bootstrap and CSRF and [staff examples](staff-integration.md) for bodies, uploads, revisions and pagination. Include Origin, cookies and the latest X-CSRF-Token on all writes including PUT. Render provider text as untrusted text.
 
@@ -142,24 +142,38 @@ Teacher submission detail adds nullable `ai` with state, score in percent and re
 
 ### Kinza's backend update
 
-Use a separate backend checkout with the [prerequisites](../README.md#assignment-2-local-integration). For an existing private integration project run from its repository root, stopping on errors. Do not reinitialize or use the development database.
+Use a separate backend checkout with the [prerequisites](../README.md#assignment-2-local-integration). The 37-relation schema ends at `202612160003_background`. Apply `202612170001_activation` to create the checked `app.verified_publication` view and its runtime grant, the Run payload columns and the assessment publication update grant. The provisioner audits both schema versions. API startup requires the 38-relation schema.
+
+If the existing checkout uses `integration.mjs`, keep its private files and project volume. Run these commands from the updated backend checkout, stopping on errors.
 
 ~~~bash
 node backend/scripts/integration.mjs stop
 (cd backend && npm run db:generate)
 node backend/scripts/integration.mjs migrate
-node backend/scripts/integration.mjs seed
 node backend/scripts/integration.mjs start
 curl -fsS http://127.0.0.1:3000/api/v1/health
 ~~~
 
-On first use only replace stop/migrate/seed/start with the README init/setup sequence. The launcher starts the non-executing background worker alongside the API. Use https://localhost:5173 and the existing proxy to port 3000. Mailpit is on loopback port 8025. This upgrade sequence has not been applied to Mariam's persistent project.
+If the existing project was created with the [container delivery overlay](../README.md#fresh-container-delivery-preview--ops-0102-data-01), use its existing `cv_delivery` function with the original project name and env file.
+
+~~~bash
+cv_delivery stop gateway api background
+cv_delivery build api migrate
+cv_delivery up -d --wait db
+cv_delivery run --rm -T db-provision </dev/null
+cv_delivery run --rm -T migrate </dev/null
+cv_delivery run --rm -T db-provision </dev/null
+cv_delivery up -d --wait
+curl -fsS http://127.0.0.1:3100/api/v1/health
+~~~
+
+Use the README init/setup sequence for a fresh private integration project. For a disposable execution-enabled database and launcher, run `CV_SMOKE_ONLY=yes bash infra/assignment2.sh`. The normal private integration launcher keeps the execution gate closed. Use https://localhost:5173 and the corresponding API proxy port. Mailpit listens on 8025 for the private launcher and 8125 for the container preview.
 
 **Coordination requested from Kinza.** Use the single backend/src/db/demo.ts plan and actual API UUIDs. No frontend copy of reference sources, hidden candidates or credentials. Review the AI extension, expiry language behavior and demo labels together before treating them as agreed.
 
 #### Recovery behavior for Kinza · SUB-02, AI-04/05, MAIL-01
 
-Use the migration sequence above for the current feature/backend-foundation branch. The recovery changes after 0ddd396 add no migration or route. The final migration remains 202612160003_background. Run the health check after startup. A healthy API does not imply a running execution service.
+Use the migration sequence above and run the health check after startup. The health endpoint reports API availability.
 
 Keep the saved draft revision when the timer expires. Do not submit from the browser after cutoff. The scheduler retries transient admission failures internally. Pending history can remain empty while a schedule waits. Keep release disabled on HTTP 409 GRADING_PENDING and let the owner refresh. An unavailable AI assessment carries the execution percentage and review flag. A missing assessment is nullable and does not imply a zero. The result email links to the frontend path /tests/:id/results. Fetch the protected Student endpoint after sign-in. Never render a grade from URL parameters or email text.
 
