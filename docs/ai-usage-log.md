@@ -3130,3 +3130,11 @@ Same request, JOB-01/02, REF-01, SEC-02/03, QA-04/05. Checkpoint 222aa52 pushed.
 ### 2026-12-17 • LOG-01/02 • QA-15 • REP-01–03 • DEL-01–03
 
 Prompt excerpt (no redactions, remaining scope summarized) “Immediately connect the verified Docker runner to the existing Redis/BullMQ worker infrastructure.” Mariam accepted 222aa52 and 83175ba and requested demo workflows, seed, mock AI and delivery verification. Codex exposed the existing fenced processor and parameterized Redis for an isolated Docker queue probe. Runner typecheck and probe passed. See assignment2-delivery.md for results and limitations. Initial Docker access denied by sandbox, retried with authorization. No student activation or live provider use. Human review pending.
+
+### 2026-12-17 • LOG-01/02 • QA-15 • REP-01–03 • DEL-01–03
+
+Mariam accepted e99935e within verified scope. Prompt excerpt without redactions “Connect the verified runner and worker to the actual application services.” Remaining request summarized. Verify containment, recovery, full academic workflow, seed, mock AI, Compose and regression evidence before pushing verified milestones. Codex found hard-coded admission and publication stops. Human review pending.
+
+Same prompt, JOB-01–03, SEC-02/03, QA-04/05. Codex added syntax checks and language verdict fixtures. Corrected a malformed string in the C++ test before execution. Docker verdicts and containment probes passed. Initial unit run hit sandbox listen restrictions, then one Argon2 timeout under load. The first integration run passed 19 of 20. Direct publication INSERT returned SQLSTATE 23502 instead of the expected permission denial 42501. Replaced that grant with a checked view and retained the original regression. Review pending.
+
+Same prompt. The first exercise reached Mailpit but editing the running shell script caused a trailing syntax error. Clean CV_RECOVERY=yes bash infra/academic.sh exited 0 including SIGTERM recovery, ten cases, pinned replay and release. The disposable clock was advanced via exam close time. API-level Supertest only. The checked view passed all 20 DB tests and serial Vitest passed 117 after parallel timeouts. See evidence/activation.txt for output excerpts. PostgreSQL client emitted a concurrent-query deprecation warning. Human review pending.

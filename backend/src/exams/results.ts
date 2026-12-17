@@ -1,3 +1,5 @@
+import { academic } from '../execution/gate.ts';
+import { enqueue as replay } from '../execution/jobs.ts';
 import { open } from '../seal.ts';
 import type { RequestHandler } from 'express';
 import type { Auth } from '../auth/router.ts';
@@ -133,6 +135,10 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
     >`SELECT id,result FROM ai_work WHERE attempt=${attempt.id}::uuid`;
     res.json({
       ...attempt,
+      rejudge: await db.execution_job.findFirst({
+        where: { kind: 'rejudge', logical_key: attempt.id },
+        select: { id: true, state: true, verdict: true },
+      }),
       ai:
         ai?.result && auth.caseKey
           ? open(auth.caseKey, ai.id + 'result', ai.result)
@@ -143,20 +149,24 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
     const b: unknown = req.body;
     fields(b, ['reason', 'targetVersion']);
     str(b.reason, 500);
-    check(
-      await db.submission.count({
+    const submission = id(req.params.id),
+      pin = id(b.targetVersion);
+    const receipt = await db.$transaction(async (tx) => {
+      const original = await tx.submission.findFirst({
         where: {
-          id: id(req.params.id),
+          id: submission,
           task: {
-            pin: id(b.targetVersion),
-            test: { owner: res.locals.principal.id },
+            pin,
+            test: { owner: res.locals.principal.id, released_at: null },
           },
+          job: { state: 'succeeded' },
         },
-      }),
-      'NOT_FOUND',
-      404,
-    );
-    check(false, 'EXECUTION_UNAVAILABLE', 503);
+      });
+      check(original, 'NOT_FOUND', 404);
+      check(academic(), 'EXECUTION_UNAVAILABLE', 503);
+      return replay(tx, 'rejudge', submission, pin);
+    });
+    res.status(202).json(receipt);
   });
   r.patch('/submissions/:id/grade', async (req, res) => {
     const teacher: string = res.locals.principal.id,
@@ -242,6 +252,7 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
               await tx.$queryRaw<
                 unknown[]
               >`SELECT 1 FROM expiry WHERE exam_id=${exam_id}::uuid AND outcome IS NULL
+              UNION ALL SELECT 1 FROM execution_job j JOIN submission s ON j.logical_key=s.id WHERE j.kind='rejudge' AND s.exam_id=${exam_id}::uuid AND j.state IN ('pending','leased','retry')
               UNION ALL SELECT 1 FROM ai_work w JOIN submission s ON s.id=w.attempt WHERE s.exam_id=${exam_id}::uuid AND w.result IS NULL LIMIT 1`
             ).length,
             'GRADING_PENDING',

@@ -18,6 +18,28 @@ for (const [language, source, expected] of [
   ["python", "while True: pass", "Time Limit Exceeded"],
   ["python", "a=bytearray(200000000)", "Memory Limit Exceeded"],
   ["python", 'print("x"*1100000)', "Output Limit Exceeded"],
+  ["python", "print(43)", "Wrong Answer"],
+  ["python", "if :", "Compilation Error"],
+  ["javascript", "console.log(42)", "Accepted"],
+  ["javascript", "const =", "Compilation Error"],
+  ["javascript", "throw Error()", "Runtime Error"],
+  ["javascript", "while(true){}", "Time Limit Exceeded"],
+  ["javascript", "Buffer.alloc(150000000,1)", "Memory Limit Exceeded"],
+  ["javascript", "console.log('x'.repeat(1100000))", "Output Limit Exceeded"],
+  ["cpp", '#include<cstdio>\nint main(){puts("42");}', "Accepted"],
+  ["cpp", "int main(){}", "Wrong Answer"],
+  ["cpp", "int main(){return 1;}", "Runtime Error"],
+  ["cpp", "int main(){for(;;){}}", "Time Limit Exceeded"],
+  [
+    "cpp",
+    "int main(){auto p=new volatile char[150000000];for(int i=0;i<150000000;i+=4096)p[i]=1;}",
+    "Memory Limit Exceeded",
+  ],
+  [
+    "cpp",
+    "#include<cstdio>\nint main(){for(int i=0;i<1100000;i++)putchar(65);}",
+    "Output Limit Exceeded",
+  ],
   // Rejected source size simulates an invalid worker request.
   ["python", " ".repeat(65537), "Internal Error"],
 ] as const) {
@@ -30,7 +52,7 @@ for (const [language, source, expected] of [
     assert(result.memoryKiB > 0);
     assert.equal(result.stderr, "");
   }
-  console.log(expected);
+  console.log(language, expected);
 }
 const check = await verifyReference(
   dockerRunner,

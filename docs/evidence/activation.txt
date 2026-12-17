@@ -1,0 +1,23 @@
+ Test Files  18 passed (18)
+      Tests  117 passed (117)
+   Duration  43.37s (transform 3.63s, setup 0ms, import 10.00s, tests 23.61s, environment 20ms)
+Provisioning policy and authentication verified.
+Test migration identity verified.
+No pending migrations to apply.
+Test migration identity verified.
+Essential seed completed.
+Essential seed completed.
+Private demo drafts created.
+Demo already present.
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+   Duration  37.40s (transform 3.20s, setup 0ms, import 6.12s, tests 43.90s, environment 1ms)
+Provisioning policy and authentication verified.
+Admin created Teacher and Student, invitations accepted and sessions established
+Restarted trusted worker during reference execution
+Accepted reference, published immutable version
+Joined, started and passed two public cases
+Submission persisted with 10 marks
+Independent rejudge accepted and override saved
+Released 9 marks and delivered results to Mailpit
+Verified successful retry after SIGTERM

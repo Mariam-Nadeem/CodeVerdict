@@ -1,3 +1,8 @@
+import { studentSummary } from '../execution/judge.ts';
+import { randomUUID } from 'node:crypto';
+import { open, seal } from '../seal.ts';
+import type { RunRequest } from '../execution/application.ts';
+import { academic } from '../execution/gate.ts';
 import { createHmac, hkdfSync } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import { matches } from '../auth/security.ts';
@@ -271,10 +276,57 @@ export function studentRouter(auth: Auth, protect: RequestHandler) {
       verdict: a.job.verdict,
     }));
     if (single) check(items.length, 'NOT_FOUND', 404);
+    if (
+      single &&
+      academic() &&
+      auth.caseKey &&
+      items[0]?.status === 'finished'
+    ) {
+      const attempt = items[0].id;
+      const [assessment] = await db.$queryRaw<
+        { payload: Uint8Array }[]
+      >`SELECT payload FROM ai_work WHERE attempt=${attempt}::uuid`;
+      if (assessment) {
+        const { cases } = open<{ cases: Parameters<typeof studentSummary>[0] }>(
+          auth.caseKey,
+          attempt + 'outcomes',
+          assessment.payload,
+        );
+        res.json({ ...items[0], execution: studentSummary(cases) });
+        return;
+      }
+    }
     res.json(single ? items[0] : list(items, take));
   };
   r.get('/tests/:id/submissions', history);
   r.get('/submissions/:submission', history);
+  r.get('/runs/:run', async (req, res) => {
+    const job = id(req.params.run);
+    const [row] = await db.$queryRaw<
+      {
+        state: string;
+        verdict: string | null;
+        run_request: Uint8Array;
+        run_result: Uint8Array | null;
+      }[]
+    >`SELECT state,verdict,run_request,run_result FROM execution_job WHERE id=${job}::uuid AND kind='run'`;
+    check(
+      row?.run_request &&
+        auth.caseKey &&
+        open<RunRequest>(auth.caseKey, job + 'request', row.run_request)
+          .student === res.locals.principal.id,
+      'NOT_FOUND',
+      404,
+    );
+    res.json({
+      id: job,
+      status: status(row.state),
+      verdict: row.verdict,
+      cases: row.run_result
+        ? open(auth.caseKey, job + 'result', row.run_result)
+        : [],
+    });
+  });
   r.post(['/submissions', '/runs'], async (req, res) => {
     const b: unknown = req.body,
       run = req.path === '/runs';
@@ -300,7 +352,16 @@ export function studentRouter(auth: Auth, protect: RequestHandler) {
       check(task && choice, 'NOT_FOUND', 404);
       if (run) {
         await runQuota(tx, auth.key, student);
-        return null;
+        check(academic() && auth.caseKey, 'EXECUTION_UNAVAILABLE', 503);
+        const job = randomUUID();
+        const payload = seal(auth.caseKey, job + 'request', {
+          student,
+          source,
+          language: choice.language.code,
+          customInput: b.customInput,
+        });
+        await tx.$executeRaw`INSERT INTO execution_job(id,kind,logical_key,version,run_request) VALUES(${job}::uuid,'run',${job}::uuid,${task.pin}::uuid,${payload})`;
+        return job;
       }
       return admit(
         tx,

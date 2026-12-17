@@ -168,3 +168,28 @@ Backend 2894b9c and published frontend c974690 agree on GET /api/v1/tests and th
 ### AUTH-01 · provisional Q12 contract, 17 December
 
 Admin DELETE /admin/users/:id with JSON {version} returns 204. Re-fetch the user for the current version. State deletion_pending retains history, email and ownership, blocks edits and invalidates sessions and tokens. Admin POST /admin/users/:id/restore with {version} returns the account disabled. Activation requires a separate PATCH. Admin targets forbidden. Stale versions return 409. No hard purge or automatic retention deadline. Pending university and frontend review.
+
+## Academic API exercise for Kinza • 17 December 2026
+
+REF-01, RUN-01, SUB-01/02, GRADE-01/02, MAIL-01, JOB-01–03. Controlled backend exercise on feature/backend-foundation. The regular stack keeps execution disabled. Use a Linux WSL shell, Node 24, the installed locked backend dependencies and the cached images listed in runner/docker.ts and infra/queue.yaml. Reserve loopback ports 5433 and 6379. Run from the repository root.
+
+```sh
+docker build -f backend/Dockerfile --target tools -t codeverdict-tools:activation .
+CV_RECOVERY=yes bash infra/academic.sh
+```
+
+The script provisions fresh temporary data, invokes Express through Supertest, runs the trusted worker under WSL and tears down the fixture. It does not leave a browser server running. Use backend/scripts/journey.mjs as a request example. All paths below are relative to /api/v1. Send the authenticated cookie, Origin and matching CSRF header and cookie for writes.
+
+| Role | Request | Behavior in the exercise |
+| --- | --- | --- |
+| Admin | POST /admin/users | Send role, name, email and invite true. Accept the Mailpit invitation through POST /invitations/accept, then POST /sessions. |
+| Teacher | POST /problems, POST /problems/{id}/cases and /references | Carry the returned integer version forward on each edit. Include language and source for the reference. |
+| Teacher | POST /problems/{id}/verify | Send version and referenceId. Repeat with the same body to poll id, state and verdict. Publication requires succeeded and Accepted. |
+| Teacher | POST /problems/{id}/publish | Send version and coverageConfirmed true. Use the returned UUID versionId in problemVersionIds and as a key in submissionCaps. |
+| Teacher | POST /teacher/tests and /teacher/tests/{id}/publish | Send the draft version to publish. Save the new version for release. |
+| Student | POST /tests/join and /tests/{id}/start | Send accessCode and optional password, then an empty object. |
+| Student | POST /runs or /submissions | Send testId, problemId (bank UUID), language and source. Runs allow customInput. Supply Idempotency-Key for submissions. Poll GET /runs/{id} or /submissions/{id} until finished. Only runs return actual output. |
+| Teacher | GET /teacher/submissions/{id} and POST /teacher/submissions/{id}/rejudge | Send reason and targetVersion equal to the pinned UUID. One independent replay per submission. Read rejudge.verdict on the detail route. The original score remains intact. |
+| Teacher | PATCH /teacher/submissions/{id}/grade | Send version starting at zero, score and reason. |
+| Teacher | POST /teacher/tests/{id}/release | Send version and results true after close and grading. |
+| Student | GET /tests/{id}/results | Released problem scores, feedback and total. The Mailpit message links to results. |

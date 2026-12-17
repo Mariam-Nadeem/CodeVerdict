@@ -55,6 +55,7 @@ const grants = {
   managed_role: 'SELECT',
   managed_identity: 'SELECT',
   publication: 'SELECT',
+  verified_publication: 'INSERT',
   exam: 'INSERT,SELECT',
   participation: 'INSERT,SELECT',
   draft: 'INSERT,SELECT',
@@ -91,10 +92,10 @@ export async function checkConnection(
       AND has_schema_privilege('app','USAGE')
       AND has_schema_privilege('app','CREATE') = ${migration}
       AND NOT EXISTS (SELECT FROM pg_namespace WHERE nspname<>'app' AND has_schema_privilege(r.oid,oid,'CREATE'))
-      AND (SELECT count(*) FROM pg_class WHERE relnamespace='app'::regnamespace AND relkind IN ('r','v')) IN (${migration ? 0 : 37}::int,CASE WHEN ${migration} AND to_regclass('app.execution_job') IS NULL THEN 27 WHEN ${migration} AND to_regclass('app.participation') IS NULL THEN 28 WHEN ${migration} AND to_regclass('app.expiry') IS NULL THEN 32 ELSE 37 END)
+      AND (SELECT count(*) FROM pg_class WHERE relnamespace='app'::regnamespace AND relkind IN ('r','v')) IN (${migration ? 0 : 38}::int,CASE WHEN ${migration} AND to_regclass('app.execution_job') IS NULL THEN 27 WHEN ${migration} AND to_regclass('app.participation') IS NULL THEN 28 WHEN ${migration} AND to_regclass('app.expiry') IS NULL THEN 32 WHEN ${migration} AND to_regclass('app.verified_publication') IS NULL THEN 37 ELSE 38 END)
       AND NOT EXISTS (SELECT FROM pg_class c WHERE relnamespace='app'::regnamespace AND
         (pg_get_userbyid(relowner)::text<>${owner} OR relkind NOT IN ('r','v','i') OR
-        (relkind IN ('r','v') AND ((relkind='v')<>(relname IN ('managed_role','managed_identity'))
+        (relkind IN ('r','v') AND ((relkind='v')<>(relname IN ('managed_role','managed_identity','verified_publication'))
           OR NOT (${JSON.stringify(grants)}::jsonb ? relname::text)
           OR EXISTS (SELECT FROM aclexplode(relacl) a WHERE a.grantee<>relowner AND
             (a.grantor<>relowner OR a.is_grantable OR pg_get_userbyid(a.grantee)::text<>${test ? 'cv_test_app' : 'cv_app'}))
@@ -104,7 +105,7 @@ export async function checkConnection(
                       WHERE attrelid=c.oid AND (pg_get_userbyid(grantee)::text<>${test ? 'cv_test_app' : 'cv_app'} OR grantor<>c.relowner OR is_grantable OR privilege_type<>'UPDATE'))
                     OR coalesce((SELECT string_agg(attname,',' ORDER BY attname)
                        FROM pg_attribute WHERE attrelid=c.oid AND attacl IS NOT NULL),'') <>
-                       CASE relname WHEN 'submission' THEN CASE WHEN ${migration} AND to_regclass('app.expiry') IS NULL THEN '' ELSE 'score' END WHEN 'expiry' THEN 'active_lang,due,outcome' WHEN 'ai_work' THEN 'due,fence,result' WHEN 'ai_input' THEN 'decision,reviewed_at,reviewer' WHEN 'participation' THEN 'deadline,joined,started' WHEN 'draft' THEN 'revision,saved_at,source' WHEN 'execution_job' THEN 'due,fence,finished_at,lease_until,state,verdict' WHEN 'exam' THEN CASE WHEN ${migration} AND to_regclass('app.participation') IS NULL THEN 'allow_ai_feedback,closes,duration_s,join_mode,opens,rev,scoring,selection,standings_enabled,title,wrong_penalty' ELSE 'allow_ai_feedback,closes,duration_s,join_mode,opens,released_at,rev,scoring,selection,standings_enabled,title,wrong_penalty' END WHEN 'assignment' THEN 'withdrawn' WHEN 'access_code' THEN 'revoked' WHEN 'managed_role' THEN 'role' WHEN 'managed_identity' THEN 'email,email_key,name' WHEN 'mail_intent' THEN 'attempts,delivery_secret,due,state' WHEN 'mail_attempt' THEN 'ended_at,status' WHEN 'problem' THEN 'archived_at,rev' WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))))
+                       CASE relname WHEN 'submission' THEN CASE WHEN ${migration} AND to_regclass('app.expiry') IS NULL THEN '' ELSE 'score' END WHEN 'expiry' THEN 'active_lang,due,outcome' WHEN 'ai_work' THEN 'due,fence,result' WHEN 'ai_input' THEN 'decision,reviewed_at,reviewer' WHEN 'participation' THEN 'deadline,joined,started' WHEN 'draft' THEN 'revision,saved_at,source' WHEN 'execution_job' THEN CASE WHEN ${migration} AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid=to_regclass('app.execution_job') AND attname='run_request' AND NOT attisdropped) THEN 'due,fence,finished_at,lease_until,state,verdict' ELSE 'due,fence,finished_at,lease_until,run_result,state,verdict' END WHEN 'exam' THEN CASE WHEN ${migration} AND to_regclass('app.participation') IS NULL THEN 'allow_ai_feedback,closes,duration_s,join_mode,opens,rev,scoring,selection,standings_enabled,title,wrong_penalty' WHEN ${migration} AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid=to_regclass('app.execution_job') AND attname='run_request' AND NOT attisdropped) THEN 'allow_ai_feedback,closes,duration_s,join_mode,opens,released_at,rev,scoring,selection,standings_enabled,title,wrong_penalty' ELSE 'allow_ai_feedback,closes,duration_s,join_mode,opens,published_at,released_at,rev,scoring,selection,standings_enabled,title,wrong_penalty' END WHEN 'assignment' THEN 'withdrawn' WHEN 'access_code' THEN 'revoked' WHEN 'managed_role' THEN 'role' WHEN 'managed_identity' THEN 'email,email_key,name' WHEN 'mail_intent' THEN 'attempts,delivery_secret,due,state' WHEN 'mail_attempt' THEN 'ended_at,status' WHEN 'problem' THEN 'archived_at,rev' WHEN 'account' THEN 'rev,state,verified_at' WHEN 'identity' THEN 'password_hash' WHEN 'session' THEN 'revoked' WHEN 'token' THEN 'consumed,invalidated' WHEN 'throttle' THEN 'blocked_until,hits,window_start' ELSE '' END))))
       AS ok FROM pg_roles r WHERE rolname=current_user`;
   if (rows.length !== 1 || rows[0]?.ok !== true)
     throw new Error('Database identity rejected.');

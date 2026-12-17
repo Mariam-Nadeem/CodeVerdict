@@ -163,5 +163,4 @@ export function prerequisites(d: Draft, confirmed: unknown) {
     409,
   );
   check(d.reference, 'REFERENCE_REQUIRED', 409);
-  check(false, 'VERIFICATION_REQUIRED', 409);
 }

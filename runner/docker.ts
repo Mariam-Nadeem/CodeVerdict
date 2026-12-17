@@ -27,7 +27,11 @@ async function stage(
 ) {
   const name = "cv-job-" + randomUUID();
   const program = compile
-    ? "g++ -std=c++20 -x c++ main -o binary && cat binary"
+    ? language === "cpp"
+      ? "g++ -std=c++20 -x c++ main -o binary && cat binary"
+      : language === "python"
+        ? "python3 -IB -m py_compile main"
+        : "node --check main"
     : language === "cpp"
       ? "chmod 700 main && exec ./main"
       : language === "python"
@@ -154,10 +158,10 @@ export async function execute(
   )
     throw RangeError();
   let payload: Buffer = Buffer.from(source);
-  if (language === "cpp") {
+  {
     const result = await stage(language, payload, "", 10000, 512, true, signal);
     if (result.reason !== "exit") return result;
-    payload = result.stdout;
+    if (language === "cpp") payload = result.stdout;
   }
   return stage(language, payload, input, ms, memory, false, signal);
 }

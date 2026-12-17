@@ -134,3 +134,7 @@ On subsequent starts reuse the function and file, then run `cv_delivery up -d --
 ### Disposable container integration tests · QA-02/07/08/09/13
 
 After building the tools target with `cv_delivery build migrate` above, run `bash infra/check-delivery.sh` from the repository root. Requires Docker Compose with !override support, Bash, the built codeverdict-tools:a2 image, PostgreSQL and Mailpit images. This preview uses no host Node or npm. The script generates separate throwaway secrets, creates a random project, removes test port bindings, uses a tmpfs database and an internal Mailpit service, checks database roles, deploys twice, seeds twice, runs the PostgreSQL suite and rechecks provisioning. Use the script only for disposable data. Never attach the verification overlay to an existing project. Use `cv_delivery run --rm -T unit` separately for unit tests. The container suites passed 117 unit and 20 integration tests on 16 December 2026. The local alternative remains `bash infra/check-background.sh`.
+
+### Assignment 2 academic execution
+
+See [the backend journey and API requests](docs/api-contract.md#academic-api-exercise-for-kinza--17-december-2026). Use only team-authored programs and throwaway accounts. The WSL worker controls Docker Desktop, which grants broad host authority. The Express container has no Docker socket. The fixture uses temporary PostgreSQL storage and loops back to Redis on 6379 and PostgreSQL on 5433. Stop if those ports are occupied. Never point the fixture at the development database.

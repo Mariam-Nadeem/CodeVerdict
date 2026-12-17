@@ -1,3 +1,4 @@
+import { academic } from '../execution/gate.ts';
 import { randomUUID } from 'node:crypto';
 import { lock, now, type Tx } from '../auth/store.ts';
 import { policy } from '../admin/settings.ts';
@@ -72,8 +73,10 @@ export async function admit(
     cap,
   );
   if (manualKey !== undefined) {
-    check((await now(tx)) < deadline, 'EXPIRED', 409);
-    check(false, 'EXECUTION_UNAVAILABLE', 503);
+    const submitted = await now(tx);
+    check(submitted < deadline, 'EXPIRED', 409);
+    check(academic(), 'EXECUTION_UNAVAILABLE', 503);
+    deadline = submitted;
   }
   const email = (
     await tx.identity.findUniqueOrThrow({ where: { user: student } })

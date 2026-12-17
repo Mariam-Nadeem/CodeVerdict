@@ -1,3 +1,5 @@
+import { enqueue } from '../execution/jobs.ts';
+import { academic } from '../execution/gate.ts';
 import { proposals } from '../ai/routes.ts';
 import type { RequestHandler } from 'express';
 import type { Auth } from '../auth/router.ts';
@@ -166,7 +168,7 @@ export function problemRouter(
         }
         await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(1129727044,4)`;
         const settings = await policy(tx);
-        const { draft, ids, referenceId } = await load(
+        const { draft, ids, referenceId, versionId } = await load(
           tx,
           caseKey,
           bank,
@@ -187,11 +189,30 @@ export function problemRouter(
         if (op === 'publish') {
           fields(patch, ['coverageConfirmed']);
           prerequisites(draft, patch.coverageConfirmed);
+          const verified = await tx.execution_job.findFirst({
+            where: {
+              kind: 'reference',
+              version: versionId,
+              logical_key: referenceId!,
+              state: 'succeeded',
+              verdict: 'Accepted',
+            },
+          });
+          check(academic() && verified, 'VERIFICATION_REQUIRED', 409);
+          await tx.$executeRaw`INSERT INTO verified_publication(version,teacher,check_job,coverage_confirmed)
+             VALUES(${versionId}::uuid,${actor}::uuid,${verified.id}::uuid,true)`;
+          return { version: current, versionId, status: 'published' };
         }
         if (op === 'verify') {
           fields(patch, ['referenceId']);
           check(referenceId === id(patch.referenceId), 'NOT_FOUND', 404);
-          check(false, 'ENGINE_UNAVAILABLE', 503);
+          check(academic(), 'ENGINE_UNAVAILABLE', 503);
+          check(draft.cases.length);
+          const job = await enqueue(tx, 'reference', referenceId!, versionId);
+          return tx.execution_job.findUniqueOrThrow({
+            where: { id: job.id },
+            select: { id: true, state: true, verdict: true },
+          });
         }
         if (op === 'reference') {
           fields(patch, ['language', 'source']);
@@ -239,7 +260,7 @@ export function problemRouter(
           return {
             id: saved.referenceId,
             version: saved.version,
-            verification: 'unavailable',
+            verification: academic() ? 'pendingVerification' : 'unavailable',
           };
         if (op === 'add')
           return { id: saved.ids.at(-1), version: saved.version };

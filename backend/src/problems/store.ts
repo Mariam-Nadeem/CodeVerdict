@@ -78,6 +78,7 @@ export async function load(tx: Tx, key: Buffer, bank: string, number: number) {
   const draft: Draft = { body, reference, cases };
   return {
     draft,
+    versionId: v.id,
     ids: v.cases.map((c) => c.id),
     referenceId: v.reference?.id,
     published: !!v.publication,

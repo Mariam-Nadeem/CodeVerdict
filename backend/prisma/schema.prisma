@@ -380,6 +380,8 @@ model assignment {
 }
 
 model execution_job {
+  run_request Bytes?
+  run_result Bytes?
   attempt     submission?
   id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   kind        String

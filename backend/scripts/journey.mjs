@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict';
+import { setTimeout as wait } from 'node:timers/promises';
+import request from 'supertest';
+import { createDatabase, checkConnection } from '../src/db/client.ts';
+import { createApp } from '../src/app.ts';
+import { opaque } from '../src/auth/security.ts';
+import { readKey } from '../src/seal.ts';
+import { deliver } from '../src/mail/outbox.ts';
+import { smtp } from '../src/mail/smtp.ts';
+import { demoPlan } from '../src/db/demo.ts';
+import { policy } from '../src/admin/settings.ts';
+import { processOne } from '../src/ai/work.ts';
+assert(process.env.CV_DISPOSABLE === 'yes' && process.env.NODE_ENV === 'test');
+const db = createDatabase(true);
+const origin = 'https://localhost',
+  mailKey = readKey(process.env.MAIL_KEY),
+  caseKey = readKey(process.env.CASE_KEY);
+const app = createApp({
+  db,
+  origin,
+  key: process.env.AUTH_MAC_KEY,
+  mailKey,
+  caseKey,
+});
+const send = smtp({
+  NODE_ENV: 'test',
+  SMTP_HOST: 'mailpit',
+  SMTP_PORT: '1025',
+  SMTP_FROM: 'service@example.test',
+});
+const inbox = 'http://mailpit:8025/api/v1';
+async function messages() {
+  while (await deliver(db, mailKey, origin, send)) {}
+  return (await (await fetch(inbox + '/messages')).json()).messages;
+}
+function client(student = false) {
+  let cookie = '';
+  return async (path, body, method = body ? 'post' : 'get', expected) => {
+    const csrf = opaque();
+    const q = request(app)
+      [method]('/api/v1' + path)
+      .set({
+        Origin: origin,
+        'X-CSRF-Token': csrf,
+        Cookie: '__Host-cv-csrf=' + csrf + cookie,
+        'Idempotency-Key': opaque(),
+      });
+    const r = await (body ? q.send(body) : q);
+    if (student)
+      assert(
+        !/987 876|1863\\n|sealed_|referenceId/.test(r.text),
+        'Protected response',
+      );
+    if (expected ? r.status !== expected : !r.ok)
+      throw Error(
+        method + ' ' + path + ' ' + r.status + ' ' + r.body.error?.code,
+      );
+    if (path.endsWith('/sessions'))
+      cookie = '; ' + r.headers['set-cookie'][0].split(';')[0];
+    return r.body;
+  };
+}
+const admin = client();
+async function create(role) {
+  const email = role.toLowerCase() + '-journey@example.test',
+    password = opaque();
+  await admin('/admin/users', {
+    role,
+    email,
+    name: 'Synthetic ' + role,
+    invite: true,
+  });
+  const msg = (await messages()).find((m) => m.To[0].Address === email);
+  assert(msg);
+  const { Text } = await (await fetch(inbox + '/message/' + msg.ID)).json();
+  const token = /invite#token=([\w-]{43})/.exec(Text)?.[1];
+  assert(token);
+  const user = client(role === 'Student');
+  await user('/invitations/accept', { token, password });
+  await user('/sessions', { email, password });
+  return user;
+}
+async function poll(read, done) {
+  for (let i = 0; i < 360; i++) {
+    const value = await read();
+    if (done(value)) return value;
+    await wait(1000);
+  }
+  throw Error('Timed out waiting for worker');
+}
+try {
+  await checkConnection(db, true);
+  await admin('/admin/sessions', {
+    email: 'fixture@example.test',
+    password: process.env.ADMIN_PASSWORD,
+  });
+  const t = await create('Teacher'),
+    s = await create('Student');
+  console.log(
+    'Admin created Teacher and Student, invitations accepted and sessions established',
+  );
+  const { draft, candidates } = demoPlan(await policy(db)).tasks[0];
+  const { id: problemId } = await t('/problems', draft.body);
+  const path = '/problems/' + problemId;
+  await s(path, undefined, 'get', 403);
+  let version = 1;
+  candidates[1].input = '987 876\n';
+  for (const c of [...draft.cases, ...candidates]) {
+    const expected =
+      c.expected ??
+      c.input
+        .trim()
+        .split(' ')
+        .map(Number)
+        .reduce((a, b) => a + b) + '\n';
+    ({ version } = await t(path + '/cases', { version, ...c, expected }));
+  }
+  const ref = await t(path + '/references', { version, ...draft.reference });
+  version = ref.version;
+  const verification = await poll(
+    () => t(path + '/verify', { version, referenceId: ref.id }),
+    (x) => x.verdict,
+  );
+  assert.equal(verification.verdict, 'Accepted');
+  const { versionId } = await t(path + '/publish', {
+    version,
+    coverageConfirmed: true,
+  });
+  console.log('Accepted reference, published immutable version');
+  const accessCode = opaque();
+  const exam = await t('/teacher/tests', {
+    title: 'Journey',
+    opensAt: new Date(Date.now() - 10000).toISOString(),
+    closesAt: new Date(Date.now() + 600000).toISOString(),
+    durationSeconds: 600,
+    joinMode: 'code',
+    accessCode,
+    allowedLanguages: ['python'],
+    assignedStudentIds: [],
+    problemVersionIds: [versionId],
+    submissionCaps: { [versionId]: 3 },
+    scoring: 'partial',
+    selection: 'best',
+    standingsEnabled: false,
+    allowAiFeedback: false,
+  });
+  const test = '/tests/' + exam.id;
+  const published = await t('/teacher' + test + '/publish', {
+    version: exam.version,
+  });
+  await s('/tests/join', { accessCode });
+  await s(test + '/start', {});
+  await s(test + '/problems/' + problemId);
+  await s(test + '/results', undefined, 'get', 404);
+  const work = { testId: exam.id, problemId, ...draft.reference };
+  const run = await s('/runs', work);
+  const result = await poll(
+    () => s('/runs/' + run.id),
+    (x) => x.status === 'finished',
+  );
+  assert.equal(result.cases.length, 2);
+  assert.equal(result.verdict, 'Accepted');
+  console.log('Joined, started and passed two public cases');
+  const receipt = await s('/submissions', work);
+  const attempt = '/submissions/' + receipt.id;
+  const judged = await poll(
+    () => s(attempt),
+    (x) => x.status === 'finished',
+  );
+  assert.equal(judged.verdict, 'Accepted');
+  assert.equal(judged.execution.passed,10);
+  assert(await processOne(db, caseKey));
+  const review = await t('/teacher' + attempt);
+  assert.equal(Number(review.score), 10);
+  console.log('Submission persisted with 10 marks');
+  await t('/teacher' + attempt + '/rejudge', {
+    reason: 'Check reproducibility',
+    targetVersion: versionId,
+  });
+  const again = await poll(
+    () => t('/teacher' + attempt),
+    (x) => x.rejudge?.verdict,
+  );
+  assert.equal(again.rejudge.verdict, 'Accepted');
+  await t(
+    '/teacher' + attempt + '/grade',
+    { version: 0, reason: 'Demo adjustment', score: 9 },
+    'patch',
+  );
+  console.log('Independent rejudge accepted and override saved');
+  // Advance only the disposable test fixture to the closed state.
+  await db.$executeRaw`UPDATE exam SET closes=clock_timestamp() WHERE id=${exam.id}::uuid`;
+  await t('/teacher' + test + '/release', {
+    version: published.version,
+    results: true,
+  });
+  assert.equal((await s(test + '/results')).total, 9);
+  assert(
+    (await messages()).some(
+      (m) =>
+        m.Subject === 'Results available' &&
+        m.To[0].Address === 'student-journey@example.test',
+    ),
+  );
+  console.log('Released 9 marks and delivered results to Mailpit');
+} finally {
+  await db.$disconnect();
+}

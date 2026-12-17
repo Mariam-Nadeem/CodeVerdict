@@ -1,3 +1,4 @@
+import { academic } from '../execution/gate.ts';
 import { createHmac, hkdfSync } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import type { Auth } from '../auth/router.ts';
@@ -191,7 +192,7 @@ export function examRouter(auth: Auth, protect: RequestHandler) {
         if (publish) {
           check(c.problems.length, 'PUBLICATION_REQUIRED', 409);
           check(c.data.join_mode !== 'assigned' || c.students.length);
-          check(false, 'EXECUTION_UNAVAILABLE', 409);
+          check(academic(), 'EXECUTION_UNAVAILABLE', 409);
         }
         const stamp = await now(tx);
         check(c.data.closes > stamp, 'CLOSED', 409);
@@ -202,7 +203,11 @@ export function examRouter(auth: Auth, protect: RequestHandler) {
         const e = old
           ? await tx.exam.update({
               where: { id: old.e.id, rev: old.e.rev },
-              data: { ...c.data, rev: { increment: 1 } },
+              data: {
+                ...c.data,
+                ...(publish ? { published_at: stamp } : {}),
+                rev: { increment: 1 },
+              },
             })
           : await tx.exam.create({ data: { ...c.data, owner } });
         const exam_id = e.id;

@@ -40,6 +40,7 @@ export async function processTicket(
   data: unknown,
   shutdown: AbortSignal,
   execute: Execute,
+  commit?: (lease: Lease) => Promise<string>,
 ) {
   shutdown.throwIfAborted();
   const lease = await claim(db, ticket(kind, data));
@@ -72,5 +73,7 @@ export async function processTicket(
     await pending;
   }
   if (lost.signal.aborted) return 'lost';
+  if (commit && !shutdown.aborted && verdict !== 'Internal Error')
+    return commit(lease);
   return finish(db, lease, shutdown.aborted ? 'Internal Error' : verdict);
 }

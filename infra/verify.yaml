@@ -1,6 +1,6 @@
 # Use only via check-delivery.sh with a fresh project and throwaway secrets.
 x-test: &test
-  image: codeverdict-tools:a2
+  image: codeverdict-tools:${CV_TOOLS_TAG:-a2}
   pull_policy: never
   user: node
   networks: [testing]
