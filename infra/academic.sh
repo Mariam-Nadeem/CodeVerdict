@@ -20,6 +20,12 @@ academic_compose up -d --wait db-test redis mailpit
 for step in db-test-provision deploy-test seed-test; do academic_compose run --rm -T "$step"; done
 node backend/scripts/academic-worker.mjs "$work/env" &
 worker=$!
+if [[ "${CV_SEED:-}" == yes ]]; then
+  academic_compose run --rm -T demo-test
+  academic_compose run --rm -T demo-test
+  node backend/scripts/academic-worker.mjs "$work/env" seed
+  exit
+fi
 academic_compose run --rm -T integration &
 journey=$!
 if [[ "${CV_RECOVERY:-}" == yes ]]; then

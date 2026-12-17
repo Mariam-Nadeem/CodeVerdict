@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
 const env = parseEnv(readFileSync(process.argv[2], 'utf8'));
-const base = 'http://127.0.0.1:3100/api/v1';
+const academic = process.argv[3] === 'academic';
+const base = academic ? 'https://localhost:5173/api/v1' : 'http://127.0.0.1:3100/api/v1';
 for (const [role, email, password, path] of [
-  ['Admin', env.ADMIN_EMAIL, env.ADMIN_PASSWORD, '/admin/settings'],
+  ['Admin', academic ? 'fixture@example.test' : env.ADMIN_EMAIL, env.ADMIN_PASSWORD, '/admin/settings'],
   ['Teacher', 'teacher1@example.test', env.DEMO_TEACHER_1, '/teacher/tests'],
   ['Student', 'student1@example.test', env.DEMO_STUDENT_1, '/admin/settings'],
 ]) {

@@ -138,3 +138,11 @@ After building the tools target with `cv_delivery build migrate` above, run `bas
 ### Assignment 2 academic execution
 
 See [the backend journey and API requests](docs/api-contract.md#academic-api-exercise-for-kinza--17-december-2026). Use only team-authored programs and throwaway accounts. The WSL worker controls Docker Desktop, which grants broad host authority. The Express container has no Docker socket. The fixture uses temporary PostgreSQL storage and loops back to Redis on 6379 and PostgreSQL on 5433. Stop if those ports are occupied. Never point the fixture at the development database.
+
+### Full synthetic demo launcher
+
+From WSL, run `bash infra/assignment2.sh`. It builds the locked backend and the unmodified frontend at a4130e4, then starts a disposable Compose project and a trusted WSL runner. Prerequisites include Docker Desktop, the cached sandbox images, Git access to the frontend branch, OpenSSL, curl, Node 24 and installed backend dependencies. Reserve 5173, 8125, 5433 and 6379 on loopback. Do not run the journey fixture at the same time.
+
+The launcher generates private credentials and a temporary self-signed certificate. It reports the temporary environment file location after processing the seed. Use https://localhost:5173 and Mailpit at http://127.0.0.1:8125. Sign in as fixture@example.test with ADMIN_PASSWORD or teacher1@example.test and student1@example.test with DEMO_TEACHER_1 and DEMO_STUDENT_1. Use a student from 4 through 10 for a fresh attempt. Wait for verification and sample grading before using the accounts. Ctrl+C stops the disposable demo and removes its temporary files.
+
+The mock AI is for integer pairs. The WSL runner has host Docker authority. The launcher does not mount the Docker socket into Compose. The published frontend still disables Run and Submit. See the API exercise for the execution path.

@@ -19,4 +19,7 @@ for (const name of Object.keys(fixture))
     env[name] = fixture[name];
 env.DB_POOL_MAX = '2';
 process.env = env;
-await import('../../runner/service.ts');
+if (process.argv[3] === 'seed') {
+  process.env.MAIL_KEY = fixture.MAIL_KEY;
+  await import('../../runner/seed.ts');
+} else await import('../../runner/service.ts');

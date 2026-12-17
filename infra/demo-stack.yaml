@@ -1,0 +1,66 @@
+# Only with the temporary, synthetic-only academic project.
+x-process: &process
+  image: codeverdict-tools:delivery
+  pull_policy: never
+  user: node
+  networks: [testing]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+x-academic: &academic
+  NODE_ENV: test
+  DB_CONNECTION_MODE: compose
+  CV_DISPOSABLE: "yes"
+  ACADEMIC_EXECUTION: synthetic-only
+  TEST_DATABASE_URL: postgresql://cv_test_app:${TEST_POSTGRES_APP_PASSWORD}@db-test:5432/codeverdict_test
+  CASE_KEY: ${CASE_KEY}
+  MAIL_KEY: ${MAIL_KEY}
+  DB_POOL_MAX: 5
+  DB_CONNECT_TIMEOUT_MS: 3000
+  DB_STATEMENT_TIMEOUT_MS: 3000
+  DB_IDLE_TIMEOUT_MS: 10000
+  DB_HEALTH_TIMEOUT_MS: 1000
+  DB_HEALTH_TTL_MS: 1000
+  SHUTDOWN_TIMEOUT_MS: 10000
+  DB_STARTUP_RETRY_MS: 15000
+services:
+  api:
+    <<: *process
+    environment:
+      <<: *academic
+      AUTH_ORIGIN: https://localhost:5173
+      AUTH_MAC_KEY: ${AUTH_MAC_KEY}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: service@example.test
+    command: ["node","dist/server.js"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1))"]
+      timeout: 4s
+      retries: 12
+      interval: 3s
+  background:
+    <<: *process
+    command: ["node","dist/background.js"]
+    environment:
+      <<: *academic
+      AI_MOCK: pairs
+    depends_on:
+      api: {condition: service_healthy}
+  web:
+    <<: *process
+    image: codeverdict-ui:a4130e4
+    networks: [testing,loopback]
+    ports: ["127.0.0.1:5173:5173"]
+    volumes:
+      - ./infra/demo-web.mjs:/site/server.mjs:ro
+      - ${CV_TLS_DIR:?Temporary TLS directory required}:/tls:ro
+    command: ["node","server.mjs"]
+    depends_on:
+      api: {condition: service_healthy}
+  mailpit:
+    networks: !override [testing,loopback]
+    ports: !override ["127.0.0.1:8125:8025"]
+networks:
+  loopback: {}
