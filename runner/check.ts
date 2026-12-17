@@ -46,3 +46,50 @@ assert.equal(
   "compile",
 );
 console.log("containment checks passed");
+
+const boundary = await execute(
+  "python",
+  `
+import errno, os, socket, subprocess
+from pathlib import Path
+assert not any(k in os.environ for k in ('CASE_KEY','MAIL_KEY','AI_KEY','AUTH_MAC_KEY','DATABASE_URL','DOCKER_HOST'))
+assert not Path('/host').exists()
+assert not Path('/run/desktop').exists()
+assert not Path('/workspace').exists()
+assert os.statvfs('/tmp').f_blocks * os.statvfs('/tmp').f_frsize <= 16*1024**2
+assert socket.socket().connect_ex(('192.0.2.1', 80)) == errno.ENETUNREACH
+children = []
+try:
+    for i in range(34):
+        children.append(subprocess.Popen(['sleep','3']))
+    raise AssertionError()
+except OSError as exc:
+    assert exc.errno == errno.EAGAIN
+finally:
+    for p in children:
+        p.kill()
+        p.wait()
+try:
+    with open('/tmp/bounded','wb') as f:
+        for i in range(17):
+            f.write(b'x'*1048576)
+    raise AssertionError()
+except OSError as exc:
+    assert exc.errno == errno.ENOSPC
+`,
+  "",
+  5000,
+  128,
+);
+assert.equal(boundary.reason, "exit");
+const fresh = await execute(
+  "python",
+  "import os; assert not os.path.exists('/tmp/bounded')",
+  "",
+  2000,
+  128,
+);
+assert.equal(fresh.reason, "exit");
+console.log(
+  "bounded process, network, environment, workspace and disposal checks passed",
+);

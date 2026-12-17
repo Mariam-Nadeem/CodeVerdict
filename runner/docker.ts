@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
-import type { Language } from "../backend/src/execution/judge.ts";
+import type { Language, Runner } from "../backend/src/execution/judge.ts";
 
 const images = {
   python:
@@ -34,7 +34,9 @@ async function stage(
         ? "exec python3 -IB main"
         : "exec node main";
   const script =
-    'head -c "$1" > main || exit 125; ' + program;
+    'head -c "$1" > main || exit 125; (' +
+    program +
+    '); status=$?; read peak < /sys/fs/cgroup/memory.peak || exit 125; printf "\\npeak=%s\\n" "$peak" >&2; exit "$status"';
   const id = await docker(
     "create",
     "--pull=never",
@@ -91,7 +93,7 @@ async function stage(
     ] as const) {
       stream.on("data", (chunk: Buffer) => {
         bytes += chunk.length;
-        if (bytes > 1048576) child.kill("SIGKILL");
+        if (bytes > 1048576 + 32) child.kill("SIGKILL");
         else list.push(chunk);
       });
     }
@@ -100,7 +102,7 @@ async function stage(
     const code = await new Promise<number | null>((resolve, reject) =>
       child.once("error", reject).once("close", resolve),
     );
-    if (bytes > 1048576) return { reason: "output" } as const;
+    if (bytes > 1048576 + 32) return { reason: "output" } as const;
     const state = JSON.parse(
       await docker("inspect", "-f", "{{json .State}}", id),
     );
@@ -114,10 +116,16 @@ async function stage(
       throw Error("runner failure");
     if (code === 137 || code === 152) return { reason: "timeout" } as const;
     if (code !== 0) return { reason: compile ? "compile" : "runtime" } as const;
+    const diagnostics = Buffer.concat(err).toString();
+    const peak = /\npeak=(\d+)\n$/.exec(diagnostics);
+    if (!peak || !Number.isSafeInteger(Number(peak[1])))
+      throw Error("missing peak");
+    if (bytes - peak[0].length > 1048576) return { reason: "output" } as const;
     return {
+      memoryKiB: Math.ceil(Number(peak[1]) / 1024),
       reason: "exit",
       stdout: Buffer.concat(out),
-      stderr: Buffer.concat(err),
+      stderr: diagnostics.slice(0, peak.index),
       timeMs: Date.parse(state.FinishedAt) - Date.parse(state.StartedAt),
     } as const;
   } finally {
@@ -153,3 +161,28 @@ export async function execute(
   }
   return stage(language, payload, input, ms, memory, false, signal);
 }
+
+export const dockerRunner: Runner = {
+  async execute({ language, source, stdin, limits }, signal) {
+    signal.throwIfAborted();
+    try {
+      const result = await execute(
+        language,
+        source,
+        stdin,
+        limits.wallMs,
+        limits.memoryMiB,
+        signal,
+      );
+      if (result.reason !== "exit") return { reason: result.reason };
+      return {
+        ...result,
+        exitCode: 0,
+        stdout: result.stdout.toString(),
+      };
+    } catch {
+      signal.throwIfAborted();
+      return { reason: "fault" };
+    }
+  },
+};
