@@ -21,3 +21,10 @@ infra/**
 !infra/postgres/
 !infra/postgres/provision.sh
 !infra/postgres/provision.sql
+!infra/postgres/verify-privileges.sql
+!runner/
+runner/**
+!runner/package.json
+!runner/docker.ts
+!runner/service.ts
+!runner/seed.ts

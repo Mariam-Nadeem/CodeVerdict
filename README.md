@@ -77,7 +77,7 @@ Validation and generation use the schema without database credentials. Prisma co
 
 The [isolated runbook](infra/postgres/README.md) passed live provisioning and restricted Prisma verification on the testing bridge. Use its fixture helper for database tests on this Docker engine. Direct `npm run test:db` requires an already provisioned, isolated test target reachable from the launcher in the configured mode. The WSL target is fixed to loopback. Docker reported no effective published port here, so direct host connectivity failed. Keep both networks internal. No privileged fallback exists.
 
-Startup checks role, database, server, search path, ownership and effective privileges before serving requests. Runtime startup requires all five migrations, including the restricted management views. See [implementation status](docs/database-design.md#phase-2-backend-implementation-decisions--2026-12-15).
+Startup checks role, database, server, search path, ownership and effective privileges before serving requests. Runtime startup requires all nine migrations through `202612170001_activation`. Follow the [in-place upgrade sequence](docs/api-contract.md#kinzas-backend-update) if startup fails against the preceding 37-relation schema.
 
 The [architecture](docs/architecture.md) describes the target system. Other service directories are placeholders. Kinza owns frontend development. The [API contract](docs/api-contract.md) remains a draft. All 95 [design decisions](docs/decision-register.md) have conditional approval, including 73 shared decisions covered by [Kinza’s eight responses](docs/joint-review.md). [Q1–Q12](docs/university-clarifications.md) remain pending.
 
@@ -133,7 +133,7 @@ On subsequent starts reuse the function and file, then run `cv_delivery up -d --
 
 ### Disposable container integration tests · QA-02/07/08/09/13
 
-After building the tools target with `cv_delivery build migrate` above, run `bash infra/check-delivery.sh` from the repository root. Requires Docker Compose with !override support, Bash, the built codeverdict-tools:a2 image, PostgreSQL and Mailpit images. This preview uses no host Node or npm. The script generates separate throwaway secrets, creates a random project, removes test port bindings, uses a tmpfs database and an internal Mailpit service, checks database roles, deploys twice, seeds twice, runs the PostgreSQL suite and rechecks provisioning. Use the script only for disposable data. Never attach the verification overlay to an existing project. Use `cv_delivery run --rm -T unit` separately for unit tests. The container suites passed 117 unit and 20 integration tests on 16 December 2026. The local alternative remains `bash infra/check-background.sh`.
+After building the tools target with `cv_delivery build migrate` above, run `bash infra/check-delivery.sh` from the repository root. Requires Docker Compose with !override support, Bash, the built codeverdict-tools:a2 image, PostgreSQL and Mailpit images. This uses no host Node or npm. The script checks the in-place 37-to-38 migration with a seeded account, then provisions a separate tmpfs database for fresh migration, repeated seeding and the PostgreSQL suite. The verification overlay is for disposable data. Use `cv_delivery run --rm -T unit` separately for unit tests.
 
 ### Assignment 2 academic execution
 
@@ -141,8 +141,8 @@ See [the backend journey and API requests](docs/api-contract.md#academic-api-exe
 
 ### Full synthetic demo launcher
 
-From WSL, run `bash infra/assignment2.sh`. It builds the locked backend and the unmodified frontend at a4130e4, then starts a disposable Compose project and a trusted WSL runner. Prerequisites include Docker Desktop, the cached sandbox images, Git access to the frontend branch, OpenSSL, curl, Node 24 and installed backend dependencies. Reserve 5173, 8125, 5433 and 6379 on loopback. Do not run the journey fixture at the same time.
+From WSL with Docker Desktop running, run `bash infra/assignment2.sh`. It builds the locked backend, the dedicated runner and the unmodified frontend at a4130e4, then starts a disposable Compose project. Have the three pinned sandbox images in `runner/docker.ts` available locally and reserve 5173 and 8125 on loopback. The launcher uses Bash, Git, OpenSSL, curl and Node 24 for the HTTPS smoke client. Backend and runner dependencies are built in Docker.
 
 The launcher generates private credentials and a temporary self-signed certificate. It reports the temporary environment file location after processing the seed. Use https://localhost:5173 and Mailpit at http://127.0.0.1:8125. Sign in as fixture@example.test with ADMIN_PASSWORD or teacher1@example.test and student1@example.test with DEMO_TEACHER_1 and DEMO_STUDENT_1. Use a student from 4 through 10 for a fresh attempt. Wait for verification and sample grading before using the accounts. Ctrl+C stops the disposable demo and removes its temporary files.
 
-The mock AI is for integer pairs. The WSL runner has host Docker authority. The launcher does not mount the Docker socket into Compose. The published frontend still disables Run and Submit. See the API exercise for the execution path.
+The mock AI is for integer pairs. Only the synthetic `runner` service mounts the Docker socket. That mount grants Docker Desktop authority over sibling services and accessible host shares. Use team-authored synthetic code and accounts only. The frontend revision still disables Run and Submit in the UI.

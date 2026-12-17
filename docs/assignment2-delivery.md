@@ -109,3 +109,9 @@ Remaining acceptance priorities for this handoff
 The 37-relation schema matches the first eight migrations. `202612170001_activation` adds the checked `app.verified_publication` view and its runtime grant, Run request/result columns and the assessment publication grant. Building a backend image does not deploy this migration. The provisioning audit accepts the old inventory for maintenance. API startup correctly rejects it.
 
 `CV_TOOLS_TAG=delivery bash infra/check-delivery.sh` passed the in-place upgrade with an existing Admin, then started a separate tmpfs database and deployed all nine migrations. A repeat deploy found zero pending migrations in both fixtures. Repeated seeds and all 20 database integration tests passed. Keep Kinza's existing project and credentials and use the [upgrade commands for its launcher](api-contract.md#kinzas-backend-update). See [test output](evidence/startup-upgrade.txt).
+
+### Dedicated runner checkpoint · Decision 37, JOB-01–03, SEC-02/03
+
+At d684046 the synthetic demo reached the real runner through `backend/scripts/academic-worker.mjs`, a host WSL process. `infra/assignment2.sh` now builds and starts the `runner` service declared in `infra/runner.yaml`. The service runs `runner/service.ts` and uses the pinned Docker client through its sole daemon socket mount. BullMQ carries job UUIDs over internal Redis. PostgreSQL owns lease and result state. The API, web, background worker and student containers have no socket mount.
+
+The synthetic Compose deployment brought the services up healthy, verified all ten references, ran seed activation twice without duplicates and stored Accepted, Wrong Answer and Compilation Error with mock AI. The first extended HTTPS test stopped on a CSRF client error after the seed and role checks passed. The subsequent parallel run stopped during reference seeding. See [captured results](evidence/compose-runner.txt).
