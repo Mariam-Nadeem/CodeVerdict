@@ -21,6 +21,10 @@ function parseStudentTest(value: unknown): StudentTestSummary {
     || typeof value.opensAt !== 'string'
     || typeof value.closesAt !== 'string'
     || typeof value.durationSeconds !== 'number'
+    || !Number.isSafeInteger(value.durationSeconds)
+    || value.durationSeconds <= 0
+    || !Number.isFinite(Date.parse(value.opensAt))
+    || !Number.isFinite(Date.parse(value.closesAt))
     || typeof value.joinRequired !== 'boolean'
     || typeof value.passwordRequired !== 'boolean') {
     throw new Error('A test summary did not match the documented student test fields.')

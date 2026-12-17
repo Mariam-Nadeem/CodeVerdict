@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react'
-import { Link, Outlet } from 'react-router-dom'
+import { useState, type ReactNode } from 'react'
+import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { NavigationItem } from '../components/common/NavigationItem'
 import type { NavigationLink } from '../routes/navigation'
 import { useSession } from '../auth/session'
+import { ApiError } from '../api/client'
+import { endSession } from '../api/authRequests'
 import { Button } from '../components/ui/Button'
 
 type DashboardRole = 'Student' | 'Teacher' | 'Admin'
@@ -18,8 +20,41 @@ export function DashboardLayout({
   navigation,
   children,
 }: DashboardLayoutProps) {
-  const { state } = useSession()
+  const { state, refresh } = useSession()
+  const navigate = useNavigate()
+  const [signOutError, setSignOutError] = useState('')
+  const [isSigningOut, setIsSigningOut] = useState(false)
   const sessionEmail = state.status === 'authenticated' ? state.user.email : ''
+
+  async function signOut() {
+    if (isSigningOut) return
+    setIsSigningOut(true)
+    setSignOutError('')
+    try {
+      await endSession()
+      const session = await refresh()
+      if (session.status === 'signedOut') {
+        navigate('/auth/login', { replace: true })
+      } else if (session.status === 'authenticated') {
+        setSignOutError('The server still reports an active session. Sign out could not be confirmed.')
+      } else {
+        setSignOutError(session.status === 'unavailable'
+          ? session.message
+          : 'Session status could not be confirmed after sign out.')
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        const session = await refresh()
+        if (session.status === 'signedOut') {
+          navigate('/auth/login', { replace: true })
+          return
+        }
+      }
+      setSignOutError(error instanceof ApiError ? error.message : 'Sign out could not be completed. Try again.')
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
 
   return (
     <div className={`dashboard-shell dashboard-shell--${role.toLowerCase()}`}>
@@ -45,9 +80,10 @@ export function DashboardLayout({
           <div className="dashboard-topbar__account">
             {sessionEmail ? <span className="dashboard-topbar__email">{sessionEmail}</span> : null}
             <span className="role-badge">{role}</span>
-            <Button disabled title="Logout requires the unresolved CSRF bootstrap contract and backend integration" type="button" variant="ghost">Sign out — unavailable</Button>
+            <Button aria-busy={isSigningOut || undefined} data-student-sign-out={role === 'Student' ? '' : undefined} disabled={isSigningOut} onClick={signOut} type="button" variant="ghost">{isSigningOut ? 'Signing out…' : 'Sign out'}</Button>
           </div>
         </div>
+        {signOutError ? <p className="dashboard-signout-error" role="alert">{signOutError}</p> : null}
         <div className="dashboard-page">{children ?? <Outlet />}</div>
       </main>
     </div>

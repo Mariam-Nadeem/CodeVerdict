@@ -8,8 +8,16 @@ export type SessionState =
   | { status: 'unavailable'; message: string }
   | { status: 'authenticated'; user: AuthenticatedUser }
 
-export type SessionContextValue = { state: SessionState; refresh: () => void }
+export type SessionContextValue = { state: SessionState; refresh: () => Promise<SessionState> }
 export const SessionContext = createContext<SessionContextValue | null>(null)
+
+export async function runAuthRequestAndRefresh(
+  request: () => Promise<unknown>,
+  refresh: () => Promise<SessionState>,
+) {
+  await request()
+  return refresh()
+}
 
 export function dashboardHomePath(role: UserRole) {
   if (role === 'Admin') return '/admin/overview'

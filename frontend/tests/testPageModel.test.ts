@@ -4,6 +4,7 @@ import {
   filterTeacherTests,
   isValidTestWindow,
   matchesReleaseFilter,
+  updateSubmissionCap,
   type TeacherTestSummary,
 } from '../src/pages/teacher/testPageModel.ts'
 
@@ -34,5 +35,18 @@ describe('Teacher test page model', () => {
     assert.equal(isValidTestWindow('2026-12-16T10:00', '2026-12-16T11:00'), true)
     assert.equal(isValidTestWindow('2026-12-16T11:00', '2026-12-16T10:00'), false)
     assert.equal(isValidTestWindow('2026-12-16T10:00', '2026-12-16T10:00'), false)
+  })
+
+  it('updates the selected problem cap using a captured input value after the event target is cleared', async () => {
+    let currentTarget: { value: string } | null = { value: '3' }
+    const capturedValue = currentTarget.value
+    currentTarget = null
+    await Promise.resolve()
+
+    assert.equal(currentTarget, null)
+    assert.deepEqual(updateSubmissionCap({ problemA: '2' }, 'problemB', capturedValue), {
+      problemA: '2',
+      problemB: '3',
+    })
   })
 })

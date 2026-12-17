@@ -141,6 +141,15 @@
   opacity: 0.55;
 }
 
+.dashboard-signout-error {
+  margin: 0;
+  padding: 0.55rem clamp(1rem, 3vw, 2.5rem);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.875rem;
+}
+
 .role-badge {
   display: inline-flex;
   min-height: 2rem;
@@ -673,10 +682,48 @@
   gap: 1.25rem;
 }
 
+.student-test-list {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-test-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.8rem;
+  background: var(--color-surface);
+}
+
+.student-test-row > div { min-width: 0; }
+.student-test-row h3,
+.student-test-row p { margin: 0 0 0.35rem; }
+.student-test-row p { color: var(--color-text-secondary); font-size: 0.88rem; }
+
+.student-page-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.student-integration-notice > p { margin: 0 0 0.4rem; }
+.student-integration-notice > p:last-child { margin-bottom: 0; }
+
 .student-join-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+}
+
+.student-join-fields .ui-button {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .student-join-card > .ui-button {
@@ -742,6 +789,68 @@
   font-size: 0.9rem;
 }
 
+.student-markdown-content {
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.student-markdown-content :first-child { margin-top: 0; }
+.student-markdown-content :last-child { margin-bottom: 0; }
+.student-markdown-content pre,
+.student-example pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.6rem;
+  background: var(--color-surface-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.student-example {
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface-muted);
+}
+
+.student-example h3,
+.student-example h4 { margin: 0.5rem 0; color: var(--color-text-primary); }
+.student-example pre { margin: 0.35rem 0 0.75rem; }
+
+.student-submission-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+
+.student-submission-detail > div {
+  min-width: 0;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.student-submission-detail dt { color: var(--color-text-primary); font-weight: 650; }
+.student-submission-detail dd { margin: 0.3rem 0 0; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+
+.student-test-start-panel {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface-muted);
+}
+
+.student-test-start-panel p { margin: 0; color: var(--color-text-secondary); font-size: 0.88rem; }
+
 .student-editor-toolbar {
   display: flex;
   align-items: end;
@@ -796,6 +905,118 @@
   gap: 1.15rem;
 }
 
+.admin-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.admin-overview-card {
+  align-content: start;
+  min-width: 0;
+}
+
+.admin-overview-wide {
+  grid-column: 1 / -1;
+}
+
+.admin-health-value {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  color: var(--color-text-primary);
+  font-weight: 650;
+}
+
+.admin-health-indicator {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--color-accent-strong);
+  box-shadow: 0 0 0 0.22rem var(--color-surface-muted);
+}
+
+.admin-overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.admin-overview-services {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.admin-overview-services > div {
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface-muted);
+}
+
+.admin-overview-services dt {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.admin-overview-services dd {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.admin-overview-metrics > div {
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface-muted);
+}
+
+.admin-overview-metrics dt {
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+}
+
+.admin-overview-metrics dd {
+  margin: 0.3rem 0 0;
+  color: var(--color-text-primary);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.admin-resource-state {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .admin-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-overview-wide {
+    grid-column: auto;
+  }
+
+  .admin-overview-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-overview-services {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .teacher-authoring-heading,
 .admin-section-heading {
   display: grid;
@@ -828,6 +1049,28 @@
 .admin-disabled-actions .ui-button:disabled {
   cursor: not-allowed;
   opacity: 0.65;
+}
+
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.admin-success-notice,
+.admin-error-notice {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 0.7rem;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-error-notice {
+  border-color: var(--lavender-dusk-plum);
 }
 
 .temporary-case-list {
@@ -965,6 +1208,10 @@
 @media (max-width: 560px) {
   .student-join-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-test-row {
+    flex-direction: column;
   }
 
   .student-editor-toolbar {
@@ -1652,7 +1899,8 @@
   }
 
   .submissions-filters,
-  .submission-detail-fields {
+  .submission-detail-fields,
+  .student-submission-detail {
     grid-template-columns: minmax(0, 1fr);
   }
 

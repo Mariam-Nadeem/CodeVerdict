@@ -4,6 +4,7 @@ import { AuthLayout } from '../layouts/AuthLayout'
 import { StudentLayout } from '../layouts/StudentLayout'
 import { TeacherLayout } from '../layouts/TeacherLayout'
 import { NotFoundPage } from '../pages/errors/NotFoundPage'
+import { EMAIL_VERIFICATION_LINK_PATH, EMAIL_VERIFICATION_PATH } from './authPaths'
 import { AdminLoginPage } from '../pages/auth/AdminLoginPage'
 import { EmailVerificationPage } from '../pages/auth/EmailVerificationPage'
 import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage'
@@ -18,7 +19,7 @@ import { CreateTestPage } from '../pages/teacher/CreateTestPage'
 import { SubmissionsPage } from '../pages/teacher/SubmissionsPage'
 import { SubmissionDetailPage } from '../pages/teacher/SubmissionDetailPage'
 import { DraftsPage } from '../pages/teacher/DraftsPage'
-import { StudentResultsPage, StudentSubmissionsPage, StudentTestOverviewPage, StudentTestsPage } from '../pages/student/StudentTestsPage'
+import { StudentResultsPage, StudentSubmissionDetailPage, StudentSubmissionsPage, StudentTestOverviewPage, StudentTestsPage } from '../pages/student/StudentTestsPage'
 import { StudentSolvePage } from '../pages/student/StudentSolvePage'
 import {
   EditProblemPage,
@@ -53,9 +54,13 @@ export function AppRoutes() {
         <Route element={<AdminLoginPage />} path="admin-login" />
         <Route element={<RegistrationPage />} path="register" />
         <Route element={<InvitationAcceptancePage />} path="accept-invitation" />
-        <Route element={<EmailVerificationPage />} path="verify-email" />
+        <Route element={<EmailVerificationPage />} path={EMAIL_VERIFICATION_PATH} />
         <Route element={<ForgotPasswordPage />} path="forgot-password" />
         <Route element={<ResetPasswordPage />} path="reset-password" />
+      </Route>
+
+      <Route element={<AuthLayout />} path={EMAIL_VERIFICATION_LINK_PATH}>
+        <Route element={<EmailVerificationPage />} index />
       </Route>
 
       <Route element={<StudentLayout />} path="/student">
@@ -64,6 +69,7 @@ export function AppRoutes() {
         <Route element={<StudentTestOverviewPage />} path="tests/:testId" />
         <Route element={<StudentSolvePage />} path="tests/:testId/problems/:problemId" />
         <Route element={<StudentSubmissionsPage />} path="submissions" />
+        <Route element={<StudentSubmissionDetailPage />} path="submissions/:submissionId" />
         <Route element={<StudentResultsPage />} path="results" />
       </Route>
 

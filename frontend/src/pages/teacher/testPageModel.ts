@@ -46,3 +46,7 @@ export function isValidTestWindow(opensAt: string, closesAt: string) {
   const closes = new Date(closesAt).getTime()
   return Number.isFinite(opens) && Number.isFinite(closes) && opens < closes
 }
+
+export function updateSubmissionCap(caps: Record<string, string>, problemId: string, value: string) {
+  return { ...caps, [problemId]: value }
+}

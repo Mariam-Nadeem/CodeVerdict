@@ -1,17 +1,20 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { isValidTestWindow, testJoinModes } from './testPageModel'
+import { isValidTestWindow, testJoinModes, updateSubmissionCap } from './testPageModel'
+import { apiPost, ApiError } from '../../api/client'
 
 const availableLanguages = ['Python', 'C++', 'JavaScript'] as const
 type JoinMode = (typeof testJoinModes)[number] | ''
 
 export function CreateTestPage() {
+  const navigate = useNavigate()
   const [title, setTitle] = useState('')
   const [selectedProblemIds, setSelectedProblemIds] = useState<string[]>([])
+  const [submissionCaps, setSubmissionCaps] = useState<Record<string, string>>({})
   const [opensAt, setOpensAt] = useState('')
   const [closesAt, setClosesAt] = useState('')
   const [durationSeconds, setDurationSeconds] = useState('')
@@ -24,6 +27,8 @@ export function CreateTestPage() {
   const [joinPassword, setJoinPassword] = useState('')
   const [standingsEnabled, setStandingsEnabled] = useState<'yes' | 'no' | ''>('')
   const [allowAiFeedback, setAllowAiFeedback] = useState<'yes' | 'no' | ''>('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   const validWindow = isValidTestWindow(opensAt, closesAt)
   const usesCodeJoin = joinMode === 'Code' || joinMode === 'Both'
@@ -34,20 +39,54 @@ export function CreateTestPage() {
       : [...current, language])
   }
 
+  async function saveDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true); setError('')
+    const codeJoin = joinMode === 'Code' || joinMode === 'Both'
+    const accessCodeValid = !codeJoin || /^[a-zA-Z0-9_-]{6,64}$/.test(accessCode)
+    if (!accessCodeValid) { setError('Access codes must contain 6–64 ASCII letters, numbers, underscores or hyphens.'); setBusy(false); return }
+    if (joinPassword && (joinPassword.length < 15 || joinPassword.length > 128 || !/\S/.test(joinPassword))) { setError('An optional join password must be 15–128 characters and include a non-whitespace character.'); setBusy(false); return }
+    if (wrongPenalty.trim() && !/^\d{1,12}(\.\d{1,6})?$/.test(wrongPenalty)) { setError('Wrong-attempt penalty must be a nonnegative number with at most six decimal places.'); setBusy(false); return }
+    if (selectedProblemIds.some((id) => !/^[1-9]\d*$/.test(submissionCaps[id] ?? ''))) { setError('Enter a positive integer submission cap for every selected problem.'); setBusy(false); return }
+    try {
+      const created = await apiPost<{ id: string; version: number }>('/teacher/tests', {
+        title: title.trim(),
+        opensAt: new Date(opensAt).toISOString(),
+        closesAt: new Date(closesAt).toISOString(),
+        durationSeconds: Number(durationSeconds),
+        allowedLanguages: languages.map((item) => item === 'C++' ? 'cpp' : item.toLowerCase()),
+        problemVersionIds: selectedProblemIds,
+        submissionCaps: Object.fromEntries(selectedProblemIds.map((id) => [id, Number(submissionCaps[id])])),
+        scoring,
+        selection,
+        ...(wrongPenalty.trim() ? { wrongPenalty: Number(wrongPenalty) } : {}),
+        joinMode: joinMode.toLowerCase(),
+        accessCode: codeJoin ? accessCode : null,
+        ...(joinPassword ? { password: joinPassword } : {}),
+        assignedStudentIds: [],
+        standingsEnabled: standingsEnabled === 'yes',
+        allowAiFeedback: allowAiFeedback === 'yes',
+      })
+      navigate(`/teacher/tests/${encodeURIComponent(created.id)}`)
+    } catch (reason) {
+      setError(reason instanceof ApiError ? reason.message : 'The test draft could not be saved. Try again.')
+    } finally { setBusy(false) }
+  }
+
   return (
     <div className="page-stack create-test-page">
       <PageHeading
         actions={<Link className="ui-button ui-button--secondary" to="/teacher/tests">Back to Tests</Link>}
-        description="Configure the test structure and participation options. This page does not save or publish tests."
+        description="Configure a test draft using the authenticated Teacher API. Publishing remains unavailable until verified execution is ready."
         eyebrow="Teacher authoring"
         title="Create Test"
       />
 
       <div className="test-configuration-notice" role="status">
-        <strong>Frontend configuration only.</strong> Saving and publishing will be available after backend integration.
+        <strong>Backend integration is active.</strong> Saving creates a draft. This API does not provide selectable published version IDs or assigned student choices yet, and publication is blocked.
       </div>
 
-      <form className="create-test-form" onSubmit={(event) => event.preventDefault()}>
+      <form className="create-test-form" onSubmit={(event) => void saveDraft(event)}>
         <Card className="test-form-section">
           <div className="test-form-section__heading"><p>Section 1</p><h2>Test details</h2><span>Set a title and choose published problem versions.</span></div>
           <FormField id="test-title" label="Test title" hint="Give this test a clear title for staff and participants.">
@@ -58,13 +97,16 @@ export function CreateTestPage() {
             <select aria-describedby="test-problems-description" disabled id="test-problems" multiple onChange={(event) => setSelectedProblemIds(Array.from(event.currentTarget.selectedOptions, (option) => option.value))} value={selectedProblemIds}>
               <option value="">No published problem versions are available</option>
             </select>
-            <p className="form-field__message" id="test-problems-description">Published problem versions will be selectable when backend data is connected. Hidden cases and expected outputs are not exposed here.</p>
+              <p className="form-field__message" id="test-problems-description">The current problem API does not expose published version UUIDs needed by this endpoint. No published versions are selectable. Hidden cases and expected outputs are not exposed here.</p>
           </div>
           <fieldset className="test-form-subsection">
             <legend>Per-problem submission caps</legend>
             {selectedProblemIds.length ? selectedProblemIds.map((problemId) => (
               <FormField id={`test-cap-${problemId}`} key={problemId} label={`Submission cap for ${problemId}`}>
-                <input min="1" type="number" />
+                <input min="1" onChange={(event) => {
+                  const value = event.currentTarget.value
+                  setSubmissionCaps((current) => updateSubmissionCap(current, problemId, value))
+                }} type="number" value={submissionCaps[problemId] ?? ''} />
               </FormField>
             )) : <p className="form-field__message">Select published problem versions to configure a cap for each one.</p>}
           </fieldset>
@@ -126,7 +168,7 @@ export function CreateTestPage() {
           {usesCodeJoin ? (
             <div className="test-form-grid">
               <FormField id="test-access-code" label="Access code" hint="Code distribution and eligibility are enforced by the server after integration.">
-                <input autoComplete="off" id="test-access-code" onChange={(event) => setAccessCode(event.currentTarget.value)} placeholder="Enter an access code" value={accessCode} />
+                <input autoComplete="off" id="test-access-code" maxLength={64} minLength={6} onChange={(event) => setAccessCode(event.currentTarget.value)} placeholder="Enter an access code" value={accessCode} />
               </FormField>
               <FormField id="test-join-password" label="Join password (optional)" hint="Password remains in this page’s memory only and is not sent or stored.">
                 <input autoComplete="new-password" id="test-join-password" onChange={(event) => setJoinPassword(event.currentTarget.value)} type="password" value={joinPassword} />
@@ -136,7 +178,7 @@ export function CreateTestPage() {
           {joinMode === 'Assigned' || joinMode === 'Both' ? (
             <div className="test-assignment-empty" role="status">
               <h3>Assigned students</h3>
-              <p>Student records are unavailable until backend integration. No sample students are displayed or selectable.</p>
+          <p>The backend has no Teacher-facing student directory API. No sample students are displayed or selectable.</p>
             </div>
           ) : null}
         </Card>
@@ -147,9 +189,10 @@ export function CreateTestPage() {
           <RadioChoiceGroup id="test-ai-feedback" label="Allow AI feedback for students" value={allowAiFeedback} onChange={setAllowAiFeedback} />
         </Card>
 
+        {error ? <p className="admin-error-notice" role="alert">{error}</p> : null}
         <div className="create-test-footer">
-          <p>Configuration is held only in this page and is not saved. Backend integration is required before a test can be created or published.</p>
-          <Button disabled type="button">Save test — unavailable</Button>
+          <p>Save creates a backend draft only. Student publication and execution are unavailable.</p>
+          <Button disabled={busy || !validWindow || !title.trim() || !opensAt || !closesAt || !durationSeconds || !languages.length || !scoring || !selection || !joinMode || !standingsEnabled || !allowAiFeedback} type="submit">{busy ? 'Saving…' : 'Save test draft'}</Button>
         </div>
       </form>
     </div>

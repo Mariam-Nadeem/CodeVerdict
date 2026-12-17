@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 
+export function tokenFromFragment(hash: string) {
+  return new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash).get('token') ?? ''
+}
+
 export function useUrlFragmentToken() {
   const [token] = useState(() => {
     if (typeof window === 'undefined') return ''
-    return new URLSearchParams(window.location.hash.slice(1)).get('token') ?? ''
+    return tokenFromFragment(window.location.hash)
   })
 
   useEffect(() => {

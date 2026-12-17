@@ -1,103 +1,45 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useRemoteLoader } from '../../api/useRemoteResource'
+import { loadTeacherSubmissions } from '../../api/teacherReview'
 import { PageHeading } from '../../components/common/PageHeading'
 import { Card } from '../../components/ui/Card'
-import {
-  filterSubmissions,
-  submissionStates,
-  submissionVerdicts,
-  type SubmissionState,
-  type SubmissionVerdict,
-} from './submissionModel'
+import { submissionVerdicts, type SubmissionVerdict } from './submissionModel'
 
-// The API contract currently defines test-scoped submissions only; do not fabricate global rows.
-const submissions: import('./submissionModel').SubmissionSummary[] = []
+const jobStates = ['pending', 'leased', 'retry', 'exhausted', 'succeeded'] as const
+type JobState = (typeof jobStates)[number]
 
 export function SubmissionsPage() {
+  const [testId, setTestId] = useState('')
+  const [cursor, setCursor] = useState('')
   const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<'all' | SubmissionState>('all')
+  const [status, setStatus] = useState<'all' | JobState>('all')
   const [verdict, setVerdict] = useState<'all' | SubmissionVerdict>('all')
-  const [reviewFlags, setReviewFlags] = useState<'all' | 'withFlags' | 'withoutFlags'>('all')
+  const resource = useRemoteLoader(`${testId}|${cursor}`, loadTeacherSubmissions)
+  const hasRows = resource.state.status === 'loaded' && resource.state.data.kind === 'submissions' && resource.state.data.items.length > 0
+  const filtered = useMemo(() => (resource.state.status === 'loaded' && resource.state.data.kind === 'submissions' ? resource.state.data.items : []).filter((item) => {
+    const normalized = query.trim().toLocaleLowerCase()
+    return (!normalized || item.id.toLocaleLowerCase().includes(normalized) || item.student.toLocaleLowerCase().includes(normalized) || item.problemId.toLocaleLowerCase().includes(normalized))
+      && (status === 'all' || item.status === status)
+      && (verdict === 'all' || item.verdict === verdict)
+  }), [resource.state, query, status, verdict])
 
-  const filteredSubmissions = useMemo(
-    () => filterSubmissions(submissions, { query, status, verdict, reviewFlags }),
-    [query, status, verdict, reviewFlags],
-  )
-  const hasFilters = Boolean(query.trim() || status !== 'all' || verdict !== 'all' || reviewFlags !== 'all')
-
-  return (
-    <div className="page-stack submissions-page">
-      <PageHeading
-        description="Review submission status, execution verdicts, scores and flags."
-        eyebrow="Teacher review"
-        title="Submissions"
-      />
-
-      <Card className="submissions-card">
-        <div className="submissions-toolbar">
-          <div className="problem-bank-toolbar__heading">
-            <h2>Submission list</h2>
-            <p>Search by student or problem, then narrow by documented status, verdict or flags.</p>
-          </div>
-          <div className="submissions-filters">
-            <label className="problem-bank-filter submissions-filter--search" htmlFor="submission-search">
-              <span>Search student or problem</span>
-              <input autoComplete="off" id="submission-search" onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Enter a student or problem" type="search" value={query} />
-            </label>
-            <label className="problem-bank-filter" htmlFor="submission-status-filter">
-              <span>Status</span>
-              <select id="submission-status-filter" onChange={(event) => setStatus(event.currentTarget.value as 'all' | SubmissionState)} value={status}>
-                <option value="all">All statuses</option>
-                {submissionStates.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
-            </label>
-            <label className="problem-bank-filter" htmlFor="submission-verdict-filter">
-              <span>Verdict</span>
-              <select id="submission-verdict-filter" onChange={(event) => setVerdict(event.currentTarget.value as 'all' | SubmissionVerdict)} value={verdict}>
-                <option value="all">All verdicts</option>
-                {submissionVerdicts.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
-            </label>
-            <label className="problem-bank-filter" htmlFor="submission-review-filter">
-              <span>Review flags</span>
-              <select id="submission-review-filter" onChange={(event) => setReviewFlags(event.currentTarget.value as typeof reviewFlags)} value={reviewFlags}>
-                <option value="all">All submissions</option>
-                <option value="withFlags">With flags</option>
-                <option value="withoutFlags">Without flags</option>
-              </select>
-            </label>
-          </div>
+  return <div className="page-stack submissions-page">
+    <PageHeading description="Review submissions returned for a staff-authorized test." eyebrow="Teacher review" title="Submissions" />
+    <Card className="submissions-card">
+      <div className="teacher-integration-notice" role="status">Submission lists are test-scoped. This API returns student and problem IDs, job status, verdict and grade; names and review flags are not returned.</div>
+      {resource.state.status === 'loaded' && resource.state.data.kind === 'select-test' ? <label className="problem-bank-filter" htmlFor="submissions-test-select"><span>Select a test</span><select id="submissions-test-select" onChange={(event) => { setTestId(event.currentTarget.value); setCursor('') }} value=""><option value="">Choose one of your tests</option>{resource.state.data.tests.map((item) => <option key={item.id} value={item.id}>{item.title} · {item.status}</option>)}</select></label> : null}
+      {resource.state.status === 'loading' ? <p aria-live="polite" className="teacher-integration-notice">Loading staff-authorized submissions…</p> : null}
+      {resource.state.status === 'error' || resource.state.status === 'unavailable' ? <p className="admin-error-notice" role="alert">{resource.state.message}</p> : null}
+      {resource.state.status === 'loaded' && resource.state.data.kind === 'submissions' ? <>
+        <div className="submissions-filters">
+          <label className="problem-bank-filter" htmlFor="submission-search"><span>Search ID</span><input id="submission-search" onChange={(event) => setQuery(event.currentTarget.value)} type="search" value={query} /></label>
+          <label className="problem-bank-filter" htmlFor="submission-status-filter"><span>Execution status</span><select id="submission-status-filter" onChange={(event) => setStatus(event.currentTarget.value as typeof status)} value={status}><option value="all">All statuses</option>{jobStates.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+          <label className="problem-bank-filter" htmlFor="submission-verdict-filter"><span>Verdict</span><select id="submission-verdict-filter" onChange={(event) => setVerdict(event.currentTarget.value as typeof verdict)} value={verdict}><option value="all">All verdicts</option>{submissionVerdicts.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
         </div>
-
-        {filteredSubmissions.length > 0 ? (
-          <div aria-label="Teacher submissions" className="problem-table-scroll" role="region" tabIndex={0}>
-            <table className="problem-table submissions-table">
-              <caption className="visually-hidden">Submission IDs, students, problems, statuses, verdicts, scores and flags</caption>
-              <thead><tr><th scope="col">Submission</th><th scope="col">Student</th><th scope="col">Problem</th><th scope="col">Status</th><th scope="col">Verdict</th><th scope="col">Score</th><th scope="col">Flags</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
-              <tbody>{filteredSubmissions.map((submission) => (
-                <tr key={submission.id}>
-                  <th className="problem-table__title" scope="row">{submission.id}</th>
-                  <td>{submission.student}</td>
-                  <td>{submission.problem}</td>
-                  <td>{submission.status}</td>
-                  <td>{submission.verdict ?? 'Pending'}</td>
-                  <td>{submission.score ?? '—'}</td>
-                  <td>{submission.flags.length}</td>
-                  <td><Link aria-label={`Open submission ${submission.id}`} className="text-link" to={`/teacher/submissions/${encodeURIComponent(submission.id)}`}>Open</Link></td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="problem-bank-empty" role="status">
-            <span aria-hidden="true" className="problem-bank-empty__mark">CV</span>
-            <h3>{hasFilters ? 'No matching submissions' : 'No submissions to display'}</h3>
-            <p>{hasFilters
-              ? 'No loaded submission records match the current search and filters.'
-              : 'Submission records are not loaded. The documented listing is test-scoped; an authorized test context and backend integration are needed before rows can appear.'}</p>
-          </div>
-        )}
-      </Card>
-    </div>
-  )
+        {filtered.length ? <div aria-label="Teacher submissions" className="problem-table-scroll" role="region" tabIndex={0}><table className="problem-table submissions-table"><caption className="visually-hidden">Staff-authorized submissions for the selected test</caption><thead><tr><th scope="col">Submission</th><th scope="col">Student ID</th><th scope="col">Problem ID</th><th scope="col">Execution status</th><th scope="col">Verdict</th><th scope="col">Score</th><th scope="col">Latest grade</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead><tbody>{filtered.map((item) => <tr key={item.id}><th className="problem-table__title" scope="row">{item.id}</th><td>{item.student}</td><td>{item.problemId}</td><td>{item.status}</td><td>{item.verdict ?? 'Not available'}</td><td>{item.score ?? '—'}</td><td>{item.gradeScore ?? '—'}</td><td><Link className="text-link" to={`/teacher/submissions/${encodeURIComponent(item.id)}`}>Open</Link></td></tr>)}</tbody></table></div> : <div className="problem-bank-empty" role="status"><h3>{hasRows ? 'No matching submissions' : 'No submissions returned'}</h3><p>{hasRows ? 'No authorized submission rows match these filters.' : 'The backend returned no submission rows for this test. No sample records are displayed.'}</p></div>}
+        {resource.state.data.nextCursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor(resource.state.status === 'loaded' && resource.state.data.kind === 'submissions' ? resource.state.data.nextCursor ?? '' : '')} type="button">Next page</button> : null}
+      </> : null}
+    </Card>
+  </div>
 }

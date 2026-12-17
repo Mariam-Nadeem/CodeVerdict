@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiError, apiGet } from '../api/client'
 import { SessionContext, type AuthenticatedUser, type SessionState } from './session'
 
@@ -10,35 +10,57 @@ function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
     && (candidate.role === 'Admin' || candidate.role === 'Teacher' || candidate.role === 'Student')
 }
 
+async function readSession(signal: AbortSignal): Promise<SessionState> {
+  try {
+    const data = await apiGet<unknown>('/me', signal)
+    return isAuthenticatedUser(data)
+      ? { status: 'authenticated', user: data }
+      : { status: 'unavailable', message: 'The session service returned an unexpected response.' }
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return { status: 'unavailable', message: 'Session refresh was interrupted.' }
+    }
+    if (error instanceof ApiError && error.status === 401) return { status: 'signedOut' }
+    return {
+      status: 'unavailable',
+      message: error instanceof Error ? error.message : 'Session status is unavailable.',
+    }
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [generation, setGeneration] = useState(0)
   const [state, setState] = useState<SessionState>({ status: 'loading' })
-  const refresh = useCallback(() => {
+  const requestId = useRef(0)
+  const activeController = useRef<AbortController | null>(null)
+
+  const refresh = useCallback(async (): Promise<SessionState> => {
+    const currentRequestId = ++requestId.current
+    activeController.current?.abort()
+    const controller = new AbortController()
+    activeController.current = controller
     setState({ status: 'loading' })
-    setGeneration((current) => current + 1)
+
+    const nextState = await readSession(controller.signal)
+
+    if (requestId.current === currentRequestId) setState(nextState)
+    return nextState
   }, [])
 
   useEffect(() => {
+    const currentRequestId = ++requestId.current
     const controller = new AbortController()
-    apiGet<unknown>('/me', controller.signal).then((data) => {
-      if (!isAuthenticatedUser(data)) {
-        setState({ status: 'unavailable', message: 'The session service returned an unexpected response.' })
-        return
-      }
-      setState({ status: 'authenticated', user: data })
-    }).catch((error: unknown) => {
-      if (error instanceof DOMException && error.name === 'AbortError') return
-      if (error instanceof ApiError && error.status === 401) {
-        setState({ status: 'signedOut' })
-      } else {
-        setState({
-          status: 'unavailable',
-          message: error instanceof Error ? error.message : 'Session status is unavailable.',
-        })
-      }
+    activeController.current = controller
+    void readSession(controller.signal).then((nextState) => {
+      if (requestId.current !== currentRequestId) return
+      activeController.current = null
+      setState(nextState)
     })
-    return () => controller.abort()
-  }, [generation])
+    return () => {
+      requestId.current += 1
+      activeController.current?.abort()
+      activeController.current = null
+    }
+  }, [refresh])
 
   const value = useMemo(() => ({ state, refresh }), [state, refresh])
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

@@ -9,18 +9,21 @@ import {
   type TestJoinMode,
   type TestLifecycleStatus,
 } from './testPageModel'
-
-// Test records are intentionally absent until an authorized backend integration is available.
-const tests: [] = []
+import { useRemoteLoader } from '../../api/useRemoteResource'
+import { loadTeacherTestPage } from '../../api/teacherContracts'
 
 export function TestsPage() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<'all' | TestLifecycleStatus>('all')
   const [joinMode, setJoinMode] = useState<'all' | TestJoinMode>('all')
   const [release, setRelease] = useState<'all' | 'none' | 'results' | 'standings' | 'both'>('all')
+  const [cursor, setCursor] = useState('')
+  const params = new URLSearchParams({ limit: '25' })
+  if (cursor) params.set('cursor', cursor)
+  const testPage = useRemoteLoader(`/teacher/tests?${params}`, loadTeacherTestPage)
   const filteredTests = useMemo(
-    () => filterTeacherTests(tests, { query, status, joinMode, release }),
-    [query, status, joinMode, release],
+    () => filterTeacherTests(testPage.state.status === 'loaded' ? testPage.state.data.items : [], { query, status, joinMode, release }),
+    [testPage.state, query, status, joinMode, release],
   )
   const hasFilters = Boolean(query.trim() || status !== 'all' || joinMode !== 'all' || release !== 'all')
 
@@ -34,6 +37,7 @@ export function TestsPage() {
       />
 
       <Card className="teacher-tests-card">
+        <div className="teacher-integration-notice" role="status">Test summaries and settings are loaded from the authenticated Teacher APIs. This backend currently exposes drafts only; publication is blocked until verified execution is available.</div>
         <div className="teacher-tests-toolbar">
           <div className="problem-bank-toolbar__heading">
             <h2>Test list</h2>
@@ -71,6 +75,8 @@ export function TestsPage() {
           </div>
         </div>
 
+        {testPage.state.status === 'loading' ? <p aria-live="polite" className="teacher-integration-notice">Loading your tests…</p> : null}
+        {testPage.state.status === 'unavailable' || testPage.state.status === 'error' ? <p className="admin-error-notice" role="alert">{testPage.state.message}</p> : null}
         {filteredTests.length ? (
           <div aria-label="Teacher tests" className="problem-table-scroll" role="region" tabIndex={0}>
             <table className="problem-table teacher-tests-table">
@@ -93,11 +99,12 @@ export function TestsPage() {
             <span aria-hidden="true" className="problem-bank-empty__mark">CV</span>
             <h3>{hasFilters ? 'No matching tests' : 'Your test list is ready'}</h3>
             <p>{hasFilters
-              ? 'No loaded test records match the current search and filters.'
-              : 'Test records will appear here after backend integration. No sample tests or statistics are shown.'}</p>
+              ? 'The backend returned no test records matching these filters.'
+              : 'The backend returned no test summaries for this account. No sample tests or statistics are shown.'}</p>
             {!hasFilters ? <Link className="text-link" to="/teacher/tests/new">Configure a test</Link> : null}
           </div>
         )}
+        {testPage.state.status === 'loaded' && testPage.state.data.nextCursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor(testPage.state.status === 'loaded' ? testPage.state.data.nextCursor ?? '' : '')} type="button">Next page</button> : null}
       </Card>
     </div>
   )
