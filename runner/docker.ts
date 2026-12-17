@@ -158,12 +158,27 @@ export async function execute(
   )
     throw RangeError();
   let payload: Buffer = Buffer.from(source);
-  {
+  if (language === "cpp") {
     const result = await stage(language, payload, "", 10000, 512, true, signal);
     if (result.reason !== "exit") return result;
-    if (language === "cpp") payload = result.stdout;
+    payload = result.stdout;
   }
-  return stage(language, payload, input, ms, memory, false, signal);
+  const result = await stage(
+    language,
+    payload,
+    input,
+    ms,
+    memory,
+    false,
+    signal,
+  );
+  // Interpreters parse before executing. Classify a nonzero exit with a
+  // separate syntax check, without trusting submitted diagnostics.
+  if (language !== "cpp" && result.reason === "runtime") {
+    const syntax = await stage(language, payload, "", 10000, 512, true, signal);
+    if (syntax.reason !== "exit") return syntax;
+  }
+  return result;
 }
 
 export const dockerRunner: Runner = {

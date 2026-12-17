@@ -1,0 +1,28 @@
+python Accepted
+javascript Wrong Answer
+cpp Compilation Error
+python Runtime Error
+python Time Limit Exceeded
+python Memory Limit Exceeded
+python Output Limit Exceeded
+python Wrong Answer
+python Compilation Error
+javascript Accepted
+javascript Compilation Error
+javascript Runtime Error
+javascript Time Limit Exceeded
+javascript Memory Limit Exceeded
+javascript Output Limit Exceeded
+cpp Accepted
+cpp Wrong Answer
+cpp Runtime Error
+cpp Time Limit Exceeded
+cpp Memory Limit Exceeded
+cpp Output Limit Exceeded
+python Internal Error
+reference passed
+python passed
+javascript passed
+cpp passed
+containment checks passed
+bounded process, network, environment, workspace and disposal checks passed

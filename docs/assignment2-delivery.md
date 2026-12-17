@@ -70,3 +70,11 @@ JOB-01–03 partial. `bash infra/live-queue.sh` exited 0 with cached images, hos
     succeeded     2      Wrong Answer
 
 Python recovered from one injected fault. Oversized source exhausted retries. C++ recovered from a manually expired lease. Temporary services stopped successfully. No process kill, full schema, student route, grade or per-case persistence proof. Keep execution gated.
+
+## 17 December 2026 • Verified backend evidence
+
+Mariam accepted e99935e within its tested scope. Checkpoint 71c721a connects the disposable API fixture to BullMQ and Docker. Later runs extend the fixture with mock-only AI and expiry. See [journey output](evidence/extended-journey.txt), [regression summaries](evidence/regression.txt) and [runner output](evidence/runner.txt). The text files contain selected command output with terminal color and temporary resource names excluded. Human review pending.
+
+* QA-04/05, JOB-01–03, SEC-02/03. `node runner/verdicts.ts` and `node runner/check.ts` passed. All seven program verdicts in Python, JavaScript and C++ plus an invalid worker request. Restriction probes include bounded child processes and disk writes. These controlled examples do not certify arbitrary hostile execution.
+* QA-01–09, SUB-01/02, AI-01–05, MAIL-01. `CV_RECOVERY=yes bash infra/academic.sh` passed. Real Express routes through Supertest, PostgreSQL, Redis, BullMQ, Docker, Mailpit and a local model double. SIGTERM during a lease and a successful retry were verified. The test updates the disposable participant deadline and expiry schedule, calls the expiry handler twice and checks exactly one new submission. It advances the assessment close time before release. It directly invokes the AI and mail handlers. Student response checks include a hidden sentinel, role denial and unreleased results. Full browser, logging and prompt leakage coverage remains open.
+* QA-15. Docker tools image built from current backend sources. Serial Vitest with `--configLoader native --no-cache --maxWorkers=1` passed all 120 unit tests. `CV_TOOLS_TAG=delivery bash infra/check-delivery.sh` passed 20 integration tests plus repeated migration, draft seed and privilege checks. Existing 137 tests included. TypeScript, ESLint and targeted Prettier checks passed. The PostgreSQL adapter emitted a concurrent-query deprecation warning.

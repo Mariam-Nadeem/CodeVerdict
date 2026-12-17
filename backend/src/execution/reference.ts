@@ -8,7 +8,7 @@ import { limits, type ReferenceCheck } from './judge.ts';
 export async function referenceCheck(
   tx: Tx,
   key: Buffer,
-  lease: Lease,
+  lease: Pick<Lease, 'kind' | 'version' | 'logical_key'>,
 ): Promise<ReferenceCheck> {
   if (lease.kind !== 'reference') throw new Error('Unexpected task');
   const snapshot = await tx.problem_version.findUniqueOrThrow({

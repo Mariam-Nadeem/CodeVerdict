@@ -1,3 +1,4 @@
+import { academicMock } from './academic.ts';
 import { randomUUID } from 'node:crypto';
 import type { Tx } from '../auth/store.ts';
 import type { PrismaClient } from '../generated/prisma/client.ts';
@@ -9,6 +10,12 @@ import { provider, type Provider } from './provider.ts';
 import type { Language } from '../execution/judge.ts';
 
 export function configured(env: NodeJS.ProcessEnv): Provider | undefined {
+  if (
+    env.AI_MOCK === 'pairs' &&
+    env.NODE_ENV === 'test' &&
+    env.CV_DISPOSABLE === 'yes'
+  )
+    return academicMock;
   if (!env.AI_ENDPOINT) return;
   const hashes = env.AI_APPROVED_SHA256?.split(',') ?? [];
   check(
@@ -136,7 +143,7 @@ export async function processOne(
   }
   await db.$transaction(async (tx) => {
     const saved =
-      await tx.$executeRaw`UPDATE ai_work SET result=${seal(key, id + 'result', result)} WHERE id=${id}::uuid AND fence=${fence} AND result IS NULL AND due>clock_timestamp()`;
+      await tx.$executeRaw`UPDATE ai_work SET result=${seal(key, id + 'result', client === academicMock ? { ...result, mock: true, model: client.model } : result)},due=clock_timestamp() WHERE id=${id}::uuid AND fence=${fence} AND result IS NULL AND due>clock_timestamp()`;
     check(saved);
     if (attempt && 'score' in result) {
       const score = (v.marks * result.score) / 100;

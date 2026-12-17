@@ -1,3 +1,4 @@
+import { academic } from '../execution/gate.ts';
 import type { Router } from 'express';
 import type { Auth } from '../auth/router.ts';
 import { check, id, fields, integer } from '../staff.ts';
@@ -22,6 +23,19 @@ export function proposals(r: Router, { db, caseKey }: Auth) {
         },
       });
       check(current, 'NOT_FOUND', 404);
+      if (academic())
+        check(
+          await tx.execution_job.count({
+            where: {
+              version: current.id,
+              kind: 'reference',
+              state: 'succeeded',
+              verdict: 'Accepted',
+            },
+          }),
+          'VERIFICATION_REQUIRED',
+          409,
+        );
       const [row] = await tx.$queryRaw<
         { id: string }[]
       >`INSERT INTO ai_work(version) VALUES(${current.id}::uuid) RETURNING id`;
@@ -41,11 +55,17 @@ export function proposals(r: Router, { db, caseKey }: Auth) {
     const rows = await db.$queryRaw<
       { id: string; decision: string | null; sealed: Uint8Array }[]
     >`SELECT id,decision,sealed FROM ai_input WHERE work=${job}::uuid ORDER BY id`;
+    const result = w.result
+      ? open<{ state: string; mock?: boolean }>(
+          caseKey,
+          job + 'result',
+          w.result,
+        )
+      : undefined;
     res.json({
       version: w.number,
-      state: w.result
-        ? open<{ state: string }>(caseKey, job + 'result', w.result).state
-        : 'pending',
+      state: result?.state ?? 'pending',
+      ...(result?.mock ? { mock: true } : {}),
       inputs: rows.map((row) => ({
         id: row.id,
         decision: row.decision,

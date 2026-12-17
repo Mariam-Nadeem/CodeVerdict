@@ -193,3 +193,15 @@ The script provisions fresh temporary data, invokes Express through Supertest, r
 | Teacher | PATCH /teacher/submissions/{id}/grade | Send version starting at zero, score and reason. |
 | Teacher | POST /teacher/tests/{id}/release | Send version and results true after close and grading. |
 | Student | GET /tests/{id}/results | Released problem scores, feedback and total. The Mailpit message links to results. |
+
+### Reviewed case generation and mock grading
+
+AI-01–05. The disposable demo uses the deterministic local provider `mock-pairs-v1`. Mock results are labeled `mock: true`. Its input suggestions assume two integer operands. Use it with the synthetic integer-pair exercises only. No provider endpoint or API key is required.
+
+1. Enable AI from Admin settings. Verify the current reference and wait for Accepted.
+2. POST `/problems/{id}/ai-inputs` with the current integer version. Poll GET `/problems/{id}/ai-inputs/{job}`. Proposals contain inputs only.
+3. PATCH `/problems/{id}/ai-inputs/{proposal}` with choice public, hidden or reject. Decide each candidate individually. The runner processes the reviewed batch after the final decision.
+4. GET `/problems/{id}` for the new revision and reference ID. A batch with only rejections leaves the draft unchanged. Expected values come from the verified reference. The new revision must pass all cases again. Existing assessments retain their original pin.
+5. Teacher submission detail carries the structured assessment and review flag. In the absence of a usable assessment, execution-only grading and review apply when AI is enabled with nonzero weight.
+
+Frontend integration dependency at a4130e4. StudentSolvePage disables both execution buttons. Connect the actions to the receipt and polling endpoints above. GET /submissions/{id} adds an execution summary with total, passed, skipped and generic hidden failure verdicts. Use an allowlist when parsing it. Keep grade display behind the results endpoint.

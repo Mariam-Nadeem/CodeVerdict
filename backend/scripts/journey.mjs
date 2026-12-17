@@ -10,6 +10,8 @@ import { smtp } from '../src/mail/smtp.ts';
 import { demoPlan } from '../src/db/demo.ts';
 import { policy } from '../src/admin/settings.ts';
 import { processOne } from '../src/ai/work.ts';
+import { academicMock } from '../src/ai/academic.ts';
+import { expireOne } from '../src/exams/admission.ts';
 assert(process.env.CV_DISPOSABLE === 'yes' && process.env.NODE_ENV === 'test');
 const db = createDatabase(true);
 const origin = 'https://localhost',
@@ -100,6 +102,9 @@ try {
     'Admin created Teacher and Student, invitations accepted and sessions established',
   );
   const { draft, candidates } = demoPlan(await policy(db)).tasks[0];
+  await admin('/admin/settings', { version: 1, aiEnabled: true }, 'patch');
+  draft.body.executionPercent = 80;
+  draft.body.aiPercent = 20;
   const { id: problemId } = await t('/problems', draft.body);
   const path = '/problems/' + problemId;
   await s(path, undefined, 'get', 403);
@@ -127,6 +132,65 @@ try {
     coverageConfirmed: true,
   });
   console.log('Accepted reference, published immutable version');
+  const assistant = path + '/ai-inputs';
+  const suggestion = await t(assistant, { version });
+  assert(await processOne(db, caseKey, academicMock));
+  const proposed = await t(assistant + '/' + suggestion.id);
+  assert(
+    proposed.mock &&
+      proposed.state === 'proposed' &&
+      proposed.inputs.length === 2,
+  );
+  await s(
+    assistant + '/' + proposed.inputs[0].id,
+    { choice: 'hidden' },
+    'patch',
+    403,
+  );
+  await t(
+    assistant + '/' + proposed.inputs[0].id,
+    { choice: 'hidden' },
+    'patch',
+  );
+  await t(
+    assistant + '/' + proposed.inputs[1].id,
+    { choice: 'reject' },
+    'patch',
+  );
+  const updated = await poll(
+    () => t(path),
+    (x) => x.version === version + 1,
+  );
+  const entries = (await t(path + '/cases?limit=20')).items;
+  assert.equal(entries.length, 11);
+  const added = entries.at(-1);
+  assert.equal(added.visibility, 'hidden');
+  assert.equal(
+    added.expected.trim(),
+    String(
+      added.input
+        .trim()
+        .split(' ')
+        .map(Number)
+        .reduce((a, b) => a + b),
+    ),
+  );
+  const reverified = await poll(
+    () =>
+      t(path + '/verify', {
+        version: updated.version,
+        referenceId: updated.reference.id,
+      }),
+    (x) => x.verdict,
+  );
+  assert.equal(reverified.verdict, 'Accepted');
+  await t(path + '/publish', {
+    version: updated.version,
+    coverageConfirmed: true,
+  });
+  console.log(
+    'Mock AI supplied two candidates. Teacher approved one hidden case. Reference generated its expectation and all 11 cases passed.',
+  );
   const accessCode = opaque();
   const exam = await t('/teacher/tests', {
     title: 'Journey',
@@ -168,10 +232,11 @@ try {
     (x) => x.status === 'finished',
   );
   assert.equal(judged.verdict, 'Accepted');
-  assert.equal(judged.execution.passed,10);
-  assert(await processOne(db, caseKey));
+  assert.equal(judged.execution.passed, 10);
+  assert(await processOne(db, caseKey, academicMock));
   const review = await t('/teacher' + attempt);
   assert.equal(Number(review.score), 10);
+  assert(review.ai.mock && review.ai.state === 'assessed');
   console.log('Submission persisted with 10 marks');
   await t('/teacher' + attempt + '/rejudge', {
     reason: 'Check reproducibility',
@@ -188,6 +253,35 @@ try {
     'patch',
   );
   console.log('Independent rejudge accepted and override saved');
+  await s(
+    test + '/drafts/' + problemId + '/python',
+    { revision: 0, source: 'print(0)' },
+    'put',
+  );
+  // Advance the disposable deadline and schedule together. The job still uses the real worker.
+  await db.$transaction(async (tx) => {
+    await tx.$executeRaw`UPDATE participation SET deadline=clock_timestamp() WHERE exam_id=${exam.id}::uuid`;
+    await tx.$executeRaw`UPDATE expiry SET due=clock_timestamp() WHERE exam_id=${exam.id}::uuid`;
+  });
+  assert(await db.$transaction((tx) => expireOne(tx, mailKey)));
+  assert.equal(await db.$transaction((tx) => expireOne(tx, mailKey)), false);
+  const auto = await poll(
+    () => s(test + '/submissions'),
+    (x) =>
+      x.items.length === 2 && x.items.every((i) => i.status === 'finished'),
+  );
+  const final = auto.items.find((i) => i.id !== receipt.id);
+  assert.equal(final.verdict, 'Wrong Answer');
+  assert(await processOne(db, caseKey, academicMock));
+  const graded = await t('/teacher/submissions/' + final.id);
+  assert(
+    graded.ai.mock &&
+      graded.ai.review &&
+      graded.ai.result.issues.includes('hardcoded'),
+  );
+  console.log(
+    'Single expiry submission judged Wrong Answer with mock hardcoding review',
+  );
   // Advance only the disposable test fixture to the closed state.
   await db.$executeRaw`UPDATE exam SET closes=clock_timestamp() WHERE id=${exam.id}::uuid`;
   await t('/teacher' + test + '/release', {

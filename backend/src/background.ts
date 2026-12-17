@@ -8,7 +8,8 @@ const key = readKey(process.env.CASE_KEY),
 if (!key || !mail || key.equals(mail))
   throw new Error('Worker configuration invalid');
 const service = configured(process.env);
-const db = createDatabase();
+const test = process.env.NODE_ENV === 'test';
+const db = createDatabase(test);
 let stopping = false;
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.on(signal, () => {
@@ -25,7 +26,7 @@ async function loop(work: () => Promise<boolean>) {
   }
 }
 try {
-  await checkConnection(db);
+  await checkConnection(db, test);
   await Promise.all([
     loop(() => db.$transaction((tx) => expireOne(tx, mail))),
     loop(() => processOne(db, key, service)),
