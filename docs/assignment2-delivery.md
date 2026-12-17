@@ -59,3 +59,14 @@ DB, Redis, Mailpit and API reported healthy. Redis returned PONG on its own inte
 Mariam accepted b42bf57 and 2894b9c within verified scope and reported 137 passing Docker backend tests. Kinza reported 77 frontend passes and ongoing integration. Published c974690 predates the reported scope. See the [results link discrepancy](api-contract.md) and [blocked VM preflight](assignment2-vm.md). No browser acceptance or fresh-clone proof. The checklist above spans the whole PBL. Defer coverage targets, full CI/CD, ZAP and 50-student simulation to the weekend.
 
 AI-01–05 live evaluation remains separate from mock-only tests. For an approved isolated development worker use NODE_ENV=development, AI_ENDPOINT (full HTTPS chat completions URL without credentials, query or fragment), AI_MODEL (exact deployed model supporting JSON object mode and temperature zero), AI_KEY (private bearer token) and AI_APPROVED_SHA256 (comma-separated lowercase 64-hex fingerprint values without spaces for individually reviewed synthetic prompts). Enable Admin AI and authorize restricted egress and spend first. No provider or model selected. Keep credentials out of Git, screenshots and chat. Review synthetic correct, incorrect, hard-coded and generation payloads individually. Verify structured responses and flags, simulate outages offline and retain execution-only scoring. Inputs remain proposals until Judge approval and reference verification.
+
+### 17 December isolated queue evidence
+
+JOB-01–03 partial. `bash infra/live-queue.sh` exited 0 with cached images, host Node 24 and installed backend dependencies. The trusted host worker used BullMQ, Redis, Prisma and a temporary PostgreSQL execution_job table with a minimal version fixture. Captured rows below.
+
+    state         fence  verdict
+    succeeded     2      Accepted
+    exhausted     3      Internal Error
+    succeeded     2      Wrong Answer
+
+Python recovered from one injected fault. Oversized source exhausted retries. C++ recovered from a manually expired lease. Temporary services stopped successfully. No process kill, full schema, student route, grade or per-case persistence proof. Keep execution gated.

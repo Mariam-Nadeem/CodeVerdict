@@ -34,7 +34,7 @@ type Execute = (
   lease: Lease,
   signal: AbortSignal,
 ) => Promise<Parameters<typeof finish>[2]>;
-async function processTicket(
+export async function processTicket(
   db: PrismaClient,
   kind: Kind,
   data: unknown,

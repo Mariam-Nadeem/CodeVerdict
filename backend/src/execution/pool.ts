@@ -10,11 +10,11 @@ export function pool(
   concurrency: number,
   process: (data: { id: string }, shutdown: AbortSignal) => Promise<unknown>,
   onFault: () => void,
+  connection = { host: 'redis', port: 6379 },
 ) {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 32)
     throw new RangeError();
-  const name = 'cv-' + kind,
-    connection = { host: 'redis', port: 6379 };
+  const name = 'cv-' + kind;
   const queue = new Queue(name, {
     connection: {
       ...connection,
