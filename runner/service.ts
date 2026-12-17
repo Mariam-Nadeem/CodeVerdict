@@ -6,12 +6,13 @@ import { pool } from "../backend/src/execution/pool.ts";
 import { processReference } from "../backend/src/execution/worker.ts";
 import { processApplication } from "../backend/src/execution/application.ts";
 import { readKey } from "../backend/src/seal.ts";
-import { dockerRunner } from "./docker.ts";
+import { cleanProjectSandboxes, dockerRunner } from "./docker.ts";
 const key = readKey(process.env.CASE_KEY);
 if (!academic() || !key) throw Error("Academic execution disabled");
 const test = process.env.NODE_ENV === "test";
 const db = createDatabase(test);
 await checkConnection(db, test);
+await cleanProjectSandboxes();
 const stops = (["reference", "run", "submit", "rejudge"] as const).map((kind) =>
   pool(
     db,

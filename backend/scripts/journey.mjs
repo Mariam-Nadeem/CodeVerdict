@@ -63,8 +63,8 @@ function client(student = false) {
   };
 }
 const admin = client();
-async function create(role) {
-  const email = role.toLowerCase() + '-journey@example.test',
+async function create(role, suffix = '') {
+  const email = role.toLowerCase() + '-journey' + suffix + '@example.test',
     password = opaque();
   await admin('/admin/users', {
     role,
@@ -97,7 +97,9 @@ try {
     password: process.env.ADMIN_PASSWORD,
   });
   const t = await create('Teacher'),
-    s = await create('Student');
+    s = await create('Student'),
+    otherTeacher = await create('Teacher', '-peer'),
+    otherStudent = await create('Student', '-peer');
   console.log(
     'Admin created Teacher and Student, invitations accepted and sessions established',
   );
@@ -108,6 +110,8 @@ try {
   const { id: problemId } = await t('/problems', draft.body);
   const path = '/problems/' + problemId;
   await s(path, undefined, 'get', 403);
+  await otherTeacher(path, undefined, 'get', 404);
+  await s('/admin/settings', undefined, 'get', 403);
   let version = 1;
   candidates[1].input = '987 876\n';
   for (const c of [...draft.cases, ...candidates]) {
@@ -213,8 +217,14 @@ try {
     version: exam.version,
   });
   await s('/tests/join', { accessCode });
+  await otherStudent(test + '/start', {}, 'post', 404);
   await s(test + '/start', {});
-  await s(test + '/problems/' + problemId);
+  await s('/me');
+  await s('/tests');
+  await s(test);
+  const solve = await s(test + '/problems/' + problemId);
+  assert.equal(solve.examples.length, 2);
+  await otherStudent(test + '/problems/' + problemId, undefined, 'get', 404);
   await s(test + '/results', undefined, 'get', 404);
   const work = { testId: exam.id, problemId, ...draft.reference };
   const run = await s('/runs', work);
@@ -224,6 +234,7 @@ try {
   );
   assert.equal(result.cases.length, 2);
   assert.equal(result.verdict, 'Accepted');
+  await otherStudent('/runs/' + run.id, undefined, 'get', 404);
   console.log('Joined, started and passed two public cases');
   const receipt = await s('/submissions', work);
   const attempt = '/submissions/' + receipt.id;
@@ -233,6 +244,9 @@ try {
   );
   assert.equal(judged.verdict, 'Accepted');
   assert.equal(judged.execution.passed, 10);
+  await otherStudent(attempt, undefined, 'get', 404);
+  assert.deepEqual((await otherStudent(test + '/submissions')).items, []);
+  await otherTeacher('/teacher' + attempt, undefined, 'get', 404);
   assert(await processOne(db, caseKey, academicMock));
   const review = await t('/teacher' + attempt);
   assert.equal(Number(review.score), 10);
@@ -253,11 +267,43 @@ try {
     'patch',
   );
   console.log('Independent rejudge accepted and override saved');
+  const wrong = await s('/submissions', {
+    ...work,
+    source: 'a, b = map(int, input().split())\nprint(a - b)',
+  });
+  const judgedWrong = await poll(
+    () => s('/submissions/' + wrong.id),
+    (x) => x.status === 'finished',
+  );
+  assert.equal(judgedWrong.verdict, 'Wrong Answer');
+  assert(await processOne(db, caseKey, academicMock));
+  const wrongReview = await t('/teacher/submissions/' + wrong.id);
+  assert.equal(wrongReview.ai.result.assessment, 'likely incorrect');
+  assert.equal(wrongReview.ai.review, false);
   await s(
     test + '/drafts/' + problemId + '/python',
-    { revision: 0, source: 'print(0)' },
+    {
+      revision: 0,
+      source: [
+        'pair = input()',
+        "if pair == '5 2':",
+        '    print(7)',
+        "elif pair == '-5 2':",
+        '    print(-3)',
+        'else:',
+        '    print(pair)',
+      ].join('\n'),
+    },
     'put',
   );
+  await s(test + '/drafts/' + problemId + '/python');
+  await otherStudent(
+    test + '/drafts/' + problemId + '/python',
+    undefined,
+    'get',
+    404,
+  );
+  console.log('Database-backed role and cross-account denials passed.');
   // Advance the disposable deadline and schedule together. The job still uses the real worker.
   await db.$transaction(async (tx) => {
     await tx.$executeRaw`UPDATE participation SET deadline=clock_timestamp() WHERE exam_id=${exam.id}::uuid`;
@@ -268,10 +314,12 @@ try {
   const auto = await poll(
     () => s(test + '/submissions'),
     (x) =>
-      x.items.length === 2 && x.items.every((i) => i.status === 'finished'),
+      x.items.length === 3 && x.items.every((i) => i.status === 'finished'),
   );
-  const final = auto.items.find((i) => i.id !== receipt.id);
+  const final = auto.items.find((i) => ![receipt.id, wrong.id].includes(i.id));
   assert.equal(final.verdict, 'Wrong Answer');
+  const status = await s('/submissions/' + final.id);
+  assert.equal(status.execution.passed, 2);
   assert(await processOne(db, caseKey, academicMock));
   const graded = await t('/teacher/submissions/' + final.id);
   assert(
@@ -280,7 +328,10 @@ try {
       graded.ai.result.issues.includes('hardcoded'),
   );
   console.log(
-    'Single expiry submission judged Wrong Answer with mock hardcoding review',
+    'Correct: Accepted, 10/10, mock likely correct. Wrong: Wrong Answer, mock likely incorrect.',
+  );
+  console.log(
+    'Single expiry submission: hardcoded examples pass 2/10, Wrong Answer, mock hardcoding review. Student responses passed hidden input and output scan.',
   );
   // Advance only the disposable test fixture to the closed state.
   await db.$executeRaw`UPDATE exam SET closes=clock_timestamp() WHERE id=${exam.id}::uuid`;

@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
 import type { Language, Runner } from "../backend/src/execution/judge.ts";
 
-const images = {
+export const images = {
   python:
     "python:3.14-slim-bookworm@sha256:8113e7fe6bf6713f1db2c837e440008dee31fa8455f28f7cc9b087044436edba",
   cpp: "gcc:15-bookworm@sha256:c74b2d34b775e6a1b14b13b1d41dc7233f62a18f7a6a4e139e0cf59eeab2e070",
@@ -13,6 +13,20 @@ const images = {
 const command = promisify(execFile);
 const docker = async (...args: string[]) =>
   (await command("docker", args, { timeout: 15000 })).stdout.trim();
+const project = process.env.CV_SANDBOX_SCOPE;
+if (project && !/^cv(?:show|academic)[a-z0-9]{8,10}$/.test(project))
+  throw new Error("Invalid sandbox project");
+const projectLabel = project && "codeverdict.academic.project=" + project;
+
+export async function cleanProjectSandboxes() {
+  if (!projectLabel) return;
+  const ids = await docker("ps", "-aq", "--filter", "label=" + projectLabel);
+  if (!ids) return;
+  const containers = ids.split("\n");
+  if (!containers.every((id) => /^[0-9a-f]{12,64}$/.test(id)))
+    throw new Error("Invalid sandbox inventory");
+  await docker("rm", "-f", ...containers);
+}
 
 // Only a fixed program or compiler command runs. Source and binaries are
 // length-framed separately from stdin, never interpolated in shell scripts.
@@ -48,6 +62,7 @@ async function stage(
     name,
     "--label",
     "codeverdict.academic=1",
+    ...(projectLabel ? ["--label", projectLabel] : []),
     "-i",
     "--user",
     "65534:65534",

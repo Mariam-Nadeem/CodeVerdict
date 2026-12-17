@@ -1,11 +1,8 @@
-# Disposable test stack only. Worker connects over loopback from WSL.
+# Disposable API journey. Services share the same internal networks as the demo.
 services:
-  db-test:
-    networks: [testing,worker]
-    ports: !override ["127.0.0.1:5433:5432"]
-  redis:
-    networks: !override [worker]
-    ports: ["127.0.0.1:6379:6379"]
+  runner:
+    environment:
+      CV_SANDBOX_SCOPE: ${CV_SANDBOX_SCOPE:?Set the disposable academic project}
   integration:
     environment:
       ACADEMIC_EXECUTION: synthetic-only
@@ -20,5 +17,3 @@ services:
       - ./backend/src/problems:/app/backend/src/problems:ro
       - ./backend/src/ai:/app/backend/src/ai:ro
     command: ["node","scripts/journey.mjs"]
-networks:
-  worker: {}
