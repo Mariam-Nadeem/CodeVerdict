@@ -1,5 +1,5 @@
-import { ApiError, apiGet, apiPost, apiPut } from './client.ts'
-import { parseStudentDraft, parseStudentProblem, parseStudentResults, parseStudentSubmission, parseStudentSubmissionPage, parseStudentTestDetail, type StudentDraft, type StudentProblem, type StudentResults, type StudentSubmission, type StudentSubmissionPage, type StudentTestDetail } from './studentContracts.ts'
+import { ApiError, apiGet, apiPost, apiPostWithHeaders, apiPut } from './client.ts'
+import { parseStudentDraft, parseStudentProblem, parseStudentResults, parseStudentRunResult, parseStudentSubmission, parseStudentSubmissionPage, parseStudentTestDetail, type StudentDraft, type StudentProblem, type StudentResults, type StudentRunResult, type StudentSubmission, type StudentSubmissionPage, type StudentTestDetail } from './studentContracts.ts'
 import { parseStudentTestList, type StudentTestList } from './studentTestContract.ts'
 
 export const STUDENT_DRAFT_DEBOUNCE_MS = 2000
@@ -84,6 +84,33 @@ export const loadStudentSubmissionPage = async (testId: string, cursor = '', sig
   return parseStudentSubmissionPage(await apiGet(`/tests/${encodeURIComponent(testId)}/submissions?${query}`, signal))
 }
 export const loadStudentSubmission = async (submissionId: string, signal?: AbortSignal): Promise<StudentSubmission> => parseStudentSubmission(await apiGet(`/submissions/${encodeURIComponent(submissionId)}`, signal))
+
+function receiptId(value: unknown) {
+  if (!isRecord(value) || typeof value.id !== 'string') throw new ApiError('The service returned an unsupported execution receipt.', 502, 'INVALID_RESPONSE')
+  return value.id
+}
+
+export async function createStudentRun(input: { testId: string; problemId: string; language: string; source: string; customInput?: string }) {
+  if (new TextEncoder().encode(input.source).length > 65536 || (input.customInput !== undefined && new TextEncoder().encode(input.customInput).length > 65536)) throw new ApiError('Source and custom input must each be 65,536 bytes or less.', 422, 'VALIDATION')
+  const id = receiptId(await apiPost('/runs', input))
+  return { id }
+}
+
+export async function createStudentSubmission(input: { testId: string; problemId: string; language: string; source: string }, idempotencyKey: string) {
+  if (!idempotencyKey || idempotencyKey.length > 128) throw new ApiError('A valid submission request key is required.', 0, 'INVALID_REQUEST_KEY')
+  if (new TextEncoder().encode(input.source).length > 65536) throw new ApiError('Source must be 65,536 bytes or less.', 422, 'VALIDATION')
+  const id = receiptId(await apiPostWithHeaders('/submissions', input, { 'Idempotency-Key': idempotencyKey }))
+  return { id }
+}
+
+export async function loadStudentRun(runId: string, signal?: AbortSignal): Promise<StudentRunResult> {
+  return parseStudentRunResult(await apiGet(`/runs/${encodeURIComponent(runId)}`, signal))
+}
+
+export function newSubmissionIdempotencyKey() {
+  if (!globalThis.crypto?.randomUUID) throw new ApiError('Secure submission keys are unavailable in this browser context.', 0, 'CRYPTO_UNAVAILABLE')
+  return globalThis.crypto.randomUUID()
+}
 
 export async function loadStudentResults(testId: string, signal?: AbortSignal): Promise<StudentResults> {
   try {

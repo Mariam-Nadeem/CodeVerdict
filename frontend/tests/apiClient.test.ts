@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
-import { ApiError, API_BASE_PATH, apiDelete, apiGet, apiPatch, apiPost, apiPostForm, apiPut, clearCsrfToken } from '../src/api/client.ts'
+import { ApiError, API_BASE_PATH, apiDelete, apiDeleteWithBody, apiGet, apiPatch, apiPost, apiPostForm, apiPut, clearCsrfToken } from '../src/api/client.ts'
 
 const originalFetch = globalThis.fetch
 
@@ -10,6 +10,74 @@ afterEach(() => {
 })
 
 describe('same-origin API client', () => {
+  it('sends versioned account deletion as JSON with current CSRF and credentials', async () => {
+    const requests: { path: string; method: string; headers: Headers; credentials?: RequestCredentials; body?: string }[] = []
+    globalThis.fetch = (async (input, init) => {
+      const path = String(input)
+      requests.push({ path, method: init?.method ?? 'GET', headers: new Headers(init?.headers), credentials: init?.credentials, body: String(init?.body ?? '') })
+      if (path === '/api/v1/me') return new Response(null, { status: 401, headers: { 'X-CSRF-Token': 'delete-csrf' } })
+      return new Response(null, { status: 204 })
+    }) as typeof fetch
+    await apiDeleteWithBody('/admin/users/account-1', { version: 3 })
+    const request = requests.at(-1)!
+    assert.equal(request.path, '/api/v1/admin/users/account-1')
+    assert.equal(request.method, 'DELETE')
+    assert.equal(request.headers.get('X-CSRF-Token'), 'delete-csrf')
+    assert.equal(request.headers.get('Content-Type'), 'application/json')
+    assert.equal(request.credentials, 'include')
+    assert.deepEqual(JSON.parse(request.body ?? ''), { version: 3 })
+  })
+
+  it('sends a problem-case edit with its current version and editable fields only', async () => {
+    const requests: Array<{ method: string; path: string; headers: Headers; body: string }> = []
+    globalThis.fetch = (async (input, init) => {
+      const path = String(input)
+      const method = init?.method ?? 'GET'
+      requests.push({ method, path, headers: new Headers(init?.headers), body: String(init?.body ?? '') })
+      if (method === 'GET') return new Response(null, { status: 401, headers: { 'X-CSRF-Token': 'case-edit-csrf' } })
+      return new Response(JSON.stringify({ version: 8, status: 'draft' }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }) as typeof fetch
+
+    await apiPatch('/problems/problem-1/cases/case-1', { version: 7, input: 'new input', expected: 'new output', weight: 0.5 })
+    const request = requests.at(-1)!
+    assert.equal(request.method, 'PATCH')
+    assert.equal(request.path, '/api/v1/problems/problem-1/cases/case-1')
+    assert.equal(request.headers.get('X-CSRF-Token'), 'case-edit-csrf')
+    assert.deepEqual(JSON.parse(request.body), { version: 7, input: 'new input', expected: 'new output', weight: 0.5 })
+  })
+
+  it('sends a problem-case delete with If-Match and no body', async () => {
+    const requests: Array<{ method: string; path: string; headers: Headers; body?: BodyInit | null }> = []
+    globalThis.fetch = (async (input, init) => {
+      const path = String(input)
+      const method = init?.method ?? 'GET'
+      requests.push({ method, path, headers: new Headers(init?.headers), body: init?.body })
+      if (method === 'GET') return new Response(null, { status: 401, headers: { 'X-CSRF-Token': 'case-delete-csrf' } })
+      return new Response(null, { status: 204 })
+    }) as typeof fetch
+
+    await apiDelete('/problems/problem-1/cases/case-1', undefined, 7)
+    const request = requests.at(-1)!
+    assert.equal(request.method, 'DELETE')
+    assert.equal(request.path, '/api/v1/problems/problem-1/cases/case-1')
+    assert.equal(request.headers.get('X-CSRF-Token'), 'case-delete-csrf')
+    assert.equal(request.headers.get('If-Match'), '7')
+    assert.equal(request.body, undefined)
+  })
+
+  it('preserves a stale-version conflict from a case mutation', async () => {
+    globalThis.fetch = (async (_input, init) => {
+      if (init?.method === 'GET') return new Response(null, { status: 401, headers: { 'X-CSRF-Token': 'case-stale-csrf' } })
+      return new Response(JSON.stringify({ error: { code: 'STALE', message: 'The version is stale.' } }), {
+        status: 409, headers: { 'Content-Type': 'application/json' },
+      })
+    }) as typeof fetch
+
+    await assert.rejects(apiPatch('/problems/problem-1/cases/case-1', { version: 7, input: '', expected: '', weight: 1 }), (error: unknown) => (
+      error instanceof ApiError && error.status === 409 && error.code === 'STALE' && error.message === 'The version is stale.'
+    ))
+  })
+
   it('uses the documented API prefix and includes cookie credentials for session reads', async () => {
     let requestedUrl = ''
     let requestedCredentials: RequestCredentials | undefined

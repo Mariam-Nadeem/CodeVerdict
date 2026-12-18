@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ApiError, apiPatch, apiPost, apiPostForm } from '../../api/client'
+import { ApiError, apiDeleteWithBody, apiPatch, apiPost, apiPostForm } from '../../api/client'
 import { adminInvitationFailureMessage, createAdminInvitation, validateAdminInvitation } from '../../api/adminInvitations'
 import { parseAdminOverview, parseJudgingDiagnostics, parseServiceHealth } from '../../api/adminOverview'
 import { parseAuditEntry, parseManagedAccount, parseManagedProblem, parseMailRecord, parsePaged, parsePlatformSettings, type ManagedAccount, type PlatformSettings } from '../../api/adminContracts'
@@ -138,10 +138,30 @@ export function AdminUsersPage() {
     } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
   }
 
+  async function setDeletionPending(account: ManagedAccount) {
+    if (!window.confirm(`Mark ${account.email} for deletion? Access will be revoked, history retained, and the account can be restored.`)) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      await apiDeleteWithBody(`/admin/users/${encodeURIComponent(account.id)}`, { version: account.version })
+      setNotice('The service marked the account for deletion and revoked its access. Account history is retained.')
+      accounts.refresh()
+    } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
+  }
+
+  async function restoreAccount(account: ManagedAccount) {
+    if (!window.confirm(`Restore ${account.email} as a disabled account?`)) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      await apiPost(`/admin/users/${encodeURIComponent(account.id)}/restore`, { version: account.version })
+      setNotice('The service restored the account in disabled state. Reactivation is a separate action.')
+      accounts.refresh()
+    } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
+  }
+
   return (
     <div className="page-stack admin-page">
       <PageHeading description="Manage Teacher and Student accounts and invitations." eyebrow="Admin workspace" title="Users" />
-      <div className="admin-integration-notice" role="status">Account access is enforced by the authenticated Admin service. Account deletion is unavailable.</div>
+      <div className="admin-integration-notice" role="status">Account access is enforced by the authenticated Admin service. Deletion marks an account pending, retains its history, and can be restored.</div>
       <Card className="admin-card">
         <div className="admin-section-heading"><h2>Accounts</h2><p>Search and filters are applied by the service; results are paginated.</p></div>
         <div className="admin-filter-grid">
@@ -151,7 +171,7 @@ export function AdminUsersPage() {
         </div>
         <AdminResourceState state={accounts.state} />
         {accounts.state.status === 'loaded' && accounts.state.data.items.length === 0 ? <AdminEmptyState title="No accounts found" message="The authenticated service returned no accounts for these filters." /> : null}
-        {accounts.state.status === 'loaded' && accounts.state.data.items.length > 0 ? <div className="problem-table-scroll" role="region" aria-label="Managed accounts" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.state.data.items.map((account) => <tr key={account.id}><th scope="row" className="problem-table__title">{account.name || account.email}<small>{account.email}</small></th><td>{account.role}</td><td>{account.state}</td><td><div className="admin-row-actions"><Button disabled={busy} onClick={() => { setEditAccount(account); setEditName(account.name ?? ''); setEditEmail(account.email); setEditRole(account.role) }} type="button" variant="secondary">Edit</Button>{account.state === 'invited' ? <Button disabled={busy} onClick={() => void resendInvite(account)} type="button" variant="secondary">Resend invite</Button> : null}{account.state === 'active' || account.state === 'disabled' ? <Button disabled={busy} onClick={() => void setActive(account)} type="button" variant="secondary">{account.state === 'active' ? 'Deactivate' : 'Reactivate'}</Button> : null}</div></td></tr>)}</tbody></table></div> : null}
+            {accounts.state.status === 'loaded' && accounts.state.data.items.length > 0 ? <div className="problem-table-scroll" role="region" aria-label="Managed accounts" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.state.data.items.map((account) => <tr key={account.id}><th scope="row" className="problem-table__title">{account.name || account.email}<small>{account.email}</small></th><td>{account.role}</td><td>{account.state}</td><td><div className="admin-row-actions"><Button disabled={busy || account.state === 'deletion_pending'} onClick={() => { setEditAccount(account); setEditName(account.name ?? ''); setEditEmail(account.email); setEditRole(account.role) }} type="button" variant="secondary">Edit</Button>{account.state === 'invited' ? <Button disabled={busy} onClick={() => void resendInvite(account)} type="button" variant="secondary">Resend invite</Button> : null}{account.state === 'active' || account.state === 'disabled' ? <Button disabled={busy} onClick={() => void setActive(account)} type="button" variant="secondary">{account.state === 'active' ? 'Deactivate' : 'Reactivate'}</Button> : null}{account.state === 'deletion_pending' ? <Button disabled={busy} onClick={() => void restoreAccount(account)} type="button" variant="secondary">Restore</Button> : <Button disabled={busy} onClick={() => void setDeletionPending(account)} type="button" variant="secondary">Mark deletion pending</Button>}</div></td></tr>)}</tbody></table></div> : null}
         {accounts.state.status === 'loaded' && accounts.state.data.nextCursor ? <Button disabled={busy} onClick={() => setCursor(accounts.state.status === 'loaded' ? accounts.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}
       </Card>
       {editAccount ? <Card className="admin-card"><div className="admin-section-heading"><h2>Edit account</h2><p>Changes are saved immediately by the server and may invalidate outstanding sessions or links.</p></div><form className="admin-filter-grid" onSubmit={(event) => void updateAccount(event)}><FormField id="admin-edit-name" label="Name"><input id="admin-edit-name" onChange={(event) => setEditName(event.currentTarget.value)} required value={editName} /></FormField><FormField id="admin-edit-email" label="Email"><input autoComplete="off" id="admin-edit-email" onChange={(event) => setEditEmail(event.currentTarget.value)} required type="email" value={editEmail} /></FormField><FormField id="admin-edit-role" label="Role"><select id="admin-edit-role" onChange={(event) => setEditRole(event.currentTarget.value as typeof editRole)} value={editRole}><option value="Teacher">Teacher</option><option value="Student">Student</option></select></FormField><div className="admin-row-actions"><Button disabled={busy} type="submit">Save account</Button><Button disabled={busy} onClick={() => setEditAccount(null)} type="button" variant="secondary">Cancel</Button></div></form></Card> : null}

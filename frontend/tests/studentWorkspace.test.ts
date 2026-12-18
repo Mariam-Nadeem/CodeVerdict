@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { ApiError, clearCsrfToken, isExpiredSessionResponse } from '../src/api/client.ts'
-import { canShowStudentEditor, canStartStudentTest, createSingleFlightLock, historyRestoreDelta, joinStudentTest, loadStudentDraft, loadStudentProblem, loadStudentResults, loadStudentSubmission, loadStudentSubmissionPage, loadStudentTestDetail, loadStudentTestList, remainingSecondsFromServerClock, saveStudentDraft, startStudentTest, studentApiErrorMessage, studentRemoteErrorMessage, STUDENT_DRAFT_DEBOUNCE_MS, validateStudentJoin } from '../src/api/studentWorkspace.ts'
+import { canShowStudentEditor, canStartStudentTest, createSingleFlightLock, createStudentRun, createStudentSubmission, historyRestoreDelta, joinStudentTest, loadStudentDraft, loadStudentProblem, loadStudentResults, loadStudentRun, loadStudentSubmission, loadStudentSubmissionPage, loadStudentTestDetail, loadStudentTestList, newSubmissionIdempotencyKey, remainingSecondsFromServerClock, saveStudentDraft, startStudentTest, studentApiErrorMessage, studentRemoteErrorMessage, STUDENT_DRAFT_DEBOUNCE_MS, validateStudentJoin } from '../src/api/studentWorkspace.ts'
 
 const originalFetch = globalThis.fetch
 const testSummary = { id: 'test-1', title: 'Algorithms', opensAt: '2026-12-16T09:00:00Z', closesAt: '2026-12-16T11:00:00Z', durationSeconds: 3600, joinRequired: true, passwordRequired: true }
@@ -169,6 +169,27 @@ describe('Student workspace API integration', () => {
     assert.deepEqual(await loadStudentSubmission('submission-1'), submission)
     assert.ok(requests.some((request) => request.path === '/api/v1/tests/test-1/submissions?limit=25&cursor=cursor-start'))
     assert.ok(requests.some((request) => request.path === '/api/v1/submissions/submission-1'))
+  })
+
+  it('sends Run and Submit requests with CSRF, credentials and idempotency, and parses only the safe execution summary', async () => {
+    const requests: Array<{ path: string; method: string; headers: Headers; credentials?: RequestCredentials; body?: string }> = []
+    csrfBootstrap(requests, (path, method, init) => {
+      const request = requests.at(-1)!
+      request.body = String(init?.body ?? '')
+      if (method === 'POST' && path === '/api/v1/runs') return new Response(JSON.stringify({ id: 'run-1' }), { headers: { 'Content-Type': 'application/json' } })
+      if (method === 'POST' && path === '/api/v1/submissions') return new Response(JSON.stringify({ id: 'submission-2' }), { headers: { 'Content-Type': 'application/json' } })
+      return new Response(JSON.stringify({ id: 'run-1', status: 'finished', verdict: 'Accepted', cases: [{ input: '1 2', expected: '3', actual: '3', verdict: 'Accepted', timeMs: 8, memoryKiB: 512 }], hiddenCases: [{ input: 'private', expected: 'secret' }] }), { headers: { 'Content-Type': 'application/json' } })
+    })
+    assert.deepEqual(await createStudentRun({ testId: 'test-1', problemId: 'problem-1', language: 'Python', source: 'print(3)', customInput: '1 2' }), { id: 'run-1' })
+    assert.deepEqual(await createStudentSubmission({ testId: 'test-1', problemId: 'problem-1', language: 'Python', source: 'print(3)' }, 'request-key-1'), { id: 'submission-2' })
+    const run = await loadStudentRun('run-1')
+    assert.deepEqual(run, { id: 'run-1', status: 'finished', verdict: 'Accepted', cases: [{ input: '1 2', expected: '3', actual: '3', verdict: 'Accepted', timeMs: 8, memoryKiB: 512 }] })
+    const submitRequest = requests.find((request) => request.path === '/api/v1/submissions')!
+    assert.equal(submitRequest.headers.get('X-CSRF-Token'), 'student-csrf-token')
+    assert.equal(submitRequest.headers.get('Idempotency-Key'), 'request-key-1')
+    assert.equal(submitRequest.credentials, 'include')
+    assert.equal(JSON.parse(submitRequest.body ?? '').source, 'print(3)')
+    assert.match(newSubmissionIdempotencyKey(), /^[0-9a-f-]{36}$/i)
   })
 
   it('shows released results only and reports unreleased or pending results clearly', async () => {

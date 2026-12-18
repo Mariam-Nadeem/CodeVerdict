@@ -1,5 +1,8 @@
 import DOMPurify from 'dompurify'
 import { useMemo, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { ApiError } from '../../api/client'
+import { buildProblemPayload, createTeacherProblem } from '../../api/teacherAuthoring'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
@@ -41,6 +44,7 @@ function getDraftStorage() {
 }
 
 export function CreateProblemPage() {
+  const navigate = useNavigate()
   const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [problemDetails, setProblemDetails] = useState<ProblemDetailsDraft>(() => {
     const storage = getDraftStorage()
@@ -51,6 +55,8 @@ export function CreateProblemPage() {
   const [statementView, setStatementView] = useState<StatementMode>('write')
   const [evaluation, setEvaluation] = useState<ProblemEvaluationDraft>({ ...emptyProblemEvaluationDraft })
   const [starters, setStarters] = useState<ProblemStarterDraft>({ ...emptyProblemStarterDraft })
+  const [saving, setSaving] = useState(false)
+  const [saveMessage, setSaveMessage] = useState('')
   const currentStep = wizardSteps[currentStepIndex]
   const isFirstStep = currentStepIndex === 0
   const isLastStep = currentStepIndex === wizardSteps.length - 1
@@ -91,6 +97,18 @@ export function CreateProblemPage() {
 
   function updateStarter(language: keyof ProblemStarterDraft, source: string) {
     setStarters((current) => ({ ...current, [language]: source }))
+  }
+
+  async function saveProblemDraft() {
+    const built = buildProblemPayload(problemDetails, evaluation, starters)
+    if ('error' in built) { setSaveMessage(built.error ?? 'Complete the required problem configuration.'); return }
+    setSaving(true); setSaveMessage('')
+    try {
+      const created = await createTeacherProblem(built.value)
+      navigate(`/teacher/problems/${encodeURIComponent(created.id)}/edit`, { state: { version: created.version } })
+    } catch (error) {
+      setSaveMessage(error instanceof ApiError ? error.message : 'The service could not create the problem draft.')
+    } finally { setSaving(false) }
   }
 
   return (
@@ -387,7 +405,7 @@ export function CreateProblemPage() {
           ) : null}
           {currentStepIndex === 3 ? (
             <div className="problem-configuration-content">
-              <p className="problem-review-notice" role="status">Review only. This page does not save, verify or publish a problem.</p>
+              <p className="problem-review-notice" role="status">Creating a draft submits these values to your authenticated Teacher service. Verification and publication are separate steps.</p>
               <ReviewSection title="Problem details">
                 <ReviewValue label="Title" value={problemDetails.title} />
                 <ReviewValue label="Difficulty" value={problemDetails.difficulty} />
@@ -411,7 +429,8 @@ export function CreateProblemPage() {
               <ReviewSection title="Starter code">
                 {starterLanguages.map((language) => <ReviewValue key={language} label={language} value={starters[language]} />)}
               </ReviewSection>
-              <Button disabled type="button">Save problem — backend integration pending</Button>
+              {saveMessage ? <p className="admin-error-notice" role="alert">{saveMessage}</p> : null}
+              <Button disabled={saving} onClick={() => void saveProblemDraft()} type="button">{saving ? 'Creating draft…' : 'Create problem draft'}</Button>
             </div>
           ) : null}
         </section>

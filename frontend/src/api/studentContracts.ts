@@ -61,12 +61,42 @@ export function parseStudentDraft(value: unknown): StudentDraft {
   return { source: row.source, revision: row.revision, savedAt: row.savedAt }
 }
 
-export type StudentSubmission = { id: string; problemId: string; submittedAt: string; language: string; status: string; verdict: string | null }
+export type StudentExecutionSummary = { total: number; passed: number; skipped: number; hiddenFailures: { failed: true; verdict: string }[] }
+export type StudentSubmission = { id: string; problemId: string; submittedAt: string; language: string; status: string; verdict: string | null; execution?: StudentExecutionSummary }
 export type StudentSubmissionPage = { items: StudentSubmission[]; nextCursor: string | null }
 export function parseStudentSubmission(value: unknown): StudentSubmission {
   const row = record(value)
   if (!(row.verdict === null || typeof row.verdict === 'string')) throw new Error('The submission response is unsupported.')
-  return { id: string(row.id), problemId: string(row.problemId), submittedAt: timestamp(row.submittedAt), language: string(row.language), status: string(row.status), verdict: row.verdict }
+  const result: StudentSubmission = { id: string(row.id), problemId: string(row.problemId), submittedAt: timestamp(row.submittedAt), language: string(row.language), status: string(row.status), verdict: row.verdict }
+  if (row.execution !== undefined) {
+    const execution = record(row.execution)
+    if (!Array.isArray(execution.hiddenFailures)) throw new Error('The execution summary is unsupported.')
+    const hiddenFailures = execution.hiddenFailures.map((value) => {
+      const failure = record(value)
+      if (failure.failed !== true) throw new Error('The hidden test summary is unsupported.')
+      return { failed: true as const, verdict: string(failure.verdict) }
+    })
+    for (const key of ['total', 'passed', 'skipped'] as const) {
+      if (typeof execution[key] !== 'number' || !Number.isSafeInteger(execution[key]) || execution[key] < 0) throw new Error('The execution summary is unsupported.')
+    }
+    result.execution = { total: execution.total as number, passed: execution.passed as number, skipped: execution.skipped as number, hiddenFailures }
+  }
+  return result
+}
+
+export type StudentRunResult = { id: string; status: 'queued' | 'running' | 'finished'; verdict: string | null; cases: { input: string; expected: string | null; actual: string | null; verdict: string | null; timeMs?: number; memoryKiB?: number }[] }
+export function parseStudentRunResult(value: unknown): StudentRunResult {
+  const row = record(value)
+  if (row.status !== 'queued' && row.status !== 'running' && row.status !== 'finished' || !(row.verdict === null || typeof row.verdict === 'string') || !Array.isArray(row.cases)) throw new Error('The run response is unsupported.')
+  const cases = row.cases.map((item) => {
+    const c = record(item)
+    if (!(c.expected === null || typeof c.expected === 'string') || !(c.actual === null || typeof c.actual === 'string') || !(c.verdict === null || typeof c.verdict === 'string')) throw new Error('The run case response is unsupported.')
+    const result: StudentRunResult['cases'][number] = { input: string(c.input), expected: c.expected, actual: c.actual, verdict: c.verdict }
+    if (c.timeMs !== undefined) result.timeMs = finiteNumber(c.timeMs)
+    if (c.memoryKiB !== undefined) result.memoryKiB = finiteNumber(c.memoryKiB)
+    return result
+  })
+  return { id: string(row.id), status: row.status, verdict: row.verdict, cases }
 }
 export function parseStudentSubmissionPage(value: unknown): StudentSubmissionPage {
   const row = record(value)

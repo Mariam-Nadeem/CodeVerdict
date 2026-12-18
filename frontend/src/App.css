@@ -875,6 +875,19 @@
   gap: 0.7rem;
 }
 
+.student-execution-result {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  overflow-wrap: anywhere;
+}
+
+.student-execution-result > h3 { margin-top: 0; color: var(--color-primary); }
+.student-run-case { margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid var(--color-border); }
+.student-run-case pre { max-width: 100%; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .student-solve-actions .ui-button:disabled,
 .student-join-card .ui-button:disabled {
   cursor: not-allowed;

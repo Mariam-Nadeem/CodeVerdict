@@ -5,7 +5,8 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError, isExpiredSessionResponse } from '../../api/client'
 import { parseStudentProblem, parseStudentTestDetail } from '../../api/studentContracts'
 import { useRemoteResource } from '../../api/useRemoteResource'
-import { canShowStudentEditor, historyRestoreDelta, loadStudentDraft, saveStudentDraft, studentApiErrorMessage, studentRemoteErrorMessage, STUDENT_DRAFT_DEBOUNCE_MS } from '../../api/studentWorkspace'
+import { canShowStudentEditor, createStudentRun, createStudentSubmission, historyRestoreDelta, loadStudentDraft, loadStudentRun, loadStudentSubmission, newSubmissionIdempotencyKey, saveStudentDraft, studentApiErrorMessage, studentRemoteErrorMessage, STUDENT_DRAFT_DEBOUNCE_MS } from '../../api/studentWorkspace'
+import type { StudentRunResult, StudentSubmission } from '../../api/studentContracts'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
@@ -28,6 +29,19 @@ export function StudentSolvePage() {
   const [draftLoadRevision, setDraftLoadRevision] = useState(0)
   const historyIndex = useRef<number | null>(null)
   const [customInput, setCustomInput] = useState('')
+  const [running, setRunning] = useState(false)
+  const [runId, setRunId] = useState('')
+  const [runResult, setRunResult] = useState<StudentRunResult | null>(null)
+  const [runMessage, setRunMessage] = useState('')
+  const [runPollRevision, setRunPollRevision] = useState(0)
+  const runLock = useRef(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [submissionId, setSubmissionId] = useState('')
+  const [submissionResult, setSubmissionResult] = useState<StudentSubmission | null>(null)
+  const [submissionMessage, setSubmissionMessage] = useState('')
+  const [submissionPollRevision, setSubmissionPollRevision] = useState(0)
+  const submissionLock = useRef(false)
+  const submissionRequest = useRef<{ signature: string; key: string } | null>(null)
   const languageSwitchLock = useRef(false)
   const availableLanguages = test.state.status === 'loaded' ? test.state.data.allowedLanguages : []
   const problemData = problem.state.status === 'loaded' ? problem.state.data : null
@@ -124,6 +138,85 @@ export function StudentSolvePage() {
     return () => window.clearTimeout(timer)
   }, [key, dirty, draftState, revision, source, testId, problemId, language, refreshSession])
 
+  useEffect(() => {
+    if (!runId || runResult?.status === 'finished') return
+    const controller = new AbortController()
+    let active = true
+    let timer = 0
+    const poll = async () => {
+      while (active) {
+        try {
+          const result = await loadStudentRun(runId, controller.signal)
+          if (!active) return
+          setRunResult(result)
+          setRunMessage('')
+          if (result.status === 'finished') return
+        } catch (error) {
+          if (!active || error instanceof DOMException && error.name === 'AbortError') return
+          if (isExpiredSessionResponse(error)) void refreshSession()
+          setRunMessage(studentApiErrorMessage(error))
+          if (error instanceof ApiError && error.status > 0 && error.status < 500) return
+        }
+        await new Promise<void>((resolve) => { timer = window.setTimeout(resolve, 1200) })
+      }
+    }
+    void poll()
+    return () => { active = false; controller.abort(); window.clearTimeout(timer) }
+  }, [runId, runResult?.status, runPollRevision, refreshSession])
+
+  useEffect(() => {
+    if (!submissionId || submissionResult?.status === 'finished') return
+    const controller = new AbortController()
+    let active = true
+    let timer = 0
+    const poll = async () => {
+      while (active) {
+        try {
+          const result = await loadStudentSubmission(submissionId, controller.signal)
+          if (!active) return
+          setSubmissionResult(result)
+          setSubmissionMessage('')
+          if (result.status === 'finished') return
+        } catch (error) {
+          if (!active || error instanceof DOMException && error.name === 'AbortError') return
+          if (isExpiredSessionResponse(error)) void refreshSession()
+          setSubmissionMessage(studentApiErrorMessage(error))
+          if (error instanceof ApiError && error.status > 0 && error.status < 500) return
+        }
+        await new Promise<void>((resolve) => { timer = window.setTimeout(resolve, 1200) })
+      }
+    }
+    void poll()
+    return () => { active = false; controller.abort(); window.clearTimeout(timer) }
+  }, [submissionId, submissionResult?.status, submissionPollRevision, refreshSession])
+
+  async function runCode() {
+    if (!showEditor || !language || runLock.current || dirty || draftState !== 'loaded') return
+    runLock.current = true; setRunning(true); setRunMessage(''); setRunId(''); setRunResult(null)
+    try {
+      const receipt = await createStudentRun({ testId, problemId, language, source, ...(customInput ? { customInput } : {}) })
+      setRunId(receipt.id); setRunMessage('The service accepted the run request. Waiting for its status…')
+    } catch (error) {
+      if (isExpiredSessionResponse(error)) void refreshSession()
+      setRunMessage(studentApiErrorMessage(error))
+    } finally { runLock.current = false; setRunning(false) }
+  }
+
+  async function submitCode() {
+    if (!showEditor || !language || submissionLock.current || dirty || draftState !== 'loaded') return
+    submissionLock.current = true; setSubmitting(true); setSubmissionMessage(''); setSubmissionId(''); setSubmissionResult(null)
+    const signature = `${testId}\0${problemId}\0${language}\0${source}`
+    try {
+      if (submissionRequest.current?.signature !== signature) submissionRequest.current = { signature, key: newSubmissionIdempotencyKey() }
+      const receipt = await createStudentSubmission({ testId, problemId, language, source }, submissionRequest.current.key)
+      submissionRequest.current = null
+      setSubmissionId(receipt.id); setSubmissionMessage('The service accepted the submission. Waiting for its status…')
+    } catch (error) {
+      if (isExpiredSessionResponse(error)) void refreshSession()
+      setSubmissionMessage(studentApiErrorMessage(error))
+    } finally { submissionLock.current = false; setSubmitting(false) }
+  }
+
   async function selectLanguage(nextLanguage: string) {
     if (!nextLanguage || nextLanguage === language || draftState === 'loading' || draftState === 'saving' || languageSwitchLock.current) return
     if (!dirty) {
@@ -181,9 +274,13 @@ export function StudentSolvePage() {
           {draftState === 'error' && !dirty && draftRetryable ? <Button onClick={() => { setDraftState('loading'); setDraftMessage('Retrying the saved draft request…'); setDraftLoadRevision((current) => current + 1) }} type="button" variant="secondary">Retry loading draft</Button> : null}
           {draftState === 'error' && dirty && draftRetryable ? <Button onClick={() => { setDraftState('loaded'); setDraftMessage('Retrying the save with the current draft revision…') }} type="button" variant="secondary">Retry draft save</Button> : null}
         </> : <p className="form-field__message">Select a language returned by the test service to load its authorized draft or starter code.</p>}
-        <FormField id="student-custom-input" label="Custom input (optional)" hint="Execution is currently unavailable; this input is not sent unless run support becomes available."><textarea id="student-custom-input" onChange={(event) => setCustomInput(event.currentTarget.value)} rows={4} value={customInput} /></FormField>
-        <div className="student-solve-actions"><Button disabled title="Backend execution currently returns EXECUTION_UNAVAILABLE" type="button" variant="secondary">Run public cases — unavailable</Button><Button disabled title="Backend execution currently returns EXECUTION_UNAVAILABLE" type="button">Submit solution — unavailable</Button></div>
-        <p className="form-field__message">Drafts are saved to the authenticated service per test, problem and language. Running and submitting are unavailable in the backend; no results are simulated. {source.length} source characters are currently in page memory.</p>
+        <FormField id="student-custom-input" label="Custom input (optional)" hint="A run evaluates public cases and this custom input only. It does not create a submission or academic grade."><textarea id="student-custom-input" onChange={(event) => setCustomInput(event.currentTarget.value)} rows={4} value={customInput} /></FormField>
+        <div className="student-solve-actions"><Button disabled={running || submitting || dirty || draftState !== 'loaded' || !language} onClick={() => void runCode()} type="button" variant="secondary">{running ? 'Requesting run…' : 'Run public cases'}</Button><Button disabled={running || submitting || dirty || draftState !== 'loaded' || !language} onClick={() => void submitCode()} type="button">{submitting ? 'Submitting…' : 'Submit solution'}</Button></div>
+        {runId ? <section aria-label="Run result" className="student-execution-result"><h3>Run status</h3><p role="status">{runResult ? `${runResult.status}${runResult.verdict ? ` · ${runResult.verdict}` : ''}` : runMessage || 'Checking with the service…'}</p>{runMessage && runResult ? <p className="admin-error-notice" role="alert">{runMessage} <Button onClick={() => { setRunMessage(''); setRunPollRevision((current) => current + 1) }} type="button" variant="secondary">Retry status</Button></p> : null}{runResult?.status === 'finished' ? <><p>Run verdict: {runResult.verdict ?? 'Not returned'}</p>{runResult.cases.map((item, index) => <article className="student-run-case" key={`${runResult.id}-${index}`}><h4>Public/custom case {index + 1} · {item.verdict ?? 'Pending'}</h4><pre><b>Input</b>{'\n'}{item.input}{item.expected !== null ? `\n\nExpected output\n${item.expected}` : ''}{item.actual !== null ? `\n\nActual output\n${item.actual}` : ''}</pre>{item.timeMs !== undefined || item.memoryKiB !== undefined ? <p>{item.timeMs !== undefined ? `${item.timeMs} ms` : ''}{item.timeMs !== undefined && item.memoryKiB !== undefined ? ' · ' : ''}{item.memoryKiB !== undefined ? `${item.memoryKiB} KiB` : ''}</p> : null}</article>)}</> : null}</section> : null}
+        {submissionId ? <section aria-label="Submission status" className="student-execution-result"><h3>Submission status</h3><p>{submissionResult ? `${submissionResult.status}${submissionResult.verdict ? ` · ${submissionResult.verdict}` : ''}` : submissionMessage || 'Checking with the service…'}</p>{submissionMessage && submissionResult ? <p className="admin-error-notice" role="alert">{submissionMessage} <Button onClick={() => { setSubmissionMessage(''); setSubmissionPollRevision((current) => current + 1) }} type="button" variant="secondary">Retry status</Button></p> : null}{submissionResult?.execution ? <><p>Passed: {submissionResult.execution.passed} / {submissionResult.execution.total} · Skipped: {submissionResult.execution.skipped}</p>{submissionResult.execution.hiddenFailures.map((failure, index) => <p key={`${submissionResult.id}-hidden-${index}`}>Hidden evaluation reported a failure: {failure.verdict}</p>)}</> : null}<Link className="text-link" to={`/student/submissions/${encodeURIComponent(submissionId)}`}>Open submission history detail</Link></section> : null}
+        {runMessage && !runResult && !runId ? <p className="admin-error-notice" role="alert">{runMessage}</p> : null}
+        {submissionMessage && !submissionResult && !submissionId ? <p className="admin-error-notice" role="alert">{submissionMessage}</p> : null}
+        <p className="form-field__message">Drafts are saved to the authenticated service per test, problem and language. Run output is limited to public/custom inputs; submissions show only the server-approved summary. {source.length} source characters are currently in page memory.</p>
       </Card>
     </div> : null}
   </div>

@@ -1,5 +1,5 @@
 import Editor from '@monaco-editor/react'
-import { useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
@@ -8,9 +8,11 @@ import { Card } from '../../components/ui/Card'
 import { parseTeacherTestConfiguration } from '../../api/teacherContracts'
 import { parseTeacherProblemDetail, type TeacherProblemDetail } from '../../api/teacherContracts'
 import { useRemoteResource } from '../../api/useRemoteResource'
-import { ApiError, apiPatch, apiPost, apiPostForm } from '../../api/client'
+import { ApiError, apiDelete, apiPatch, apiPost, apiPostForm } from '../../api/client'
 import { parseTeacherCasePage } from '../../api/teacherReview'
-import { updateCaseDraftField, updateCaseVisibility, type LocalCaseDraft } from './problemCasesModel'
+import { assignTeacherStudents, decideTeacherAiInput, getTeacherAiInputs, loadTeacherProblemCoverage, publishTeacherProblem, publishTeacherTest, releaseTeacherTestResults, requestTeacherAiInputs, saveTeacherReference, verifyTeacherReference, type TeacherAiInputDecision, type TeacherAiInputJob } from '../../api/teacherAuthoring'
+import { buildProblemCaseEditPayload, isStaleProblemCaseError, parseCaseWeight, parseProblemCaseMutationVersion, updateCaseDraftField, updateCaseVisibility, type LocalCaseDraft } from './problemCasesModel'
+import { allTeacherAiInputsRejected, allTeacherAiInputsReviewed, applyTeacherAiInputDecision } from './teacherAiInputsModel'
 
 const languageOptions = ['Python', 'C++', 'JavaScript'] as const
 
@@ -18,7 +20,10 @@ export function EditProblemPage() {
   const { problemId } = useParams<{ problemId: string }>()
   const resource = useRemoteResource(`/problems/${encodeURIComponent(problemId ?? '')}`, parseTeacherProblemDetail)
   return (
-    <div className="page-stack teacher-authoring-page"><PageHeading description="Edit the current problem draft using its optimistic version." eyebrow="Teacher authoring" title="Edit problem" />
+    <div className="page-stack teacher-authoring-page"><PageHeading actions={<>
+      <Link className="ui-button ui-button--secondary" to={`/teacher/problems/${problemId}/cases`}>Manage Test Cases</Link>
+      <Link className="ui-button ui-button--secondary" to={`/teacher/problems/${problemId}/reference`}>Reference &amp; Verification</Link>
+    </>} description="Edit the current problem draft using its optimistic version." eyebrow="Teacher authoring" title="Edit problem" />
       {resource.state.status === 'loading' ? <p aria-live="polite" className="teacher-integration-notice">Loading your problem…</p> : null}
       {resource.state.status === 'error' || resource.state.status === 'unavailable' ? <p className="admin-error-notice" role="alert">{resource.state.message}</p> : null}
       {resource.state.status === 'loaded' ? <ProblemEditForm key={`${resource.state.data.id}-${resource.state.data.version}`} problem={resource.state.data} /> : null}
@@ -76,35 +81,87 @@ export function ProblemCasesPage() {
   const [maxSize, setMaxSize] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [messageKind, setMessageKind] = useState<'success' | 'error' | 'status'>('status')
   const [importFile, setImportFile] = useState<File | null>(null)
+  const [editingCaseId, setEditingCaseId] = useState<string | null>(null)
+  const [editDraft, setEditDraft] = useState({ input: '', expected: '', weight: '' })
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const mutationInFlight = useRef(false)
+
+  function showMessage(text: string, kind: 'success' | 'error' | 'status') {
+    setMessage(text)
+    setMessageKind(kind)
+  }
+
+  function reportMutationError(error: unknown, fallback: string) {
+    if (isStaleProblemCaseError(error)) {
+      showMessage('The problem changed since these cases were loaded. The latest version is refreshing; review it before retrying.', 'error')
+      casesResource.refresh()
+      return
+    }
+    showMessage(error instanceof ApiError ? error.message : fallback, 'error')
+  }
+
+  async function runCaseMutation(action: () => Promise<void>) {
+    if (mutationInFlight.current) return
+    mutationInFlight.current = true
+    setBusy(true)
+    showMessage('', 'status')
+    try { await action() }
+    catch (error) { reportMutationError(error, 'The case operation could not be completed.') }
+    finally { mutationInFlight.current = false; setBusy(false) }
+  }
 
   async function addCase() {
     if (!problemId || casesResource.state.status !== 'loaded' || !draft.visibility || !draft.weight.trim()) return
-    const weight = Number(draft.weight)
-    if (!Number.isFinite(weight) || weight < 0) { setMessage('Enter a nonnegative case weight.'); return }
-    setBusy(true); setMessage('')
-    try {
-      await apiPost(`/problems/${encodeURIComponent(problemId)}/cases`, { version: casesResource.state.data.version, visibility: draft.visibility, input: draft.input, expected: draft.expected, weight, edge: draft.visibility === 'hidden' && edge, maxSize: draft.visibility === 'hidden' && maxSize })
+    const currentVersion = casesResource.state.data.version
+    const weight = parseCaseWeight(draft.weight)
+    if (weight === null) { showMessage('Enter a finite, nonnegative case weight.', 'error'); return }
+    await runCaseMutation(async () => {
+      await apiPost(`/problems/${encodeURIComponent(problemId)}/cases`, { version: currentVersion, visibility: draft.visibility, input: draft.input, expected: draft.expected, weight, edge: draft.visibility === 'hidden' && edge, maxSize: draft.visibility === 'hidden' && maxSize })
       setDraft({ ...emptyCaseDraft }); setEdge(false); setMaxSize(false)
-      setMessage('The backend added the case to a new problem draft version.')
+      showMessage('The backend added the case to a new problem draft version.', 'success')
       casesResource.refresh()
-    } catch (error) { setMessage(error instanceof ApiError ? error.message : 'The case could not be added by the service.') }
-    finally { setBusy(false) }
+    })
   }
 
   async function importCases() {
     if (!problemId || !importFile || casesResource.state.status !== 'loaded') return
-    if (importFile.size > 1_048_576) { setMessage('The selected case file exceeds the backend limit of 1 MiB.'); return }
-    setBusy(true); setMessage('')
-    try {
+    const currentVersion = casesResource.state.data.version
+    if (importFile.size > 1_048_576) { showMessage('The selected case file exceeds the backend limit of 1 MiB.', 'error'); return }
+    await runCaseMutation(async () => {
       const form = new FormData()
       form.append('file', importFile)
-      const response = await apiPostForm<{ ids: string[]; version: number }>(`/problems/${encodeURIComponent(problemId)}/cases/import`, form, undefined, casesResource.state.data.version)
+      const response = await apiPostForm<{ ids: string[]; version: number }>(`/problems/${encodeURIComponent(problemId)}/cases/import`, form, undefined, currentVersion)
       setImportFile(null)
-      setMessage(`The backend imported ${response.ids.length} cases and created problem version ${response.version}.`)
+      showMessage(`The backend imported ${response.ids.length} cases and created problem version ${response.version}.`, 'success')
       casesResource.refresh()
-    } catch (error) { setMessage(error instanceof ApiError ? error.message : 'The case import could not be completed.') }
-    finally { setBusy(false) }
+    })
+  }
+
+  async function saveCase(caseId: string) {
+    if (!problemId || casesResource.state.status !== 'loaded') return
+    const currentVersion = casesResource.state.data.version
+    const payload = buildProblemCaseEditPayload(currentVersion, editDraft.input, editDraft.expected, editDraft.weight)
+    if (!payload) { showMessage('Enter a finite, nonnegative case weight.', 'error'); return }
+    await runCaseMutation(async () => {
+      const result = await apiPatch<unknown>(`/problems/${encodeURIComponent(problemId)}/cases/${encodeURIComponent(caseId)}`, payload)
+      const version = parseProblemCaseMutationVersion(result, currentVersion)
+      setEditingCaseId(null)
+      showMessage(`Case updated in problem draft version ${version}.`, 'success')
+      casesResource.refresh()
+    })
+  }
+
+  async function deleteCase(caseId: string) {
+    if (!problemId || casesResource.state.status !== 'loaded') return
+    const currentVersion = casesResource.state.data.version
+    await runCaseMutation(async () => {
+      await apiDelete(`/problems/${encodeURIComponent(problemId)}/cases/${encodeURIComponent(caseId)}`, undefined, currentVersion)
+      setConfirmDeleteId(null)
+      showMessage('Case deleted. The problem draft version has advanced.', 'success')
+      casesResource.refresh()
+    })
   }
 
   return (
@@ -135,13 +192,24 @@ export function ProblemCasesPage() {
         }} step="any" type="number" value={draft.weight} /></FormField>
         {draft.visibility === 'hidden' ? <div className="test-choice-grid"><label className="test-choice"><input checked={edge} onChange={(event) => setEdge(event.currentTarget.checked)} type="checkbox" /><span>Edge case</span></label><label className="test-choice"><input checked={maxSize} onChange={(event) => setMaxSize(event.currentTarget.checked)} type="checkbox" /><span>Maximum-size case</span></label></div> : null}
         <div className="teacher-action-row"><Button disabled={busy || casesResource.state.status !== 'loaded' || !draft.visibility || !draft.weight.trim()} onClick={() => void addCase()} type="button">{busy ? 'Adding case…' : 'Add case to draft'}</Button></div>
-        {message ? <p className={message.includes('could not') || message.startsWith('Enter') ? 'admin-error-notice' : 'form-field__message'} role={message.includes('could not') || message.startsWith('Enter') ? 'alert' : 'status'}>{message}</p> : null}
+        {message ? <p className={messageKind === 'error' ? 'admin-error-notice' : messageKind === 'success' ? 'admin-success-notice' : 'form-field__message'} role={messageKind === 'error' ? 'alert' : 'status'}>{message}</p> : null}
         {casesResource.state.status === 'loading' ? <p aria-live="polite" className="teacher-integration-notice">Loading staff-authorized cases…</p> : null}
         {casesResource.state.status === 'error' || casesResource.state.status === 'unavailable' ? <p className="admin-error-notice" role="alert">{casesResource.state.message}</p> : null}
-        {casesResource.state.status === 'loaded' ? casesResource.state.data.items.length ? <section aria-label="Problem cases" className="temporary-case-list"><h3>Cases · version {casesResource.state.data.version}</h3>{casesResource.state.data.items.map((item) => <article className="temporary-case" key={item.id}><div><strong>{item.id}</strong><span>{item.visibility}{item.edge ? ' · edge' : ''}{item.maxSize ? ' · maximum-size' : ''}</span></div><pre><b>Input</b>{'\n'}{item.input}{'\n\n'}<b>Expected output</b>{'\n'}{item.expected}</pre><p>Weight: {item.weight}</p></article>)}</section> : <div className="problem-bank-empty" role="status"><h3>No cases returned</h3><p>The service returned no case records for this problem.</p></div> : null}
+        {casesResource.state.status === 'loaded' ? casesResource.state.data.items.length ? <section aria-label="Problem cases" className="temporary-case-list"><h3>Cases · version {casesResource.state.data.version}</h3>{casesResource.state.data.items.map((item) => <article className="temporary-case" key={item.id}>
+          <div><strong>{item.id}</strong><span>Visibility: {item.visibility}{item.edge ? ' · edge' : ''}{item.maxSize ? ' · maximum-size' : ''}</span></div>
+          {editingCaseId === item.id ? <>
+            <FormField id={`case-edit-input-${item.id}`} label="Input"><textarea id={`case-edit-input-${item.id}`} onChange={(event) => { const value = event.currentTarget.value; setEditDraft((current) => ({ ...current, input: value })) }} rows={4} value={editDraft.input} /></FormField>
+            <FormField id={`case-edit-expected-${item.id}`} label="Expected output"><textarea id={`case-edit-expected-${item.id}`} onChange={(event) => { const value = event.currentTarget.value; setEditDraft((current) => ({ ...current, expected: value })) }} rows={4} value={editDraft.expected} /></FormField>
+            <FormField id={`case-edit-weight-${item.id}`} label="Case weight"><input id={`case-edit-weight-${item.id}`} min="0" onChange={(event) => { const value = event.currentTarget.value; setEditDraft((current) => ({ ...current, weight: value })) }} step="any" type="number" value={editDraft.weight} /></FormField>
+            <div className="teacher-action-row"><Button disabled={busy} onClick={() => void saveCase(item.id)} type="button">{busy ? 'Saving…' : 'Save case'}</Button><Button disabled={busy} onClick={() => setEditingCaseId(null)} type="button" variant="secondary">Cancel</Button></div>
+          </> : <><pre><b>Input</b>{'\n'}{item.input}{'\n\n'}<b>Expected output</b>{'\n'}{item.expected}</pre><p>Weight: {item.weight}</p>
+            <div className="teacher-action-row"><Button disabled={busy} onClick={() => { setEditDraft({ input: item.input, expected: item.expected, weight: String(item.weight) }); setEditingCaseId(item.id); setConfirmDeleteId(null) }} type="button" variant="secondary">Edit</Button><Button disabled={busy} onClick={() => { setConfirmDeleteId(item.id); setEditingCaseId(null) }} type="button" variant="secondary">Delete</Button></div>
+            {confirmDeleteId === item.id ? <div aria-label={`Confirm deletion of case ${item.id}`} className="teacher-action-row" role="group"><span>Delete this case?</span><Button disabled={busy} onClick={() => void deleteCase(item.id)} type="button" variant="secondary">{busy ? 'Deleting…' : 'Confirm delete'}</Button><Button disabled={busy} onClick={() => setConfirmDeleteId(null)} type="button" variant="secondary">Cancel</Button></div> : null}
+          </>}
+        </article>)}</section> : <div className="problem-bank-empty" role="status"><h3>No cases returned</h3><p>The service returned no case records for this problem.</p></div> : null}
       </Card>
       <Card className="teacher-authoring-card">
-        <div className="teacher-authoring-heading"><h2>Bulk case import</h2><p>Upload formats and limits are enforced by the backend import route; import controls are not wired in this pass.</p></div>
+        <div className="teacher-authoring-heading"><h2>Bulk case import</h2><p>Upload a JSON, CSV or ZIP case file. The backend validates supported formats and limits.</p></div>
         <FormField id="case-import-file" label="Choose a case file">
           <input accept=".zip,.json,.csv,application/json,text/csv,application/zip" id="case-import-file" onChange={(event) => setImportFile(event.currentTarget.files?.[0] ?? null)} type="file" />
         </FormField>
@@ -154,26 +222,261 @@ export function ProblemCasesPage() {
 
 export function ProblemReferencePage() {
   const { problemId } = useParams<{ problemId: string }>()
-  const [language, setLanguage] = useState('')
-  const [source, setSource] = useState('')
+  const problem = useRemoteResource(`/problems/${encodeURIComponent(problemId ?? '')}`, parseTeacherProblemDetail)
+  const problemData = problem.state.status === 'loaded' ? problem.state.data : null
+  const [savedReference, setSavedReference] = useState<{ id: string; version: number; language: string; source: string } | null>(null)
+  const [languageEdit, setLanguageEdit] = useState<string | null>(null)
+  const [sourceEdit, setSourceEdit] = useState<string | null>(null)
+  const version = problemData?.version ?? savedReference?.version ?? 0
+  const referenceId = savedReference?.id ?? problemData?.reference?.id ?? ''
+  const language = languageEdit ?? problemData?.reference?.language ?? ''
+  const source = sourceEdit ?? problemData?.reference?.source ?? ''
+  const [coverageState, setCoverageState] = useState<{ problemId: string; status: 'loading' | 'loaded' | 'error'; data?: { version: number; publicCount: number; hiddenCount: number; hasEdge: boolean; hasMaxSize: boolean; hasHiddenScoringCase: boolean; hasPublicScoringCase: boolean; complete: boolean }; message?: string }>({ problemId: '', status: 'loading' })
+  const [coverageConfirmed, setCoverageConfirmed] = useState(false)
+  const [verification, setVerification] = useState<{ id: string; state: string; verdict: string | null; version: number; referenceId: string } | null>(null)
+  const [publishedVersionId, setPublishedVersionId] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [retryCoverage, setRetryCoverage] = useState(0)
+  const [suggestionJob, setSuggestionJob] = useState<(TeacherAiInputJob & { problemId: string; jobId: string }) | null>(null)
+  const [suggestionErrorState, setSuggestionErrorState] = useState<{ problemId: string; version: number; message: string } | null>(null)
+  const [suggestionNoticeState, setSuggestionNoticeState] = useState<{ problemId: string; version: number; message: string } | null>(null)
+  const [suggestionReviewingId, setSuggestionReviewingId] = useState<string | null>(null)
+  const [suggestionReviewingChoice, setSuggestionReviewingChoice] = useState<TeacherAiInputDecision | null>(null)
+  const [suggestionRequesting, setSuggestionRequesting] = useState(false)
+  const [suggestionPollRetry, setSuggestionPollRetry] = useState(0)
+  const suggestionRequestInFlight = useRef(false)
+  const suggestionReviewInFlight = useRef(false)
+
+  useEffect(() => {
+    if (!problemId) return
+    const controller = new AbortController()
+    loadTeacherProblemCoverage(problemId, controller.signal).then((data) => setCoverageState({ problemId, status: 'loaded', data })).catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      setCoverageState({ problemId, status: 'error', message: error instanceof Error ? error.message : 'Case coverage could not be loaded.' })
+    })
+    return () => controller.abort()
+  }, [problemId, retryCoverage])
+
+  const coverage = coverageState.problemId === problemId && coverageState.status === 'loaded' ? coverageState.data : null
+  const coverageLoading = !coverage && coverageState.status !== 'error'
+  const coverageError = coverageState.problemId === problemId && coverageState.status === 'error' ? coverageState.message ?? '' : ''
+  const verificationState = verification?.state
+  const verificationId = verification?.id
+  const verificationIsCurrent = verification?.version === version && verification.referenceId === referenceId
+  const referenceIsCurrent = Boolean(problemData && problemData.version === version && referenceId && (savedReference?.version === version || problemData.reference?.id === referenceId))
+  const canPublish = problemData?.status === 'draft' && verificationState === 'succeeded' && verification?.verdict === 'Accepted' && coverage?.complete === true && coverage.version === version && coverage.publicCount >= 2 && coverage.hiddenCount >= 8 && coverage.hasEdge && coverage.hasMaxSize && (coverage.hasHiddenScoringCase || problemData.countPublic && coverage.hasPublicScoringCase) && coverageConfirmed
+  const canRequestSuggestions = problemData?.status === 'draft' && referenceIsCurrent && verificationIsCurrent && verificationState === 'succeeded' && verification?.verdict === 'Accepted' && !busy
+  const activeSuggestionJob = suggestionJob?.problemId === problemId && suggestionJob?.version === version ? suggestionJob : null
+  const reviewedSuggestions = activeSuggestionJob?.inputs.some((proposal) => proposal.decision !== null) ?? false
+
+  const suggestionError = suggestionErrorState?.problemId === problemId && suggestionErrorState?.version === version ? suggestionErrorState.message : ''
+  const suggestionNotice = suggestionNoticeState?.problemId === problemId && suggestionNoticeState?.version === version ? suggestionNoticeState.message : ''
+  const showSuggestionError = useCallback((message: string) => { setSuggestionErrorState(problemId ? { problemId, version, message } : null) }, [problemId, version])
+  const clearSuggestionError = useCallback(() => { setSuggestionErrorState(null) }, [])
+  const showSuggestionNotice = useCallback((message: string) => { setSuggestionNoticeState(problemId ? { problemId, version, message } : null) }, [problemId, version])
+  const clearSuggestionNotice = useCallback(() => { setSuggestionNoticeState(null) }, [])
+
+  const refreshProblem = problem.refresh
+  const refreshProblemAndCoverage = useCallback((note = 'Refreshing problem details and case coverage. The service response will determine whether a new version exists.') => {
+    refreshProblem()
+    setRetryCoverage((current) => current + 1)
+    showSuggestionNotice(note)
+  }, [refreshProblem, showSuggestionNotice])
+
+  const suggestionErrorMessage = useCallback((error: unknown, fallback: string) => {
+    if (!(error instanceof ApiError)) return fallback
+    if (error.code === 'AI_DISABLED') return 'AI suggestions are disabled by the current service settings.'
+    if (error.code === 'AI_UNAVAILABLE') return 'The suggestion service is unavailable. No successful suggestion result is being claimed.'
+    if (error.code === 'VERIFICATION_REQUIRED') return 'Save and verify an accepted reference for the current draft version before requesting suggestions.'
+    if (error.code === 'STALE') {
+      refreshProblemAndCoverage('The problem version changed. Problem details and coverage are refreshing; review the latest version before retrying.')
+      return 'This suggestion operation used a stale problem version.'
+    }
+    return error.message || fallback
+  }, [refreshProblemAndCoverage])
+
+  async function saveReference() {
+    if (!problemId || !version || !language || !source.trim() || busy) { setMessage('Select a language and enter reference source before saving.'); return }
+    setBusy(true); setMessage('')
+    try {
+      const saved = await saveTeacherReference(problemId, { version, language: language === 'C++' ? 'cpp' : language.toLowerCase(), source })
+      setSavedReference({ id: saved.id, version: saved.version, language, source }); setLanguageEdit(language); setSourceEdit(source); setVerification(null)
+      setMessage(`The service saved reference version ${saved.version}; verification state: ${saved.verification}.`)
+      problem.refresh(); setRetryCoverage((current) => current + 1)
+    } catch (error) { setMessage(error instanceof ApiError ? error.message : 'The reference could not be saved by the service.') }
+    finally { setBusy(false) }
+  }
+
+  async function verifyReference() {
+    if (!problemId || !referenceId || !version || busy) return
+    setBusy(true); setMessage('')
+    try {
+      const state = await verifyTeacherReference(problemId, { version, referenceId })
+      setVerification({ ...state, version, referenceId })
+      setMessage(`Verification status returned by the service: ${state.state}${state.verdict ? ` · ${state.verdict}` : ''}.`)
+    } catch (error) { setMessage(error instanceof ApiError ? error.message : 'The reference could not be verified by the service.') }
+    finally { setBusy(false) }
+  }
+
+  useEffect(() => {
+    if (!problemId || !referenceId || !version || !verificationId || verificationState === 'succeeded' || verificationState === 'exhausted') return
+    let active = true
+    let timer = 0
+    const poll = () => { timer = window.setTimeout(() => { void checkStatus() }, 1200) }
+    const checkStatus = async () => {
+      try {
+        const result = await verifyTeacherReference(problemId, { version, referenceId })
+        if (!active) return
+        setVerification({ ...result, version, referenceId })
+        if (result.state !== 'succeeded' && result.state !== 'exhausted') poll()
+      } catch (error) {
+        if (active) { setMessage(error instanceof ApiError ? error.message : 'Verification status is unavailable.'); poll() }
+      }
+    }
+    poll()
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [problemId, referenceId, version, verificationId, verificationState])
+
+  async function requestSuggestions() {
+    if (!problemId || !canRequestSuggestions || suggestionRequestInFlight.current) return
+    suggestionRequestInFlight.current = true
+    setBusy(true)
+    setSuggestionRequesting(true)
+    clearSuggestionError()
+    clearSuggestionNotice()
+    try {
+      const result = await requestTeacherAiInputs(problemId, version)
+      setSuggestionJob({ problemId, jobId: result.id, version, state: 'pending', mock: false, inputs: [] })
+      showSuggestionNotice('The suggestion job was accepted. Waiting for the service to return proposals.')
+    } catch (error) {
+      showSuggestionError(suggestionErrorMessage(error, 'The suggestion request could not be completed.'))
+    } finally {
+      suggestionRequestInFlight.current = false
+      setSuggestionRequesting(false)
+      setBusy(false)
+    }
+  }
+
+  async function reviewSuggestion(proposalId: string, choice: TeacherAiInputDecision) {
+    if (!problemId || !activeSuggestionJob || activeSuggestionJob.state !== 'proposed' || busy || suggestionReviewInFlight.current) return
+    const proposal = activeSuggestionJob.inputs.find((item) => item.id === proposalId)
+    if (!proposal || proposal.decision !== null) return
+    suggestionReviewInFlight.current = true
+    setSuggestionReviewingId(proposalId)
+    setSuggestionReviewingChoice(choice)
+    setBusy(true)
+    clearSuggestionError()
+    clearSuggestionNotice()
+    try {
+      const result = await decideTeacherAiInput(problemId, proposalId, choice)
+      const inputs = applyTeacherAiInputDecision(activeSuggestionJob.inputs, proposalId, result.decision)
+      setSuggestionJob((current) => current?.jobId === activeSuggestionJob.jobId ? { ...current, inputs } : current)
+      showSuggestionNotice(result.referenceRequired
+        ? `Decision recorded as ${result.decision}. The service indicates reference execution is required; generated cases and a new version are not confirmed.`
+        : `Decision recorded as ${result.decision}. The API does not report whether background processing is complete.`)
+    } catch (error) {
+      showSuggestionError(suggestionErrorMessage(error, 'The suggestion decision could not be recorded.'))
+    } finally {
+      suggestionReviewInFlight.current = false
+      setSuggestionReviewingId(null)
+      setSuggestionReviewingChoice(null)
+      setBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    const job = activeSuggestionJob
+    if (!problemId || !job || job.state !== 'pending') return
+    let active = true
+    let timer = 0
+    let controller: AbortController | null = null
+    const schedulePoll = () => { timer = window.setTimeout(() => { void pollStatus() }, 1200) }
+    const pollStatus = async () => {
+      controller = new AbortController()
+      try {
+        const result = await getTeacherAiInputs(problemId, job.jobId, controller.signal)
+        if (!active) return
+        if (result.version !== job.version) {
+          refreshProblemAndCoverage('The suggestion job returned a different version. Problem details and coverage are refreshing; review them before continuing.')
+          showSuggestionError('The suggestion job version does not match the current problem version.')
+          return
+        }
+        setSuggestionJob((current) => current?.jobId === job.jobId ? { ...current, ...result } : current)
+        if (result.state === 'pending') schedulePoll()
+      } catch (error) {
+        if (!active || error instanceof DOMException && error.name === 'AbortError') return
+        showSuggestionError(suggestionErrorMessage(error, 'Suggestion status could not be loaded.'))
+      }
+    }
+    schedulePoll()
+    return () => { active = false; window.clearTimeout(timer); controller?.abort() }
+  }, [problemId, activeSuggestionJob, showSuggestionError, suggestionErrorMessage, refreshProblemAndCoverage, suggestionPollRetry])
+
+  async function publishProblem() {
+    if (!problemId || !canPublish || busy) return
+    setBusy(true); setMessage('')
+    try {
+      const published = await publishTeacherProblem(problemId, { version, coverageConfirmed: true })
+      setPublishedVersionId(published.versionId)
+      setMessage(`The service published version ${published.version}.`)
+      problem.refresh()
+    } catch (error) { setMessage(error instanceof ApiError ? error.message : 'The service did not publish this problem.') }
+    finally { setBusy(false) }
+  }
+
   return (
     <div className="page-stack teacher-authoring-page">
-      <PageHeading description="Provide a correct reference solution and review reference-derived case suggestions." eyebrow="Teacher authoring" title="Reference and case suggestions" />
-      <div className="teacher-integration-notice" role="status">Problem {problemId} is not loaded. Reference execution, verification and AI suggestions require backend services; entered source stays in this page only.</div>
+      <PageHeading actions={<Link className="ui-button ui-button--secondary" to={`/teacher/problems/${problemId}/cases`}>Manage test cases</Link>} description="Save a reference, verify it against the problem cases, and request publication only after the service reports acceptance." eyebrow="Teacher authoring" title="Reference and verification" />
+      {problem.state.status === 'loading' ? <p className="teacher-integration-notice" role="status">Loading the owner-authorized problem draft…</p> : null}
+      {problem.state.status === 'error' || problem.state.status === 'unavailable' ? <p className="admin-error-notice" role="alert">{problem.state.message}</p> : null}
+      {problem.state.status === 'loaded' ? <div className="teacher-integration-notice" role="status">Problem {problem.state.data.title} · version {version} · status {problem.state.data.status}. The reference source is staff-only and is never sent to Student views.</div> : null}
       <Card className="teacher-authoring-card">
         <FormField id="reference-language" label="Language">
-          <select id="reference-language" onChange={(event) => setLanguage(event.currentTarget.value)} value={language}>
+          <select id="reference-language" onChange={(event) => setLanguageEdit(event.currentTarget.value)} value={language}>
             <option value="">Select language</option>{languageOptions.map((option) => <option key={option} value={option}>{option}</option>)}
           </select>
         </FormField>
-        <div className="teacher-monaco-frame"><Editor aria-label="Reference source editor" height="22rem" language={language === 'C++' ? 'cpp' : language.toLowerCase() || 'plaintext'} onChange={(value) => setSource(value ?? '')} options={{ automaticLayout: true, minimap: { enabled: false }, readOnly: false, scrollBeyondLastLine: false }} value={source} /></div>
-        <p className="form-field__message">{source.length} source characters held in page memory. No reference solution has been submitted or verified.</p>
-        <div className="teacher-action-row"><Button disabled title="Reference execution service is unavailable" type="button">Submit reference — unavailable</Button><Button disabled title="Requires a passing verification for every case" type="button" variant="secondary">Verify all cases — unavailable</Button></div>
+        <div className="teacher-monaco-frame"><Editor aria-label="Reference source editor" height="22rem" language={language === 'C++' ? 'cpp' : language.toLowerCase() || 'plaintext'} onChange={(value) => setSourceEdit(value ?? '')} options={{ automaticLayout: true, minimap: { enabled: false }, readOnly: false, scrollBeyondLastLine: false }} value={source} /></div>
+        <p className="form-field__message">{source.length} source characters are in page memory. Saving updates the current problem version; verification uses the service's isolated execution path when available.</p>
+        <div className="teacher-action-row"><Button disabled={busy || problem.state.status !== 'loaded' || problem.state.data.status !== 'draft'} onClick={() => void saveReference()} type="button">{busy ? 'Working…' : 'Save reference'}</Button><Button disabled={busy || !referenceId || !version} onClick={() => void verifyReference()} type="button" variant="secondary">Verify all cases</Button></div>
+        {verification ? <p className="teacher-integration-notice" role="status">Verification {verification.state}{verification.verdict ? ` · ${verification.verdict}` : ''} · job {verification.id}</p> : null}
+        {coverageLoading ? <p className="teacher-integration-notice" role="status">Checking publication coverage…</p> : null}
+        {coverageError ? <p className="admin-error-notice" role="alert">{coverageError} <Button onClick={() => setRetryCoverage((current) => current + 1)} type="button" variant="secondary">Retry coverage</Button></p> : null}
+        {coverage ? <p className="form-field__message" role="status">Coverage returned by the case API: {coverage.publicCount} public and {coverage.hiddenCount} hidden cases{coverage.complete ? '' : ' (additional case pages remain)'}; edge and maximum-size markers are checked in the background. Hidden case contents are not rendered here.</p> : null}
+        <label className="test-choice"><input checked={coverageConfirmed} onChange={(event) => setCoverageConfirmed(event.currentTarget.checked)} type="checkbox" /><span>I reviewed that the hidden cases cover edge and maximum-size inputs.</span></label>
+        <Button disabled={!canPublish || busy} onClick={() => void publishProblem()} type="button">{problem.state.status === 'loaded' && problem.state.data.status === 'published' ? 'Already published' : busy ? 'Publishing…' : 'Publish problem'}</Button>
+        {problem.state.status === 'loaded' && problem.state.data.status === 'published' && publishedVersionId ? <Link className="text-link" to="/teacher/tests/new" state={{ publishedProblems: [{ id: publishedVersionId, title: problem.state.data.title }] }}>Configure a test using this published version</Link> : null}
+        {message ? <p className={message.includes('unavailable') || message.includes('could not') || message.includes('did not') ? 'admin-error-notice' : 'form-field__message'} role="status">{message}</p> : null}
       </Card>
       <Card className="teacher-authoring-card">
         <div className="teacher-authoring-heading"><h2>Suggested case candidates</h2><p>Suggestions may only be accepted after verified reference execution and individual teacher approval.</p></div>
-        <div className="problem-bank-empty" role="status"><h3>No candidates loaded</h3><p>No candidate inputs or expected outputs are fabricated.</p></div>
-        <Button disabled type="button" variant="secondary">Request suggestions — unavailable</Button>
+        <p className="teacher-integration-notice">Choosing Public or Hidden records your review; it does not create a case immediately. After every proposal has a decision, the backend executes accepted inputs against the verified reference and may create a new immutable problem version with generated expected outputs. Reject excludes that proposal. If every proposal is rejected, no cases will be generated. The API does not expose a definitive status for this later processing.</p>
+        <div className="teacher-action-row">
+          <Button disabled={!canRequestSuggestions || busy} onClick={() => void requestSuggestions()} type="button" variant="secondary">{suggestionRequesting ? 'Requesting suggestions…' : 'Request AI suggestions'}</Button>
+          {reviewedSuggestions ? <Button disabled={busy} onClick={() => refreshProblemAndCoverage()} type="button" variant="secondary">Refresh problem and case coverage</Button> : null}
+        </div>
+        {!canRequestSuggestions ? <p className="form-field__message">Suggestions require a draft problem, a saved reference for the current version, and successful verification with verdict Accepted.</p> : null}
+        {suggestionError ? <p className="admin-error-notice" role="alert">{suggestionError}{activeSuggestionJob?.state === 'pending' ? <Button disabled={busy} onClick={() => { clearSuggestionError(); setSuggestionPollRetry((current) => current + 1) }} type="button" variant="secondary">Retry status</Button> : null}</p> : null}
+        {suggestionNotice ? <p className="teacher-integration-notice" role="status">{suggestionNotice}</p> : null}
+        {activeSuggestionJob?.mock ? <p className="teacher-integration-notice" role="note">These suggestions were produced by the configured mock provider.</p> : null}
+        {activeSuggestionJob?.state === 'pending' ? <p className="teacher-integration-notice" role="status">Suggestion job {activeSuggestionJob.jobId} is pending.</p> : null}
+        {activeSuggestionJob?.state === 'disabled' ? <p className="admin-error-notice" role="status">The service reports that AI suggestions are disabled.</p> : null}
+        {activeSuggestionJob?.state === 'unavailable' ? <p className="admin-error-notice" role="status">The service reports that suggestions are unavailable.</p> : null}
+        {activeSuggestionJob?.inputs.length ? <section aria-label="Suggested inputs" className="temporary-case-list">
+          <h3>Suggestions · problem version {activeSuggestionJob.version}</h3>
+          {activeSuggestionJob.inputs.map((proposal) => <article className="temporary-case" key={proposal.id}>
+            <div><strong>Suggestion {proposal.id}</strong><span>Decision: {proposal.decision ?? 'Undecided'}</span></div>
+            <pre>{proposal.input}</pre>
+            {proposal.decision === null && activeSuggestionJob.state === 'proposed' ? <div aria-label={`Review suggestion ${proposal.id}`} className="teacher-action-row" role="group">
+              <Button disabled={busy} onClick={() => void reviewSuggestion(proposal.id, 'public')} type="button" variant="secondary">{suggestionReviewingId === proposal.id && suggestionReviewingChoice === 'public' ? 'Recording…' : 'Public'}</Button>
+              <Button disabled={busy} onClick={() => void reviewSuggestion(proposal.id, 'hidden')} type="button" variant="secondary">{suggestionReviewingId === proposal.id && suggestionReviewingChoice === 'hidden' ? 'Recording…' : 'Hidden'}</Button>
+              <Button disabled={busy} onClick={() => void reviewSuggestion(proposal.id, 'reject')} type="button" variant="secondary">{suggestionReviewingId === proposal.id && suggestionReviewingChoice === 'reject' ? 'Recording…' : 'Reject'}</Button>
+            </div> : proposal.decision === null ? <p className="form-field__message">Review choices become available when the suggestion job finishes.</p> : <p className="form-field__message">This decision is recorded and cannot be changed.</p>}
+          </article>)}
+          {allTeacherAiInputsRejected(activeSuggestionJob.inputs) ? <p className="teacher-integration-notice" role="status">All suggestions were rejected. No cases will be generated.</p> : null}
+          {allTeacherAiInputsReviewed(activeSuggestionJob.inputs) && !allTeacherAiInputsRejected(activeSuggestionJob.inputs) ? <p className="teacher-integration-notice" role="status">All proposals have decisions. Accepted inputs await backend reference processing; no new problem version or generated outputs are confirmed yet.</p> : null}
+        </section> : activeSuggestionJob?.state === 'proposed' ? <div className="problem-bank-empty" role="status"><h3>No suggestions returned</h3><p>The service returned no candidate inputs for this job.</p></div> : null}
       </Card>
     </div>
   )
@@ -182,6 +485,30 @@ export function ProblemReferencePage() {
 export function TeacherTestOverviewPage() {
   const { testId } = useParams<{ testId: string }>()
   const resource = useRemoteResource(`/teacher/tests/${encodeURIComponent(testId ?? '')}`, parseTeacherTestConfiguration)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  async function publishTest() {
+    if (!testId || resource.state.status !== 'loaded' || busy) return
+    if (!window.confirm('Ask the service to publish this test? The service validates problem versions, dates, access and publication eligibility.')) return
+    setBusy(true); setMessage('')
+    try {
+      const result = await publishTeacherTest(testId, resource.state.data.version)
+      setMessage(`The service published test version ${result.version}.`)
+      resource.refresh()
+    } catch (error) { setMessage(error instanceof ApiError ? error.message : 'The test was not published by the service.') }
+    finally { setBusy(false) }
+  }
+  async function releaseResults() {
+    if (!testId || resource.state.status !== 'loaded' || busy || resource.state.data.resultsReleased) return
+    if (!window.confirm('Release results for this test? The service checks closing time, grading completion and release eligibility.')) return
+    setBusy(true); setMessage('')
+    try {
+      const result = await releaseTeacherTestResults(testId, resource.state.data.version)
+      setMessage(`The service released results at ${result.releasedAt}.`)
+      resource.refresh()
+    } catch (error) { setMessage(error instanceof ApiError ? error.message : 'The service did not release results.') }
+    finally { setBusy(false) }
+  }
   return (
     <div className="page-stack teacher-authoring-page">
       <PageHeading actions={<Link className="ui-button ui-button--secondary" to={`/teacher/tests/${testId}/participants`}>Participants</Link>} description="Review settings returned by the owner-scoped Teacher test API." eyebrow="Teacher workspace" title={resource.state.status === 'loaded' ? resource.state.data.title : 'Test overview'} />
@@ -203,9 +530,11 @@ export function TeacherTestOverviewPage() {
         ]} /> : null}
       </Card>
       <Card className="teacher-authoring-card">
-        <div className="teacher-authoring-heading"><h2>Results and standings release</h2><p>The backend currently keeps tests as drafts and blocks publication, so no release request is available.</p></div>
+        <div className="teacher-authoring-heading"><h2>Results and standings release</h2><p>Publication and release are requested through the authenticated API; server eligibility checks remain authoritative.</p></div>
         {resource.state.status === 'loaded' ? <DefinitionList items={[`Results released: ${resource.state.data.resultsReleased ? 'Yes' : 'No'}`, `Standings enabled: ${resource.state.data.standingsEnabled ? 'Yes' : 'No'}`, `Standings released: ${resource.state.data.standingsReleased ? 'Yes' : 'No'}`]} /> : null}
-        <div className="teacher-action-row"><Button disabled title="Tests are not published; backend publication returns EXECUTION_UNAVAILABLE" type="button">Release results — unavailable</Button><Button disabled type="button" variant="secondary">Standings release — endpoint unavailable</Button></div>
+        {resource.state.status === 'loaded' ? <p className="teacher-integration-notice" role="status">Join code: {resource.state.data.accessCode ?? 'None returned'} · Password required: {resource.state.data.passwordRequired ? 'Yes' : 'No'}. Share access details only through an authorized channel.</p> : null}
+        <div className="teacher-action-row"><Button disabled={busy || resource.state.status !== 'loaded' || resource.state.data.resultsReleased} onClick={() => void publishTest()} type="button">{busy ? 'Requesting…' : 'Publish test'}</Button><Button disabled={busy || resource.state.status !== 'loaded' || resource.state.data.resultsReleased} onClick={() => void releaseResults()} type="button" variant="secondary">{resource.state.status === 'loaded' && resource.state.data.resultsReleased ? 'Results released' : 'Release results'}</Button><Button disabled type="button" variant="secondary">Standings release — unavailable</Button></div>
+        {message ? <p className={message.includes('not') || message.includes('could') ? 'admin-error-notice' : 'form-field__message'} role={message.includes('not') || message.includes('could') ? 'alert' : 'status'}>{message}</p> : null}
       </Card>
     </div>
   )
@@ -213,7 +542,34 @@ export function TeacherTestOverviewPage() {
 
 export function TeacherParticipantsPage() {
   const { testId } = useParams<{ testId: string }>()
-  return <WorkflowUnavailablePage title="Participants" description={`Participation and assignment records for test ${testId} are not loaded.`} fields={['Student ID', 'Assignment or code-join state', 'Start time', 'Server deadline']} action="Manage assignments — backend integration pending" />
+  const resource = useRemoteResource(`/teacher/tests/${encodeURIComponent(testId ?? '')}`, parseTeacherTestConfiguration)
+  const [studentIds, setStudentIds] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const assignInFlight = useRef(false)
+  async function assign(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!testId || resource.state.status !== 'loaded' || busy || assignInFlight.current) return
+    const ids = studentIds.split(/[\s,]+/).map((id) => id.trim()).filter(Boolean)
+    if (!ids.length) { setError('Enter at least one Student account ID.'); return }
+    assignInFlight.current = true; setBusy(true); setError(''); setMessage('')
+    try {
+      const result = await assignTeacherStudents(testId, ids)
+      setMessage(`The service created ${result.assignmentCount} assignment(s) and queued ${result.queuedMailCount} email intent(s). Delivery may be pending.`)
+      setStudentIds(''); resource.refresh()
+    } catch (reason) { setError(reason instanceof ApiError ? reason.message : 'The service did not create the assignments.') }
+    finally { assignInFlight.current = false; setBusy(false) }
+  }
+  return <div className="page-stack teacher-authoring-page">
+    <PageHeading description="Review server-returned assigned Student IDs and submit assignment requests." eyebrow="Teacher workspace" title="Participants" />
+    {resource.state.status === 'loading' ? <p className="teacher-integration-notice" role="status">Loading test assignments…</p> : null}
+    {resource.state.status === 'error' || resource.state.status === 'unavailable' ? <p className="admin-error-notice" role="alert">{resource.state.message}</p> : null}
+    {resource.state.status === 'loaded' ? <>
+      <Card className="teacher-authoring-card"><div className="teacher-authoring-heading"><h2>Assigned students</h2><p>Only IDs returned by the owner-scoped API are shown.</p></div>{resource.state.data.assignedStudentIds.length ? <ul className="teacher-workflow-list">{resource.state.data.assignedStudentIds.map((id) => <li key={id}><code>{id}</code></li>)}</ul> : <div className="problem-bank-empty" role="status"><h3>No assigned students returned</h3><p>This test currently has no assignments in the service response.</p></div>}</Card>
+      <Card className="teacher-authoring-card"><div className="teacher-authoring-heading"><h2>Assign students</h2><p>Enter Student account IDs supplied by the service. The backend validates IDs and queues invitation mail when applicable.</p></div><form onSubmit={(event) => void assign(event)}><FormField id="teacher-assignment-student-ids" label="Student account IDs" hint="Separate IDs with commas, spaces or new lines."><textarea id="teacher-assignment-student-ids" onChange={(event) => setStudentIds(event.currentTarget.value)} rows={5} value={studentIds} /></FormField><Button disabled={busy || !studentIds.trim()} type="submit">{busy ? 'Assigning…' : 'Create assignments'}</Button></form>{message ? <p className="form-field__message" role="status">{message}</p> : null}{error ? <p className="admin-error-notice" role="alert">{error}</p> : null}</Card>
+    </> : null}
+  </div>
 }
 
 export function TeacherStandingsPage() {

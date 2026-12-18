@@ -186,7 +186,13 @@ export function StudentResultsPage() {
 export function StudentSubmissionDetailPage() {
   const { submissionId = '' } = useParams<{ submissionId: string }>()
   const resource = useRemoteResource(`/submissions/${encodeURIComponent(submissionId)}`, parseStudentSubmission)
-  return <div className="page-stack student-resource-page"><PageHeading description="Submission ownership is enforced by the backend." eyebrow="Student workspace" title="Submission detail" /><Card className="student-resource-card"><RemoteNotice onRetry={resource.refresh} state={resource.state} />{resource.state.status === 'loaded' ? <dl className="student-submission-detail"><div><dt>Submission</dt><dd>{resource.state.data.id}</dd></div><div><dt>Problem</dt><dd>{resource.state.data.problemId}</dd></div><div><dt>Language</dt><dd>{resource.state.data.language}</dd></div><div><dt>Submitted</dt><dd><time dateTime={resource.state.data.submittedAt}>{resource.state.data.submittedAt}</time></dd></div><div><dt>Status</dt><dd>{resource.state.data.status}</dd></div><div><dt>Verdict</dt><dd>{resource.state.data.verdict ?? 'Not available'}</dd></div></dl> : null}</Card></div>
+  const currentStatus = resource.state.status === 'loaded' ? resource.state.data.status : ''
+  useEffect(() => {
+    if (!currentStatus || currentStatus === 'finished') return
+    const timer = window.setTimeout(resource.refresh, 1500)
+    return () => window.clearTimeout(timer)
+  }, [currentStatus, resource.refresh])
+  return <div className="page-stack student-resource-page"><PageHeading description="Submission ownership is enforced by the backend." eyebrow="Student workspace" title="Submission detail" /><Card className="student-resource-card"><RemoteNotice onRetry={resource.refresh} state={resource.state} />{resource.state.status === 'loaded' ? <><dl className="student-submission-detail"><div><dt>Submission</dt><dd>{resource.state.data.id}</dd></div><div><dt>Problem</dt><dd>{resource.state.data.problemId}</dd></div><div><dt>Language</dt><dd>{resource.state.data.language}</dd></div><div><dt>Submitted</dt><dd><time dateTime={resource.state.data.submittedAt}>{resource.state.data.submittedAt}</time></dd></div><div><dt>Status</dt><dd>{resource.state.data.status}</dd></div><div><dt>Verdict</dt><dd>{resource.state.data.verdict ?? 'Not available'}</dd></div></dl>{resource.state.data.execution ? <section className="student-execution-result"><h2>Execution summary</h2><p>Passed: {resource.state.data.execution.passed} / {resource.state.data.execution.total} · Skipped: {resource.state.data.execution.skipped}</p>{resource.state.data.execution.hiddenFailures.map((failure, index) => <p key={`${submissionId}-hidden-${index}`}>Hidden evaluation reported a failure: {failure.verdict}</p>)}</section> : null}</> : null}</Card></div>
 }
 
 function RemoteNotice({ state, onRetry }: { state: RemoteResource<unknown>; onRetry?: () => void }) {

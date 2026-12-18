@@ -104,6 +104,7 @@ export function ProblemBankPage() {
                       <div className="problem-row-actions">
                         <Link aria-label={`Edit ${problem.title}`} className="text-link" to={`/teacher/problems/${problem.id}/edit`}>Edit</Link>
                         <Link aria-label={`Manage test cases for ${problem.title}`} className="text-link" to={`/teacher/problems/${problem.id}/cases`}>Test cases</Link>
+                        <Link aria-label={`Manage reference for ${problem.title}`} className="text-link" to={`/teacher/problems/${problem.id}/reference`}>Reference</Link>
                       </div>
                     </td>
                   </tr>

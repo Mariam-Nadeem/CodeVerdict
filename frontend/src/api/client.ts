@@ -126,13 +126,14 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
   return isMePath(path) ? serializeCsrfOperation(performRequest) : performRequest()
 }
 
-async function apiMutation<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal, ifMatch?: number): Promise<T> {
+async function apiMutation<T>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal, ifMatch?: number, extraHeaders?: Record<string, string>): Promise<T> {
   return serializeCsrfOperation(async () => {
     await bootstrapCsrfToken()
     const send = () => {
       const headers: Record<string, string> = {
         Accept: 'application/json',
         [CSRF_HEADER]: csrfToken as string,
+        ...extraHeaders,
       }
       if (ifMatch !== undefined) {
         if (!Number.isSafeInteger(ifMatch) || ifMatch < 1) throw new ApiError('The requested version is invalid.', 0, 'INVALID_VERSION')
@@ -168,6 +169,10 @@ export function apiPost<T = void>(path: string, body: unknown, signal?: AbortSig
   return apiMutation<T>('POST', path, body, signal)
 }
 
+export function apiPostWithHeaders<T = void>(path: string, body: unknown, headers: Record<string, string>, signal?: AbortSignal) {
+  return apiMutation<T>('POST', path, body, signal, undefined, headers)
+}
+
 export function apiPostForm<T = void>(path: string, body: FormData, signal?: AbortSignal, ifMatch?: number) {
   return apiMutation<T>('POST', path, body, signal, ifMatch)
 }
@@ -180,6 +185,10 @@ export function apiPatch<T = void>(path: string, body: unknown, signal?: AbortSi
   return apiMutation<T>('PATCH', path, body, signal)
 }
 
-export function apiDelete<T = void>(path: string, signal?: AbortSignal) {
-  return apiMutation<T>('DELETE', path, undefined, signal)
+export function apiDelete<T = void>(path: string, signal?: AbortSignal, ifMatch?: number) {
+  return apiMutation<T>('DELETE', path, undefined, signal, ifMatch)
+}
+
+export function apiDeleteWithBody<T = void>(path: string, body: unknown, signal?: AbortSignal) {
+  return apiMutation<T>('DELETE', path, body, signal)
 }

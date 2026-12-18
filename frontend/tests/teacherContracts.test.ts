@@ -23,11 +23,11 @@ describe('Teacher API response contracts', () => {
     assert.equal('accessCode' in detail, false)
   })
 
-  it('parses test configuration while excluding write-only access code and password fields', () => {
+  it('parses owner-authorized access code while excluding password fields', () => {
     const configuration = parseTeacherTestConfiguration({ id: 't1', version: 2, title: 'Test', status: 'draft', opensAt: '2026-12-18T09:00:00.000Z', closesAt: '2026-12-18T10:00:00.000Z', joinMode: 'code', resultsReleased: false, standingsReleased: false, durationSeconds: 3600, scoring: 'partial', selection: 'best', wrongPenalty: null, standingsEnabled: true, allowAiFeedback: false, allowedLanguages: ['python'], problemVersionIds: [], submissionCaps: {}, assignedStudentIds: [], passwordRequired: true, accessCode: 'secret', password: 'secret' })
     assert.deepEqual(configuration.problemVersionIds, [])
     assert.equal(configuration.passwordRequired, true)
-    assert.equal('accessCode' in configuration, false)
+    assert.equal(configuration.accessCode, 'secret')
     assert.equal('password' in configuration, false)
   })
 })

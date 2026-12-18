@@ -30,6 +30,8 @@ export function parseTeacherProblem(value: unknown): TeacherProblemSummary {
 export type TeacherProblemDetail = Omit<TeacherProblemSummary, 'status'> & { status: 'draft' | 'archived' | 'published' } & {
   statementMarkdown: string; inputFormat: string; outputFormat: string; constraints: string
   timeMs: number; memoryMiB: number; marks: number
+  reference: { id: string; language: string; source: string } | null
+  countPublic: boolean
 }
 export function parseTeacherProblemDetail(value: unknown): TeacherProblemDetail {
   const row = object(value)
@@ -38,7 +40,13 @@ export function parseTeacherProblemDetail(value: unknown): TeacherProblemDetail 
   const status = row.status as 'draft' | 'archived' | 'published'
   const summary = { id: text(row.id), owner: text(row.owner), version: count(row.version), status, title: text(row.title), tags: row.tags as string[], difficulty: text(row.difficulty) }
   if (typeof row.statementMarkdown !== 'string' || typeof row.inputFormat !== 'string' || typeof row.outputFormat !== 'string' || typeof row.constraints !== 'string' || typeof row.timeMs !== 'number' || typeof row.memoryMiB !== 'number' || typeof row.marks !== 'number') throw new Error('The problem detail response is unsupported.')
-  return { ...summary, statementMarkdown: row.statementMarkdown, inputFormat: row.inputFormat, outputFormat: row.outputFormat, constraints: row.constraints, timeMs: row.timeMs, memoryMiB: row.memoryMiB, marks: row.marks }
+  let reference: TeacherProblemDetail['reference'] = null
+  if (row.reference !== null && row.reference !== undefined) {
+    const item = object(row.reference)
+    reference = { id: text(item.id), language: text(item.language), source: text(item.source) }
+  }
+  if (typeof row.countPublic !== 'boolean') throw new Error('The problem scoring response is unsupported.')
+  return { ...summary, statementMarkdown: row.statementMarkdown, inputFormat: row.inputFormat, outputFormat: row.outputFormat, constraints: row.constraints, timeMs: row.timeMs, memoryMiB: row.memoryMiB, marks: row.marks, reference, countPublic: row.countPublic }
 }
 
 export type TeacherTestRecord = {
@@ -64,6 +72,7 @@ export type TeacherTestConfiguration = TeacherTestRecord & {
   standingsEnabled: boolean; allowAiFeedback: boolean; allowedLanguages: string[]
   problemVersionIds: string[]; submissionCaps: Record<string, number>; assignedStudentIds: string[]
   passwordRequired: boolean
+  accessCode: string | null
 }
 export function parseTeacherTestConfiguration(value: unknown): TeacherTestConfiguration {
   const row = object(value)
@@ -75,8 +84,8 @@ export function parseTeacherTestConfiguration(value: unknown): TeacherTestConfig
   const caps = object(row.submissionCaps)
   const submissionCaps: Record<string, number> = {}
   for (const [id, cap] of Object.entries(caps)) submissionCaps[id] = count(cap)
-  if (typeof row.durationSeconds !== 'number' || !Number.isSafeInteger(row.durationSeconds) || typeof row.scoring !== 'string' || typeof row.selection !== 'string' || !(row.wrongPenalty === null || typeof row.wrongPenalty === 'number') || typeof row.standingsEnabled !== 'boolean' || typeof row.allowAiFeedback !== 'boolean' || typeof row.passwordRequired !== 'boolean') throw new Error('The test configuration response is unsupported.')
-  return { ...summary, durationSeconds: row.durationSeconds, scoring: row.scoring, selection: row.selection, wrongPenalty: row.wrongPenalty as number | null, standingsEnabled: row.standingsEnabled, allowAiFeedback: row.allowAiFeedback, allowedLanguages: stringArray(row.allowedLanguages), problemVersionIds: stringArray(row.problemVersionIds), submissionCaps, assignedStudentIds: stringArray(row.assignedStudentIds), passwordRequired: row.passwordRequired }
+  if (typeof row.durationSeconds !== 'number' || !Number.isSafeInteger(row.durationSeconds) || typeof row.scoring !== 'string' || typeof row.selection !== 'string' || !(row.wrongPenalty === null || typeof row.wrongPenalty === 'number') || typeof row.standingsEnabled !== 'boolean' || typeof row.allowAiFeedback !== 'boolean' || typeof row.passwordRequired !== 'boolean' || !(row.accessCode === null || typeof row.accessCode === 'string')) throw new Error('The test configuration response is unsupported.')
+  return { ...summary, durationSeconds: row.durationSeconds, scoring: row.scoring, selection: row.selection, wrongPenalty: row.wrongPenalty as number | null, standingsEnabled: row.standingsEnabled, allowAiFeedback: row.allowAiFeedback, allowedLanguages: stringArray(row.allowedLanguages), problemVersionIds: stringArray(row.problemVersionIds), submissionCaps, assignedStudentIds: stringArray(row.assignedStudentIds), passwordRequired: row.passwordRequired, accessCode: row.accessCode }
 }
 
 export function parseTeacherTestPage(value: unknown) {

@@ -7,11 +7,12 @@ test('teacher review listing parses API fields and ignores absent flag/identity 
   assert.deepEqual(row, { id: 's1', student: 'student-id', problemId: 'problem-id', score: 7, submittedAt: '2026-12-16T10:00:00Z', status: 'succeeded', verdict: 'Accepted', gradeScore: 8, gradeRevision: 2 })
 })
 
-test('teacher detail excludes untrusted AI payload and private evaluation data', () => {
-  const detail = parseTeacherSubmissionDetail({ id: 's1', student: 'student-id', bank: 'problem-id', source: 'print(1)', score: null, submitted_at: '2026-12-16T10:00:00Z', choice: { language: { code: 'Python' } }, job: { state: 'succeeded', verdict: 'Accepted', hiddenFailures: [{ input: 'private' }] }, grades: [], ai: { raw: 'untrusted' }, cases: [{ expected: 'private' }] })
+test('teacher detail allowlists AI assessment fields and excludes private evaluation data', () => {
+  const detail = parseTeacherSubmissionDetail({ id: 's1', student: 'student-id', bank: 'problem-id', source: 'print(1)', score: null, submitted_at: '2026-12-16T10:00:00Z', choice: { language: { code: 'Python' } }, job: { state: 'succeeded', verdict: 'Accepted', hiddenFailures: [{ input: 'private' }] }, grades: [], rejudge: { id: 'r1', state: 'succeeded', verdict: 'Accepted' }, ai: { state: 'assessed', mock: true, model: 'mock-pairs-v1', result: { assessment: 'likely correct', score: 92, confidence: 0.8, reasoning: 'Readable solution.', issues: [], time: 'O(n)', space: 'O(1)', quality: 'Clear', secret: 'omit' }, review: false, raw: 'omit' }, cases: [{ expected: 'private' }] })
   assert.equal(detail.source, 'print(1)')
   assert.equal(detail.gradeRevision, 0)
-  assert.equal('ai' in detail, false)
+  assert.deepEqual(detail.ai, { state: 'assessed', mock: true, model: 'mock-pairs-v1', assessment: 'likely correct', score: 92, confidence: 0.8, reasoning: 'Readable solution.', quality: 'Clear', time: 'O(n)', space: 'O(1)', issues: [], review: false })
+  assert.deepEqual(detail.rejudge, { id: 'r1', state: 'succeeded', verdict: 'Accepted' })
   assert.equal('cases' in detail, false)
 })
 

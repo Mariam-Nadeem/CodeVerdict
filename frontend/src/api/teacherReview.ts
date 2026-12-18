@@ -30,6 +30,8 @@ export async function loadTeacherSubmissions(key: string, signal: AbortSignal): 
 export type TeacherSubmissionDetail = {
   id: string; student: string; problemId: string; source: string; score: number | null; submittedAt: string
   language: string; state: string; verdict: string | null; gradeRevision: number; gradeScore: number | null; feedback: string
+  rejudge: { id: string; state: string; verdict: string | null } | null
+  ai: { state: string; mock: boolean; model: string | null; assessment: string | null; score: number | null; confidence: number | null; reasoning: string | null; quality: string | null; time: string | null; space: string | null; issues: string[]; review: boolean } | null
 }
 
 export type TeacherCase = { id: string; visibility: 'public' | 'hidden'; input: string; expected: string; weight: number; edge: boolean; maxSize: boolean }
@@ -47,10 +49,35 @@ export function parseTeacherSubmissionDetail(value: unknown): TeacherSubmissionD
   const grades = Array.isArray(row.grades) ? row.grades : []
   const latest = grades.length ? object(grades[0]) : null
   if (latest && (typeof latest.revision !== 'number' || !Number.isSafeInteger(latest.revision))) throw new Error('The staff grade revision is unsupported.')
+  let rejudge: TeacherSubmissionDetail['rejudge'] = null
+  if (row.rejudge !== null && row.rejudge !== undefined) {
+    const value = object(row.rejudge)
+    rejudge = { id: string(value.id), state: string(value.state), verdict: nullableString(value.verdict) }
+  }
+  let ai: TeacherSubmissionDetail['ai'] = null
+  if (row.ai !== null && row.ai !== undefined) {
+    const value = object(row.ai)
+    const result = value.result === null || value.result === undefined ? null : object(value.result)
+    const issues = result?.issues === undefined ? [] : result.issues
+    if (!Array.isArray(issues) || !issues.every((item) => typeof item === 'string')) throw new Error('The staff AI assessment response is unsupported.')
+    if (value.mock !== undefined && typeof value.mock !== 'boolean') throw new Error('The staff AI assessment response is unsupported.')
+    ai = {
+      state: string(value.state), mock: value.mock === true,
+      model: value.model === null || value.model === undefined ? null : string(value.model),
+      assessment: result && typeof result.assessment === 'string' ? result.assessment : null,
+      score: result && typeof result.score === 'number' && Number.isFinite(result.score) ? result.score : null,
+      confidence: result && typeof result.confidence === 'number' && Number.isFinite(result.confidence) ? result.confidence : null,
+      reasoning: result && typeof result.reasoning === 'string' ? result.reasoning : null,
+      quality: result && typeof result.quality === 'string' ? result.quality : null,
+      time: result && typeof result.time === 'string' ? result.time : null,
+      space: result && typeof result.space === 'string' ? result.space : null,
+      issues: issues as string[], review: value.review === true,
+    }
+  }
   return {
     id: string(row.id), student: string(row.student), problemId: string(row.bank), source: string(row.source),
     score: nullableNumber(row.score), submittedAt: string(row.submitted_at), language: string(language.code),
     state: string(job.state), verdict: nullableString(job.verdict), gradeRevision: latest ? latest.revision as number : 0,
-    gradeScore: latest ? nullableNumber(latest.score) : null, feedback: latest && typeof latest.feedback === 'string' ? latest.feedback : '',
+    gradeScore: latest ? nullableNumber(latest.score) : null, feedback: latest && typeof latest.feedback === 'string' ? latest.feedback : '', rejudge, ai,
   }
 }

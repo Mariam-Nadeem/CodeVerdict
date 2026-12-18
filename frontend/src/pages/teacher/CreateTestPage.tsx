@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
@@ -12,8 +12,10 @@ type JoinMode = (typeof testJoinModes)[number] | ''
 
 export function CreateTestPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const publishedProblems = (location.state as { publishedProblems?: { id: string; title: string }[] } | null)?.publishedProblems?.filter((item) => typeof item?.id === 'string' && typeof item?.title === 'string') ?? []
   const [title, setTitle] = useState('')
-  const [selectedProblemIds, setSelectedProblemIds] = useState<string[]>([])
+  const [selectedProblemIds, setSelectedProblemIds] = useState<string[]>(() => publishedProblems.map((problem) => problem.id))
   const [submissionCaps, setSubmissionCaps] = useState<Record<string, string>>({})
   const [opensAt, setOpensAt] = useState('')
   const [closesAt, setClosesAt] = useState('')
@@ -77,13 +79,13 @@ export function CreateTestPage() {
     <div className="page-stack create-test-page">
       <PageHeading
         actions={<Link className="ui-button ui-button--secondary" to="/teacher/tests">Back to Tests</Link>}
-        description="Configure a test draft using the authenticated Teacher API. Publishing remains unavailable until verified execution is ready."
+        description="Configure a test draft using the authenticated Teacher API. The problem list contains only version IDs returned by the current publication flow."
         eyebrow="Teacher authoring"
         title="Create Test"
       />
 
       <div className="test-configuration-notice" role="status">
-        <strong>Backend integration is active.</strong> Saving creates a draft. This API does not provide selectable published version IDs or assigned student choices yet, and publication is blocked.
+        <strong>Backend integration is active.</strong> Saving creates a draft. Publication and membership are checked by the service; older published version IDs are not enumerated by the current problem-list API.
       </div>
 
       <form className="create-test-form" onSubmit={(event) => void saveDraft(event)}>
@@ -94,10 +96,10 @@ export function CreateTestPage() {
           </FormField>
           <div className="form-field">
             <label className="form-field__label" htmlFor="test-problems">Published problem versions</label>
-            <select aria-describedby="test-problems-description" disabled id="test-problems" multiple onChange={(event) => setSelectedProblemIds(Array.from(event.currentTarget.selectedOptions, (option) => option.value))} value={selectedProblemIds}>
-              <option value="">No published problem versions are available</option>
+            <select aria-describedby="test-problems-description" disabled={!publishedProblems.length} id="test-problems" multiple onChange={(event) => setSelectedProblemIds(Array.from(event.currentTarget.selectedOptions, (option) => option.value))} value={selectedProblemIds}>
+              {publishedProblems.length ? publishedProblems.map((problem) => <option key={problem.id} value={problem.id}>{problem.title} · {problem.id}</option>) : <option value="">No published version IDs were returned to this page</option>}
             </select>
-              <p className="form-field__message" id="test-problems-description">The current problem API does not expose published version UUIDs needed by this endpoint. No published versions are selectable. Hidden cases and expected outputs are not exposed here.</p>
+            <p className="form-field__message" id="test-problems-description">Only version IDs returned by the publication receipt in this browser navigation are available. No problem records are fabricated; hidden cases and expected outputs are not exposed here.</p>
           </div>
           <fieldset className="test-form-subsection">
             <legend>Per-problem submission caps</legend>
