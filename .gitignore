@@ -155,10 +155,4 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
-
-# Local university source and build output
-/docs/reference/PBL.docx
-build/
-/backend/src/generated/prisma/
-# Private supplemental database configuration (also covered by .env.*)
-/.env.roles
+docs/reference/PBL.pdf
