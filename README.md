@@ -79,7 +79,7 @@ Validation and generation use the schema without database credentials. Prisma co
 
 The [isolated runbook](infra/postgres/README.md) passed live provisioning and restricted Prisma verification on the testing bridge. Use its fixture helper for database tests on this Docker engine. Direct `npm run test:db` requires an already provisioned, isolated test target reachable from the launcher in the configured mode. The WSL target is fixed to loopback. Docker reported no effective published port here, so direct host connectivity failed. Keep both networks internal. No privileged fallback exists.
 
-Startup checks role, database, server, search path, ownership and effective privileges before serving requests. Runtime startup requires all nine migrations through `202612170001_activation`. Follow the [in-place upgrade sequence](docs/api-contract.md#kinzas-backend-update) if startup fails against the preceding 37-relation schema.
+Startup checks role, database, server, search path, ownership and effective privileges before serving requests. Deploy the current migrations through `202612180001_rejudge_versions` before updating the backend. The activation migration introduced the 38-relation runtime schema. Follow the [in-place upgrade sequence](docs/api-contract.md#kinzas-backend-update) if startup fails against the preceding 37-relation schema.
 
 The [architecture](docs/architecture.md) describes the target system. Other service directories are placeholders. Kinza owns frontend development. The [API contract](docs/api-contract.md) remains a draft. All 95 [design decisions](docs/decision-register.md) have conditional approval, including 73 shared decisions covered by [Kinza’s eight responses](docs/joint-review.md). [Q1–Q12](docs/university-clarifications.md) remain pending.
 
@@ -135,7 +135,7 @@ On subsequent starts reuse the function and file, then run `cv_delivery up -d --
 
 ### Disposable container integration tests · QA-02/07/08/09/13
 
-Run `bash infra/check-delivery.sh` from the repository root. It builds the locked tools image, verifies the in-place 37-to-38 migration with a seeded account, provisions a separate tmpfs database for fresh migrations, tests repeatable seeding and runs the PostgreSQL and serial unit suites. Requires Docker Compose with !override support and Bash. The verification overlay is for disposable data.
+Run `bash infra/check-delivery.sh` from the repository root. It builds the locked tools image, verifies the in-place rejudge-index migration from c529d11 with a seeded account, provisions a separate tmpfs database for fresh migrations, tests repeatable seeding and runs the PostgreSQL and serial unit suites. Requires Docker Compose with !override support and Bash. The verification overlay is for disposable data.
 
 ### Assignment 2 academic execution
 

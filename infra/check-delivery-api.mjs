@@ -30,6 +30,9 @@ if (academic) {
   }
   assert.deepEqual(await (await fetch(base + "/health")).json(), {
     status: "ok",
+    database: "up",
+    queue: "up",
+    runner: "up",
   });
   assert.equal((await fetch("http://mailpit:8025/livez")).status, 200);
   console.log("HTTPS frontend, API and Mailpit checks passed.");

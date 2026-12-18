@@ -18,6 +18,19 @@ if (project && !/^cv(?:show|academic)[a-z0-9]{8,10}$/.test(project))
   throw new Error("Invalid sandbox project");
 const projectLabel = project && "codeverdict.academic.project=" + project;
 
+export async function dockerHealthy() {
+  try {
+    const result = await command(
+      "docker",
+      ["version", "--format", "{{.Server.Version}}"],
+      { timeout: 2000 },
+    );
+    return Boolean(result.stdout.trim());
+  } catch {
+    return false;
+  }
+}
+
 export async function cleanProjectSandboxes() {
   if (!projectLabel) return;
   const ids = await docker("ps", "-aq", "--filter", "label=" + projectLabel);

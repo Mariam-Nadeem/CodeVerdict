@@ -18,7 +18,7 @@ On protected routes check active session, role, resource scope and state on ever
 | Visitor POST /verifications/confirm or /password-resets/confirm | token plus newPassword for reset → 204, consume token and revoke sessions on reset |
 | Visitor POST /sessions or /admin/sessions | email,password → cookie and {id,role}, dedicated Admin page and endpoint reject non-Admins, normal login excludes Admin |
 | Signed in GET /me or DELETE /sessions/current | → own id,email,role or invalidate session |
-| Probe GET /health | → status,db,queue,runner as coarse health states, 503 degraded |
+| Probe GET /health | → status,database,queue,runner as coarse health states, 503 for database unavailable |
 | Admin GET or POST /admin/users | filter role/state → accounts or name,email,role (Teacher or Student),invite → id,state,version |
 | Admin GET, PATCH or DELETE /admin/users/{id} | → account or update name,email,role,active → account/version or remove → 204, disallow Admin targets and revoke stale sessions |
 | Admin POST /admin/users/{id}/invitations | → invitation job |
@@ -62,12 +62,12 @@ Test fields are title, published problemVersionIds[], opensAt < closesAt, durati
 | GET /teacher/tests/{id}/drafts | studentId,problemId filters → unsubmitted sources by language and savedAt during/after test |
 | GET /teacher/tests/{id}/submissions | student,problem,state,verdict,review filters → IDs, student, problem, status, verdict, score and flags for monitoring |
 | GET /teacher/submissions/{id} | → code, language, per-case staff details including hidden, execution verdict, validated AI-01 assessment, combined verdict, scoring breakdown, flags, feedback and history |
-| POST /teacher/submissions/{id}/rejudge or /problems/{id}/rejudge | verified targetVersion,reason → single or whole-problem job |
+| POST /teacher/submissions/{id}/rejudge or /teacher/tests/{id}/problems/{problemId}/rejudge | verified targetVersion,reason → single or whole-problem job |
 | PATCH /teacher/submissions/{id}/grade | version, optional score within marks, reason for override, feedback and review decision → effective grade, review state and audit ID |
 | GET /teacher/tests/{id}/standings | → ranked students and totals before or after release |
 | GET /teacher/tests/{id}/analytics | optional problemId → acceptance rate, average, distribution and common verdicts |
 | POST /teacher/tests/{id}/release | version, results and/or standings switches → independent release states and times, reject disabled standings, notify on results release |
-| GET /teacher/tests/{id}/results.csv | → formula-safe student,problem,score,maximum,verdict CSV without private cases |
+| GET /teacher/tests/{id}/results.csv | → formula-safe grade CSV using the columns in the current Teacher operations contract |
 
 ## Student participation (STU-01, UI-01, RUN-01, SUB-01/02)
 
@@ -122,12 +122,12 @@ Teacher owner only. GET /teacher/tests/{id}/submissions returns paged id, studen
 
 ### Assignment 2 route inventory
 
-Checked against router registrations at d684046. GET /health returns only `{"status":"ok"}`. This inventory supersedes the earlier status notes for backend integration. No frontend acceptance is implied. Paths are relative to `/api/v1`. Follow [auth](auth-integration.md) for same-origin HTTPS, cookie bootstrap and CSRF and [staff examples](staff-integration.md) for bodies, uploads, revisions and pagination. Include Origin, cookies and the latest X-CSRF-Token on all writes including PUT. Render provider text as untrusted text.
+Based on router registrations at d684046 and the current Admin and Teacher operations below. No frontend acceptance is implied. Paths are relative to `/api/v1`. Follow [auth](auth-integration.md) for same-origin HTTPS, cookie bootstrap and CSRF and [staff examples](staff-integration.md) for bodies, uploads, revisions and pagination. Include Origin, cookies and the latest X-CSRF-Token on all writes including PUT. Render provider text as untrusted text.
 
 | Scope | Registered methods and paths | Availability |
 |---|---|---|
 | Public and account | GET /health, GET /me, DELETE /sessions/current, POST /sessions, /admin/sessions, /registrations, /verifications, /verifications/confirm, /password-resets, /password-resets/confirm, /invitations/accept | GET /me issues a CSRF header even on unauthenticated bootstrap. Admin login is separate |
-| Admin | GET /admin/users, /admin/users/:id, /admin/settings, /admin/dashboard, /admin/mail, /admin/audit, /admin/judging. POST /admin/users, /admin/users/:id/invitations, /admin/students/import. PATCH /admin/users/:id, /admin/settings | Judging reports unavailable. Deactivation uses active=false. DELETE /admin/users/:id and POST /admin/users/:id/restore follow provisional Q12 below |
+| Admin | GET /admin/users, /admin/users/:id, /admin/settings, /admin/dashboard, /admin/mail, /admin/audit, /admin/judging. POST /admin/users, /admin/users/:id/invitations, /admin/students/import. PATCH /admin/users/:id, /admin/settings | Judging reports queue counts and worker and runner status. Deactivation uses active=false. DELETE /admin/users/:id and POST /admin/users/:id/restore follow provisional Q12 below |
 | Admin bank | GET /admin/problems, /admin/problems/:id, /admin/problems/:id/cases | Read only |
 | Teacher bank | GET /problems, /problems/:id, /problems/:id/cases. POST /problems, /problems/:id/archive, /problems/:id/references, /problems/:id/cases, /problems/:id/cases/import. PATCH /problems/:id. PATCH or DELETE /problems/:id/cases/:caseId | Own drafts only |
 | Teacher inputs | POST /problems/:id/ai-inputs, GET /problems/:id/ai-inputs/:job, PATCH /problems/:id/ai-inputs/:proposal | New provisional extension below |
@@ -208,7 +208,7 @@ The script provisions fresh temporary data, invokes Express through Supertest, r
 | Teacher | POST /teacher/tests and /teacher/tests/{id}/publish | Send the draft version to publish. Save the new version for release. |
 | Student | POST /tests/join and /tests/{id}/start | Send accessCode and optional password, then an empty object. |
 | Student | POST /runs or /submissions | Send testId, problemId (bank UUID), language and source. Runs allow customInput. Supply Idempotency-Key for submissions. Poll GET /runs/{id} or /submissions/{id} until finished. Only runs return actual output. |
-| Teacher | GET /teacher/submissions/{id} and POST /teacher/submissions/{id}/rejudge | Send reason and targetVersion equal to the pinned UUID. One independent replay per submission. Read rejudge.verdict on the detail route. The original score remains intact. |
+| Teacher | GET /teacher/submissions/{id} and POST /teacher/submissions/{id}/rejudge | Send reason and a published targetVersion for the same problem. One independent replay per submission and target revision. Read rejudge.verdict on the detail route. The original score remains intact. |
 | Teacher | PATCH /teacher/submissions/{id}/grade | Send version starting at zero, score and reason. |
 | Teacher | POST /teacher/tests/{id}/release | Send version and results true after close and grading. |
 | Student | GET /tests/{id}/results | Released problem scores, feedback and total. The Mailpit message links to results. |
@@ -224,3 +224,19 @@ AI-01–05. The disposable demo uses the deterministic local provider `mock-pair
 5. Teacher submission detail carries the structured assessment and review flag. In the absence of a usable assessment, execution-only grading and review apply when AI is enabled with nonzero weight.
 
 Frontend integration dependency at a4130e4. StudentSolvePage disables both execution buttons. Connect the actions to the receipt and polling endpoints above. GET /submissions/{id} adds an execution summary with total, passed, skipped and generic hidden failure verdicts. Use an allowlist when parsing it. Keep grade display behind the results endpoint.
+
+### Admin judging and Teacher operations · ADM-01, REL-01, EDU-02
+
+All paths are relative to `/api/v1`. Apply `202612180001_rejudge_versions` using the existing migration step before restarting API and runner. The migration retains existing submissions, replay jobs and grades.
+
+| Route | Response |
+| --- | --- |
+| GET /health | `{status,database,queue,runner}`. Database is `up\|down`. Queue and runner are `up\|down\|disabled`. Overall status is `ok\|degraded\|unavailable`. Returns 503 for an unavailable database, otherwise 200 so an execution outage does not disable ordinary API access. |
+| GET /admin/judging | 200 `{status,queue,workers,runner}`. Admin only. Queue is `{status,queued,running,failed,succeeded,submissions:{queued,running,failed,succeeded}}`. Workers is `{expected,ready}` in academic mode. Runner is `{status,checkedAt}`, with `checkedAt` ISO time or null. Overall status is `ok\|degraded\|disabled\|unavailable`. Workers are null when disabled. All three detail fields are null when the database is unavailable. Admin dashboard's `judging` field uses the same status. |
+| GET /teacher/tests/{id}/results.csv | 200 UTF-8 CSV attachment. Columns `student_id,email,problem_id,problem_title,score,maximum,feedback,total`. One row per started student/problem. Uses the same grade selection, penalty and overrides as Student results. Owner only, published and closed with grading complete. 404 for other owners; 409 if unclosed or grading pending. Release is independent. |
+| POST /teacher/tests/{id}/problems/{problemId}/rejudge | Body `{targetVersion,reason}`. The IDs are the assessment, bank problem and published revision. 202 `{testId,problemId,targetVersion,queued}`, where `queued` counts newly inserted jobs. Only successful original submissions in this assessment problem are selected. Earlier and corrected published revisions of the same owned problem are accepted. 404 for a mismatched scope or released assessment; 503 when execution is disabled. |
+| GET /teacher/tests/{id}/problems/{problemId}/rejudge?targetVersion={uuid} | 200 `{testId,problemId,targetVersion,counts:{pending,leased,retry,succeeded,exhausted}}`. Owner only. A target with no matching jobs has zero counts. |
+
+The single-submission rejudge accepts the same verified revision rule and keeps its 202 `{id,kind}` receipt. It shares the one-job-per-submission-and-target constraint with batch rejudge. Teacher submission detail includes `rejudge.version` for its highest replayed revision. Replays retain the original verdict, grade and overrides. Teachers can apply a grade override after review. The audit records enqueue actions. Reason text is validated on request and stays out of the audit payload.
+
+The API reads the queue and recent worker heartbeat through internal Redis. Runner health checks Docker from the dedicated runner. Admin diagnostics exclude Docker details, job inputs and credentials.

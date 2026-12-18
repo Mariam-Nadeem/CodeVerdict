@@ -56,9 +56,12 @@ export async function processApplication(
           include: { choice: { include: { language: true } }, task: true },
         });
         check(
-          (kind === 'rejudge' || a.job_id === lease.id) &&
-            a.task.pin === lease.version &&
-            a.bank === v.bank,
+          a.bank === v.bank &&
+            (kind === 'rejudge'
+              ? await db.publication.count({
+                  where: { version: lease.version, coverage_confirmed: true },
+                })
+              : a.job_id === lease.id && a.task.pin === lease.version),
         );
         work = {
           student: a.student,

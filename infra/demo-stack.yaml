@@ -31,6 +31,7 @@ services:
   api:
     <<: *process
     image: codeverdict-api:a2
+    networks: [testing, queue]
     environment:
       <<: *academic
       AUTH_ORIGIN: https://localhost:5173

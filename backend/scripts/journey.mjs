@@ -12,6 +12,7 @@ import { policy } from '../src/admin/settings.ts';
 import { processOne } from '../src/ai/work.ts';
 import { academicMock } from '../src/ai/academic.ts';
 import { expireOne } from '../src/exams/admission.ts';
+import { diagnostics } from '../src/execution/diagnostics.ts';
 assert(process.env.CV_DISPOSABLE === 'yes' && process.env.NODE_ENV === 'test');
 const db = createDatabase(true);
 const origin = 'https://localhost',
@@ -19,6 +20,13 @@ const origin = 'https://localhost',
   caseKey = readKey(process.env.CASE_KEY);
 const app = createApp({
   db,
+  diagnostics: diagnostics(
+    async () => {
+      await db.$queryRaw`SELECT 1`;
+    },
+    1000,
+    250,
+  ),
   origin,
   key: process.env.AUTH_MAC_KEY,
   mailKey,
@@ -59,7 +67,7 @@ function client(student = false) {
       );
     if (path.endsWith('/sessions'))
       cookie = '; ' + r.headers['set-cookie'][0].split(';')[0];
-    return r.body;
+    return r.type === 'text/csv' ? r.text : r.body;
   };
 }
 const admin = client();
@@ -100,6 +108,20 @@ try {
     s = await create('Student'),
     otherTeacher = await create('Teacher', '-peer'),
     otherStudent = await create('Student', '-peer');
+  const judging = await poll(
+    () => admin('/admin/judging'),
+    (x) => x.status === 'ok',
+  );
+  assert.equal(judging.workers.ready, 4);
+  assert.equal(judging.runner.status, 'up');
+  assert.deepEqual((await request(app).get('/api/v1/health')).body, {
+    status: 'ok',
+    database: 'up',
+    queue: 'up',
+    runner: 'up',
+  });
+  await s('/admin/judging', undefined, 'get', 403);
+  await t('/admin/judging', undefined, 'get', 403);
   console.log(
     'Admin created Teacher and Student, invitations accepted and sessions established',
   );
@@ -188,7 +210,7 @@ try {
     (x) => x.verdict,
   );
   assert.equal(reverified.verdict, 'Accepted');
-  await t(path + '/publish', {
+  const { versionId: corrected } = await t(path + '/publish', {
     version: updated.version,
     coverageConfirmed: true,
   });
@@ -263,7 +285,12 @@ try {
   assert.equal(again.rejudge.verdict, 'Accepted');
   await t(
     '/teacher' + attempt + '/grade',
-    { version: 0, reason: 'Demo adjustment', score: 9 },
+    {
+      version: 0,
+      reason: 'Demo adjustment',
+      score: 9,
+      feedback: '=1+1, "reviewed"',
+    },
     'patch',
   );
   console.log('Independent rejudge accepted and override saved');
@@ -333,13 +360,50 @@ try {
   console.log(
     'Single expiry submission: hardcoded examples pass 2/10, Wrong Answer, mock hardcoding review. Student responses passed hidden input and output scan.',
   );
+  const batch = '/teacher' + test + '/problems/' + problemId + '/rejudge';
+  const rejudgeBody = { targetVersion: corrected, reason: 'Verified revision' };
+  await otherTeacher(batch, rejudgeBody, 'post', 404);
+  await s(batch, rejudgeBody, 'post', 403);
+  await t(batch, { ...rejudgeBody, targetVersion: exam.id }, 'post', 404);
+  const simultaneous = await Promise.all([
+    t(batch, rejudgeBody),
+    t(batch, rejudgeBody),
+  ]);
+  assert.deepEqual(simultaneous.map((x) => x.queued).sort(), [0, 3]);
+  const progress = batch + '?targetVersion=' + corrected;
+  await otherTeacher(progress, undefined, 'get', 404);
+  await poll(
+    () => t(progress),
+    (x) => x.counts.succeeded === 3,
+  );
+  const correctedResult = await t('/teacher' + attempt);
+  assert.equal(correctedResult.rejudge.verdict, 'Accepted');
+  assert.equal(correctedResult.rejudge.version, corrected);
+  assert.equal(correctedResult.grades[0].score, 9);
+  assert.equal((await admin('/admin/judging')).queue.submissions.succeeded, 3);
+  assert.equal(await db.execution_job.count({ where: { kind: 'rejudge' } }), 4);
+  console.log(
+    'Live Admin diagnostics and three corrected replays passed with role, scope and concurrent deduplication checks.',
+  );
+  const csv = '/teacher' + test + '/results.csv';
+  await s(csv, undefined, 'get', 403);
+  await otherTeacher(csv, undefined, 'get', 404);
+  await t(csv, undefined, 'get', 409);
   // Advance only the disposable test fixture to the closed state.
   await db.$executeRaw`UPDATE exam SET closes=clock_timestamp() WHERE id=${exam.id}::uuid`;
+  const report = await t(csv);
+  assert.match(report, /student_id.*problem_title.*score.*feedback.*total/);
+  assert(report.includes(`9,10,"'=1+1, ""reviewed""",9`));
+  assert(!/987 876|1863|sealed|student-journey-peer|print\(/.test(report));
+  console.log(
+    'Owner CSV export matched final grade, neutralized formula text and excluded restricted data.',
+  );
   await t('/teacher' + test + '/release', {
     version: published.version,
     results: true,
   });
   assert.equal((await s(test + '/results')).total, 9);
+  await t(batch, rejudgeBody, 'post', 404);
   assert(
     (await messages()).some(
       (m) =>

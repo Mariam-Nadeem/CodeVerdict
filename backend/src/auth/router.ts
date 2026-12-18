@@ -21,6 +21,7 @@ export type Auth = {
   mail?: Mailer;
   mailKey?: Buffer;
   caseKey?: Buffer;
+  diagnostics?: import('../execution/diagnostics.ts').Diagnostics;
 };
 const csrf = '__Host-cv-csrf';
 export function authRouter(auth: Auth) {

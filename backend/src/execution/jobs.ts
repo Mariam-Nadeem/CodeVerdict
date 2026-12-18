@@ -20,7 +20,7 @@ export async function enqueue(
     Ticket[]
   >`INSERT INTO execution_job(kind,logical_key,version)
  VALUES (${kind},${key}::uuid,${version}::uuid)
- ON CONFLICT(kind,logical_key) DO NOTHING RETURNING id,kind`;
+ ON CONFLICT DO NOTHING RETURNING id,kind`;
   if (job) return job;
   const [existing] = await tx.$queryRaw<
     Ticket[]

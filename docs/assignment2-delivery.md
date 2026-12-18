@@ -137,3 +137,7 @@ The synthetic Compose deployment brought the services up healthy, verified all t
 | QA-04/05/07/15 | Container regression and runner probes | 20 database integration tests and 179 unit tests passed, including SMTP retry. All seven student verdicts passed in Python, JavaScript and C++, plus the platform fault check. Containment and concurrent peer checks passed. TypeScript, ESLint, Prettier and build passed. |
 
 See [final test output](evidence/assignment2-final.txt). Browser acceptance with Kinza, university policy clarifications and any approved live AI evaluation are open. The demo serves the pinned frontend build and verifies execution through HTTPS API requests. CI/CD, ZAP, 50-user simulation and coverage remain final-PBL work.
+
+### Admin diagnostics, CSV export and whole-problem rejudge
+
+The consolidated run verified the upgrade from c529d11, 179 unit and 20 database integration tests, and the dedicated-runner journey. Admin-only diagnostics read live queue and runner status. An owner exported final grades with formula text neutralized and scoped a batch rejudge to the corrected published revision. Concurrent duplicate requests created three jobs total, and the original override remained in effect. See the [current API contract](api-contract.md#admin-judging-and-teacher-operations--adm-01-rel-01-edu-02) and [test output](evidence/assignment2-operations.txt).

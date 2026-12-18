@@ -6,7 +6,15 @@ import { pool } from "../backend/src/execution/pool.ts";
 import { processReference } from "../backend/src/execution/worker.ts";
 import { processApplication } from "../backend/src/execution/application.ts";
 import { readKey } from "../backend/src/seal.ts";
-import { cleanProjectSandboxes, dockerRunner } from "./docker.ts";
+import {
+  executionRedis,
+  runnerKey,
+} from "../backend/src/execution/diagnostics.ts";
+import {
+  cleanProjectSandboxes,
+  dockerHealthy,
+  dockerRunner,
+} from "./docker.ts";
 const key = readKey(process.env.CASE_KEY);
 if (!academic() || !key) throw Error("Academic execution disabled");
 const test = process.env.NODE_ENV === "test";
@@ -31,6 +39,30 @@ const stops = (["reference", "run", "submit", "rejudge"] as const).map((kind) =>
   ),
 );
 const shutdown = new AbortController();
+const monitoring = (async () => {
+  while (!shutdown.signal.aborted) {
+    const redis = executionRedis();
+    try {
+      const docker = await dockerHealthy();
+      await redis.connect();
+      await redis.set(
+        runnerKey,
+        JSON.stringify({
+          checkedAt: new Date().toISOString(),
+          readyWorkers: stops.filter((stop) => stop.ready()).length,
+          docker,
+        }),
+        "EX",
+        15,
+      );
+    } catch {
+      if (!shutdown.signal.aborted) console.error("Runner status unavailable");
+    } finally {
+      redis.disconnect();
+    }
+    await pause(3000, undefined, { signal: shutdown.signal }).catch(() => {});
+  }
+})();
 const reviewed = (async () => {
   while (!shutdown.signal.aborted) {
     try {
@@ -46,5 +78,5 @@ await new Promise<void>((resolve) => {
   for (const name of ["SIGTERM", "SIGINT"]) process.once(name, () => resolve());
 });
 shutdown.abort();
-await Promise.all([reviewed, ...stops.map((stop) => stop())]);
+await Promise.all([monitoring, reviewed, ...stops.map((stop) => stop())]);
 await db.$disconnect();

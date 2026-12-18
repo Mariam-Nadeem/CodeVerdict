@@ -65,7 +65,7 @@ export function pool(
   };
   const interval = setInterval(sweep, 2000);
   sweep();
-  return async () => {
+  const close = async () => {
     clearInterval(interval);
     stop.abort();
     await pending;
@@ -75,4 +75,7 @@ export function pool(
       await queue.close();
     }
   };
+  return Object.assign(close, {
+    ready: () => worker.isRunning() && !worker.isPaused(),
+  });
 }

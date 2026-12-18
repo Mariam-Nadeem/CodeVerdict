@@ -167,13 +167,52 @@ export function adminRouter(auth: Auth, protect: RequestHandler) {
       ),
     );
   });
-  r.get('/judging', (_req, res) => {
-    res.json({
-      status: 'unavailable',
-      queue: null,
-      workers: null,
-      runner: null,
+  async function judging() {
+    const health = await auth.diagnostics?.();
+    if (!health || health.database === 'down')
+      return {
+        status: 'unavailable',
+        queue: null,
+        workers: null,
+        runner: null,
+      };
+    const rows = await db.execution_job.groupBy({
+      by: ['kind', 'state'],
+      _count: { _all: true },
     });
+    function counts(kind?: string) {
+      const states = new Map<string, number>();
+      for (const row of rows) {
+        if (kind === undefined || row.kind === kind)
+          states.set(row.state, (states.get(row.state) ?? 0) + row._count._all);
+      }
+      return {
+        queued: (states.get('pending') ?? 0) + (states.get('retry') ?? 0),
+        running: states.get('leased') ?? 0,
+        failed: states.get('exhausted') ?? 0,
+        succeeded: states.get('succeeded') ?? 0,
+      };
+    }
+    return {
+      status:
+        health.queue === 'disabled'
+          ? 'disabled'
+          : health.queue === 'up' &&
+              health.runner === 'up' &&
+              health.workers?.ready === health.workers?.expected
+            ? 'ok'
+            : 'degraded',
+      queue: {
+        status: health.queue,
+        ...counts(),
+        submissions: counts('submit'),
+      },
+      workers: health.workers,
+      runner: { status: health.runner, checkedAt: health.checkedAt },
+    };
+  }
+  r.get('/judging', async (_req, res) => {
+    res.json(await judging());
   });
   r.get('/dashboard', async (_req, res) => {
     const accounts = await db.account.groupBy({
@@ -186,7 +225,7 @@ export function adminRouter(auth: Auth, protect: RequestHandler) {
       mail,
       problems: await db.problem.count(),
       settings: await policy(db),
-      judging: 'unavailable',
+      judging: (await judging()).status,
     });
   });
   r.get(['/audit', '/mail'], async (req, res) => {

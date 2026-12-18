@@ -33,7 +33,7 @@ query_fixture() {
 }
 mkdir "$work/previous"
 cp backend/prisma/migrations/migration_lock.toml "$work/previous"
-for migration in backend/prisma/migrations/2026121[56]*; do
+for migration in backend/prisma/migrations/2026121[567]*; do
   cp -R "$migration" "$work/previous"
 done
 
@@ -43,10 +43,10 @@ run_job -v "$work/previous:/app/backend/prisma/migrations:ro" deploy-test
 run_job seed-test
 relation_count="SELECT count(*) FROM pg_class WHERE relnamespace='app'::regnamespace AND relkind IN ('r','v')"
 admin_query="SELECT id FROM app.account WHERE role='Admin'"
-[[ "$(query_fixture "$relation_count")" == 37 ]]
+[[ "$(query_fixture "$relation_count")" == 38 ]]
 admin_before=$(query_fixture "$admin_query")
 [[ -n "$admin_before" ]]
-run_job check-runtime node scripts/check-migration.mjs runtime reject
+run_job check-runtime
 run_job db-test-provision
 run_job deploy-test
 run_job deploy-test
@@ -54,8 +54,8 @@ run_job db-test-provision
 run_job check-runtime
 [[ "$(query_fixture "$relation_count")" == 38 ]]
 [[ "$(query_fixture "$admin_query")" == "$admin_before" ]]
-[[ "$(query_fixture "SELECT count(*) FROM app._prisma_migrations WHERE migration_name='202612170001_activation' AND finished_at IS NOT NULL AND rolled_back_at IS NULL")" == 1 ]]
-echo 'Previous 37-relation schema upgraded to 38 with its Admin preserved.'
+[[ "$(query_fixture "SELECT count(*) FROM app._prisma_migrations WHERE migration_name='202612180001_rejudge_versions' AND finished_at IS NOT NULL AND rolled_back_at IS NULL")" == 1 ]]
+echo 'c529d11 schema upgraded in place with all 38 relations and the same Admin preserved.'
 verify_compose down
 
 verify_compose up -d --wait db-test mailpit

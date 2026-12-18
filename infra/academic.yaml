@@ -4,6 +4,7 @@ services:
     environment:
       CV_SANDBOX_SCOPE: ${CV_SANDBOX_SCOPE:?Set the disposable academic project}
   integration:
+    networks: [testing, queue]
     environment:
       ACADEMIC_EXECUTION: synthetic-only
       CASE_KEY: ${CASE_KEY}

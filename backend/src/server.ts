@@ -9,6 +9,7 @@ import { checkConnection, createDatabase } from './db/client.ts';
 
 import { runtimeLimits } from './config/database.ts';
 import { startup } from './db/lifecycle.ts';
+import { diagnostics } from './execution/diagnostics.ts';
 const controller = new AbortController();
 let shutdownMs = 10000;
 let app: ReturnType<typeof createApp>;
@@ -76,6 +77,13 @@ try {
     mailKey,
     caseKey,
     db: client,
+    diagnostics: diagnostics(
+      async () => {
+        await client.$queryRaw`SELECT 1`;
+      },
+      limits.DB_HEALTH_TIMEOUT_MS,
+      limits.DB_HEALTH_TTL_MS,
+    ),
     key: process.env.AUTH_MAC_KEY ?? '',
     origin: process.env.AUTH_ORIGIN ?? '',
   });

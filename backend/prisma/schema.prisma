@@ -395,7 +395,7 @@ model execution_job {
   finished_at DateTime?       @db.Timestamptz(6)
   verdict     String?
 
-  @@unique([kind, logical_key])
+  // Partial uniqueness by kind and target is defined in the SQL migrations.
   @@index([state, due])
   @@index([state, lease_until])
 }

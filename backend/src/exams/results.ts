@@ -1,5 +1,6 @@
-import { academic } from '../execution/gate.ts';
-import { enqueue as replay } from '../execution/jobs.ts';
+import { queueRejudge } from './rejudge.ts';
+import { csvLine } from './results-csv.ts';
+import type { Prisma } from '../generated/prisma/client.ts';
 import { open } from '../seal.ts';
 import type { RequestHandler } from 'express';
 import type { Auth } from '../auth/router.ts';
@@ -18,6 +19,41 @@ import {
   str,
 } from '../staff.ts';
 import { selectGrade } from './scoring.ts';
+const attemptSelect = {
+  id: true,
+  student: true,
+  score: true,
+  job: { select: { verdict: true } },
+  grades: {
+    orderBy: { revision: 'desc' },
+    take: 1,
+    select: { score: true, feedback: true },
+  },
+} satisfies Prisma.submissionSelect;
+const attemptOrder = [
+  { submitted_at: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.submissionOrderByWithRelationInput[];
+type Attempt = Prisma.submissionGetPayload<{ select: typeof attemptSelect }>;
+
+function problemScore(attempts: Attempt[], selection: string, penalty: number) {
+  return selectGrade(
+    attempts.map((a) => {
+      const grade = a.grades[0];
+      check(a.score !== null || grade?.score != null, 'GRADING_PENDING', 409);
+      return {
+        id: a.id,
+        score: a.score ?? 0,
+        wrong: a.job.verdict !== 'Accepted',
+        override: grade?.score ?? null,
+        feedback: grade?.feedback ?? '',
+      };
+    }),
+    selection,
+    penalty,
+  );
+}
+
 export async function results(tx: Tx, student: string, exam_id: string) {
   const test = await tx.exam.findFirst({
     where: {
@@ -33,17 +69,8 @@ export async function results(tx: Tx, student: string, exam_id: string) {
           published: { select: { snapshot: { select: { marks: true } } } },
           attempts: {
             where: { student, job: { state: 'succeeded' } },
-            orderBy: [{ submitted_at: 'asc' }, { id: 'asc' }],
-            select: {
-              id: true,
-              score: true,
-              job: { select: { verdict: true } },
-              grades: {
-                orderBy: { revision: 'desc' },
-                take: 1,
-                select: { score: true, feedback: true },
-              },
-            },
+            orderBy: attemptOrder,
+            select: attemptSelect,
           },
         },
       },
@@ -51,18 +78,8 @@ export async function results(tx: Tx, student: string, exam_id: string) {
   });
   check(test, 'NOT_FOUND', 404);
   const problems = test.problems.map((p) => {
-    const selected = selectGrade(
-      p.attempts.map((a) => {
-        const grade = a.grades[0];
-        check(a.score !== null || grade?.score != null, 'GRADING_PENDING', 409);
-        return {
-          id: a.id,
-          score: a.score ?? 0,
-          wrong: a.job.verdict !== 'Accepted',
-          override: grade?.score ?? null,
-          feedback: grade?.feedback ?? '',
-        };
-      }),
+    const selected = problemScore(
+      p.attempts,
       test.selection,
       test.wrong_penalty?.toNumber() ?? 0,
     );
@@ -137,7 +154,8 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
       ...attempt,
       rejudge: await db.execution_job.findFirst({
         where: { kind: 'rejudge', logical_key: attempt.id },
-        select: { id: true, state: true, verdict: true },
+        orderBy: { snapshot: { number: 'desc' } },
+        select: { id: true, state: true, verdict: true, version: true },
       }),
       ai:
         ai?.result && auth.caseKey
@@ -149,24 +167,96 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
     const b: unknown = req.body;
     fields(b, ['reason', 'targetVersion']);
     str(b.reason, 500);
+    const targetVersion = id(b.targetVersion);
     const submission = id(req.params.id),
-      pin = id(b.targetVersion);
+      owner: string = res.locals.principal.id;
     const receipt = await db.$transaction(async (tx) => {
       const original = await tx.submission.findFirst({
         where: {
           id: submission,
-          task: {
-            pin,
-            test: { owner: res.locals.principal.id, released_at: null },
-          },
+          task: { test: { owner } },
           job: { state: 'succeeded' },
         },
+        select: { exam_id: true, bank: true },
       });
       check(original, 'NOT_FOUND', 404);
-      check(academic(), 'EXECUTION_UNAVAILABLE', 503);
-      return replay(tx, 'rejudge', submission, pin);
+      await queueRejudge(
+        tx,
+        owner,
+        { exam: original.exam_id, bank: original.bank },
+        targetVersion,
+        submission,
+      );
+      return tx.execution_job.findFirstOrThrow({
+        where: {
+          kind: 'rejudge',
+          logical_key: submission,
+          version: targetVersion,
+        },
+        select: { id: true, kind: true },
+      });
     });
     res.status(202).json(receipt);
+  });
+  r.post('/tests/:id/problems/:problemId/rejudge', async (req, res) => {
+    const b: unknown = req.body;
+    fields(b, ['reason', 'targetVersion']);
+    const testId = id(req.params.id),
+      problemId = id(req.params.problemId);
+    str(b.reason, 500);
+    const targetVersion = id(b.targetVersion);
+    const queued = await db.$transaction((tx) =>
+      queueRejudge(
+        tx,
+        res.locals.principal.id,
+        { exam: testId, bank: problemId },
+        targetVersion,
+      ),
+    );
+    res.status(202).json({ testId, problemId, targetVersion, queued });
+  });
+  r.get('/tests/:id/problems/:problemId/rejudge', async (req, res) => {
+    const testId = id(req.params.id),
+      problemId = id(req.params.problemId);
+    const targetVersion = id(req.query.targetVersion);
+    const owner: string = res.locals.principal.id;
+    check(
+      await db.exam_problem.count({
+        where: { exam_id: testId, bank: problemId, test: { owner } },
+      }),
+      'NOT_FOUND',
+      404,
+    );
+    const rows = await db.$queryRaw<{ state: string; count: number }[]>`
+      SELECT j.state,count(*)::int FROM execution_job j
+      JOIN submission s ON s.id=j.logical_key
+      WHERE j.kind='rejudge' AND j.version=${targetVersion}::uuid
+        AND s.exam_id=${testId}::uuid AND s.bank=${problemId}::uuid
+      GROUP BY j.state`;
+    const counts = {
+      pending: 0,
+      leased: 0,
+      retry: 0,
+      succeeded: 0,
+      exhausted: 0,
+    };
+    for (const row of rows) {
+      if (Object.hasOwn(counts, row.state))
+        counts[row.state as keyof typeof counts] = row.count;
+    }
+    res.json({ testId, problemId, targetVersion, counts });
+  });
+  r.get('/tests/:id/results.csv', async (req, res) => {
+    const exam = id(req.params.id),
+      owner: string = res.locals.principal.id;
+    const report = await db.$transaction(
+      (tx) => exportResults(tx, owner, exam),
+      { isolationLevel: 'RepeatableRead' },
+    );
+    res
+      .attachment('results-' + exam + '.csv')
+      .type('text/csv')
+      .send(report);
   });
   r.patch('/submissions/:id/grade', async (req, res) => {
     const teacher: string = res.locals.principal.id,
@@ -239,6 +329,7 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
     res.json(
       await db.$transaction(
         async (tx) => {
+          await tx.$queryRaw`SELECT id FROM exam WHERE id=${exam_id}::uuid AND owner=${owner}::uuid FOR UPDATE`;
           const test = await tx.exam.findFirst({
             where: { id: exam_id, owner },
           });
@@ -247,41 +338,8 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
           if (test.released_at) return { releasedAt: test.released_at };
           const stamp = await now(tx);
           check(test.published_at && stamp >= test.closes, 'NOT_CLOSED', 409);
-          check(
-            !(
-              await tx.$queryRaw<
-                unknown[]
-              >`SELECT 1 FROM expiry WHERE exam_id=${exam_id}::uuid AND outcome IS NULL
-              UNION ALL SELECT 1 FROM execution_job j JOIN submission s ON j.logical_key=s.id WHERE j.kind='rejudge' AND s.exam_id=${exam_id}::uuid AND j.state IN ('pending','leased','retry')
-              UNION ALL SELECT 1 FROM ai_work w JOIN submission s ON s.id=w.attempt WHERE s.exam_id=${exam_id}::uuid AND w.result IS NULL LIMIT 1`
-            ).length,
-            'GRADING_PENDING',
-            409,
-          );
+          await requireGradingComplete(tx, exam_id);
           check(mailKey, 'MAIL_UNAVAILABLE', 503);
-          check(
-            !(await tx.submission.count({
-              where: {
-                exam_id,
-                OR: [
-                  {
-                    job: {
-                      state: {
-                        in: ['pending', 'leased', 'retry', 'exhausted'],
-                      },
-                    },
-                  },
-                  {
-                    job: { state: 'succeeded' },
-                    score: null,
-                    grades: { none: { score: { not: null } } },
-                  },
-                ],
-              },
-            })),
-            'GRADING_PENDING',
-            409,
-          );
           await tx.exam.update({
             where: { id: exam_id, released_at: null },
             data: { released_at: stamp },
@@ -309,9 +367,134 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
           await event(tx, owner, 'results_release', exam_id, 'exam');
           return { releasedAt: stamp };
         },
-        { isolationLevel: 'Serializable', timeout: 15000 },
+        { timeout: 15000 },
       ),
     );
   });
   return r;
+}
+
+async function requireGradingComplete(tx: Tx, exam_id: string) {
+  check(
+    !(
+      await tx.$queryRaw<
+        unknown[]
+      >`SELECT 1 FROM expiry WHERE exam_id=${exam_id}::uuid AND outcome IS NULL
+              UNION ALL SELECT 1 FROM execution_job j JOIN submission s ON j.logical_key=s.id WHERE j.kind='rejudge' AND s.exam_id=${exam_id}::uuid AND j.state IN ('pending','leased','retry')
+              UNION ALL SELECT 1 FROM ai_work w JOIN submission s ON s.id=w.attempt WHERE s.exam_id=${exam_id}::uuid AND w.result IS NULL LIMIT 1`
+    ).length,
+    'GRADING_PENDING',
+    409,
+  );
+  check(
+    !(await tx.submission.count({
+      where: {
+        exam_id,
+        OR: [
+          {
+            job: {
+              state: {
+                in: ['pending', 'leased', 'retry', 'exhausted'],
+              },
+            },
+          },
+          {
+            job: { state: 'succeeded' },
+            score: null,
+            grades: { none: { score: { not: null } } },
+          },
+        ],
+      },
+    })),
+    'GRADING_PENDING',
+    409,
+  );
+}
+
+async function exportResults(tx: Tx, owner: string, exam_id: string) {
+  const test = await tx.exam.findFirst({
+    where: { id: exam_id, owner },
+    select: {
+      published_at: true,
+      closes: true,
+      selection: true,
+      wrong_penalty: true,
+      members: {
+        where: { started: { not: null } },
+        orderBy: { student: 'asc' },
+        select: {
+          student: true,
+          learner: { select: { identity: { select: { email: true } } } },
+        },
+      },
+      problems: {
+        orderBy: { position: 'asc' },
+        select: {
+          bank: true,
+          published: {
+            select: { snapshot: { select: { marks: true, title: true } } },
+          },
+          attempts: {
+            where: { job: { state: 'succeeded' } },
+            orderBy: attemptOrder,
+            select: attemptSelect,
+          },
+        },
+      },
+    },
+  });
+  check(test, 'NOT_FOUND', 404);
+  check(test.published_at && (await now(tx)) >= test.closes, 'NOT_CLOSED', 409);
+  await requireGradingComplete(tx, exam_id);
+  const tasks = test.problems.map((problem) => {
+    const byStudent = new Map<string, Attempt[]>();
+    for (const attempt of problem.attempts) {
+      const existing = byStudent.get(attempt.student);
+      if (existing) existing.push(attempt);
+      else byStudent.set(attempt.student, [attempt]);
+    }
+    return { problem, byStudent };
+  });
+  const lines = [
+    csvLine([
+      'student_id',
+      'email',
+      'problem_id',
+      'problem_title',
+      'score',
+      'maximum',
+      'feedback',
+      'total',
+    ]),
+  ];
+  for (const member of test.members) {
+    const scores = tasks.map(({ problem, byStudent }) => ({
+      problem,
+      grade: problemScore(
+        byStudent.get(member.student) ?? [],
+        test.selection,
+        test.wrong_penalty?.toNumber() ?? 0,
+      ),
+    }));
+    const total = scores.reduce(
+      (sum, { grade }) => sum + (grade?.score ?? 0),
+      0,
+    );
+    for (const { grade, problem } of scores) {
+      const { title, marks } = problem.published.snapshot;
+      lines.push(
+        csvLine([
+          member.student,
+          member.learner.identity?.email ?? '',
+          problem.bank,
+          title,
+          grade?.score ?? 0,
+          marks,
+          grade?.feedback ?? '',
+          total,
+        ]),
+      );
+    }
+  }
+  return lines.join('\r\n') + '\r\n';
 }

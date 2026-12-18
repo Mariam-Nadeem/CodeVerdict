@@ -134,8 +134,8 @@ fixture_compose exec -T db-test psql -X -w -qAt -v ON_ERROR_STOP=1 \
   -U codeverdict_test -d codeverdict_test <<'SQL'
 DO $check$
 BEGIN
- IF (SELECT count(DISTINCT migration_name) FROM app._prisma_migrations) <> 9
- OR EXISTS (SELECT FROM app._prisma_migrations WHERE finished_at IS NULL OR rolled_back_at IS NOT NULL OR migration_name NOT IN ('202612150001_identity','202612150002_management','202612150003_mail','202612150004_bank','202612150005_exams','202612160001_execution','202612160002_participation','202612160003_background','202612170001_activation'))
+ IF (SELECT count(DISTINCT migration_name) FROM app._prisma_migrations) <> 10
+ OR EXISTS (SELECT FROM app._prisma_migrations WHERE finished_at IS NULL OR rolled_back_at IS NOT NULL OR migration_name NOT IN ('202612150001_identity','202612150002_management','202612150003_mail','202612150004_bank','202612150005_exams','202612160001_execution','202612160002_participation','202612160003_background','202612170001_activation','202612180001_rejudge_versions'))
  OR NOT EXISTS (SELECT FROM app._prisma_migrations WHERE migration_name='202612150001_identity'
     AND finished_at IS NOT NULL AND rolled_back_at IS NULL)
  OR EXISTS (SELECT FROM app.audit_event WHERE action NOT IN
