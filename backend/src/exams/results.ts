@@ -142,6 +142,7 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
         score: true,
         submitted_at: true,
         choice: { select: { language: { select: { code: true } } } },
+        task: { select: { pin: true } },
         job: { select: { state: true, verdict: true } },
         grades: { orderBy: { revision: 'desc' } },
       },
@@ -150,8 +151,10 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
     const [ai] = await db.$queryRaw<
       { id: string; result: Uint8Array | null }[]
     >`SELECT id,result FROM ai_work WHERE attempt=${attempt.id}::uuid`;
+    const { task, ...details } = attempt;
     res.json({
-      ...attempt,
+      ...details,
+      publishedVersionId: task.pin,
       rejudge: await db.execution_job.findFirst({
         where: { kind: 'rejudge', logical_key: attempt.id },
         orderBy: { snapshot: { number: 'desc' } },

@@ -61,7 +61,7 @@ Test fields are title, published problemVersionIds[], opensAt < closesAt, durati
 | GET /teacher/tests/{id}/participants | → student IDs, join state, start and deadline |
 | GET /teacher/tests/{id}/drafts | studentId,problemId filters → unsubmitted sources by language and savedAt during/after test |
 | GET /teacher/tests/{id}/submissions | student,problem,state,verdict,review filters → IDs, student, problem, status, verdict, score and flags for monitoring |
-| GET /teacher/submissions/{id} | → code, language, per-case staff details including hidden, execution verdict, validated AI-01 assessment, combined verdict, scoring breakdown, flags, feedback and history |
+| GET /teacher/submissions/{id} | → code, language, `publishedVersionId`, per-case staff details including hidden, execution verdict, validated AI-01 assessment, combined verdict, scoring breakdown, flags, feedback and history |
 | POST /teacher/submissions/{id}/rejudge or /teacher/tests/{id}/problems/{problemId}/rejudge | verified targetVersion,reason → single or whole-problem job |
 | PATCH /teacher/submissions/{id}/grade | version, optional score within marks, reason for override, feedback and review decision → effective grade, review state and audit ID |
 | GET /teacher/tests/{id}/standings | → ranked students and totals before or after release |
@@ -144,6 +144,8 @@ Teacher submission detail adds nullable `ai` with state, score in percent and re
 
 Use a separate backend checkout with the [prerequisites](../README.md#assignment-2-local-integration). The 37-relation schema ends at `202612160003_background`. Apply `202612170001_activation` to create the checked `app.verified_publication` view and its runtime grant, the Run payload columns and the assessment publication update grant. The provisioner audits both schema versions. API startup requires the 38-relation schema.
 
+The current checkpoint also includes migration `202612180001_rejudge_versions`, which adds version-scoped replay uniqueness while preserving existing submission, replay and grade rows. Run the normal migration command below before restarting API and runner; do not delete the project volume or manually edit migration history. `publishedVersionId` on Teacher submission detail is the assessment's pinned version and can be sent as `targetVersion` to POST `/teacher/submissions/{id}/rejudge` or POST `/teacher/tests/{id}/problems/{problemId}/rejudge`.
+
 If the existing checkout uses `integration.mjs`, keep its private files and project volume. Run these commands from the updated backend checkout, stopping on errors.
 
 ~~~bash
@@ -166,6 +168,8 @@ cv_delivery run --rm -T db-provision </dev/null
 cv_delivery up -d --wait
 curl -fsS http://127.0.0.1:3100/api/v1/health
 ~~~
+
+The successful `migrate` job output should report all migrations applied or no pending migrations, including `202612180001_rejudge_versions`. Keep the existing project and environment file; do not remove volumes.
 
 If Prisma reports the activation migration already applied and startup still fails, preserve the project for schema and migration-history inspection.
 
@@ -238,5 +242,7 @@ All paths are relative to `/api/v1`. Apply `202612180001_rejudge_versions` using
 | GET /teacher/tests/{id}/problems/{problemId}/rejudge?targetVersion={uuid} | 200 `{testId,problemId,targetVersion,counts:{pending,leased,retry,succeeded,exhausted}}`. Owner only. A target with no matching jobs has zero counts. |
 
 The single-submission rejudge accepts the same verified revision rule and keeps its 202 `{id,kind}` receipt. It shares the one-job-per-submission-and-target constraint with batch rejudge. Teacher submission detail includes `rejudge.version` for its highest replayed revision. Replays retain the original verdict, grade and overrides. Teachers can apply a grade override after review. The audit records enqueue actions. Reason text is validated on request and stays out of the audit payload.
+
+For frontend rejudge selection, `GET /teacher/submissions/{id}` includes `publishedVersionId` (UUID string), equal to the immutable problem version pinned when that submission's assessment was published. Example response fragment: `{"id":"<submission-uuid>","publishedVersionId":"<pinned-problem-version-uuid>","rejudge":null}`. Use that value directly as `targetVersion` in `POST /teacher/submissions/{id}/rejudge` or `POST /teacher/tests/{id}/problems/{problemId}/rejudge`, with the required `reason`. This is the original assessment pin; a Teacher may still select a later verified published revision of the same owned problem. Existing ownership checks and server-side publication/scope validation remain authoritative. The response does not include a nested task/pin object.
 
 The API reads the queue and recent worker heartbeat through internal Redis. Runner health checks Docker from the dedicated runner. Admin diagnostics exclude Docker details, job inputs and credentials.

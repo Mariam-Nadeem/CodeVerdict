@@ -101,6 +101,53 @@ it('waits for grading then releases once with encrypted links', async () => {
     open(f.mailKey, data.id + f.student + 'results', data.delivery_secret),
   ).toEqual({ purpose: 'results', exam: f.exam, email: 'test@example.test' });
 });
+it('returns the assessment pinned publication ID only in the authorized teacher detail', async () => {
+  const owner = randomUUID(),
+    submission = randomUUID(),
+    pinnedVersion = randomUUID(),
+    origin = 'https://localhost',
+    csrf = opaque();
+  const db = {
+    $queryRaw: async (sql: TemplateStringsArray) =>
+      sql[0]?.includes('session') ? [{ role: 'Teacher', id: owner }] : [],
+    submission: {
+      findFirst: vi.fn(async () => ({
+        id: submission,
+        source: 'teacher-only source',
+        task: { pin: pinnedVersion },
+        choice: { language: { code: 'python' } },
+        job: { state: 'succeeded', verdict: 'Accepted' },
+        grades: [],
+      })),
+    },
+    execution_job: { findFirst: vi.fn(async () => null) },
+  } as unknown as PrismaClient;
+  const app = createApp({
+    db,
+    origin,
+    key: opaque(),
+    mailKey: randomBytes(32),
+  });
+  const headers = {
+    Origin: origin,
+    'X-CSRF-Token': csrf,
+    Cookie: '__Host-cv-csrf=' + csrf + '; __Host-cv=' + opaque(),
+  };
+  const response = await request(app)
+    .get('/api/v1/teacher/submissions/' + submission)
+    .set(headers)
+    .expect(200);
+  expect(response.body.publishedVersionId).toBe(pinnedVersion);
+  expect(response.body).not.toHaveProperty('task');
+  expect(db.submission.findFirst).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: {
+        id: submission,
+        task: { test: { owner } },
+      },
+    }),
+  );
+});
 it('scopes result reads and never returns private reasoning or source', async () => {
   const findFirst = vi
     .fn()
