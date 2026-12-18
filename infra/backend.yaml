@@ -1,0 +1,114 @@
+# Overlay for a new project. Never mount application or execution sockets.
+x-tools: &tools
+  image: codeverdict-tools:a2
+  build: {context: ., dockerfile: backend/Dockerfile, target: tools}
+  profiles: [tools]
+  networks: [development]
+  user: node
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+x-runtime: &runtime
+  <<: *tools
+  profiles: []
+  image: codeverdict-api:a2
+  build: {context: ., dockerfile: backend/Dockerfile, target: runtime}
+x-client: &client
+  NODE_ENV: development
+  DB_CONNECTION_MODE: compose
+  DATABASE_URL: postgresql://cv_app:${POSTGRES_APP_PASSWORD}@db:5432/codeverdict
+  DB_POOL_MAX: ${DB_POOL_MAX}
+  DB_CONNECT_TIMEOUT_MS: ${DB_CONNECT_TIMEOUT_MS}
+  DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS}
+  DB_IDLE_TIMEOUT_MS: ${DB_IDLE_TIMEOUT_MS}
+  DB_HEALTH_TIMEOUT_MS: ${DB_HEALTH_TIMEOUT_MS}
+  DB_HEALTH_TTL_MS: ${DB_HEALTH_TTL_MS}
+  SHUTDOWN_TIMEOUT_MS: ${SHUTDOWN_TIMEOUT_MS}
+  DB_STARTUP_RETRY_MS: ${DB_STARTUP_RETRY_MS}
+  CASE_KEY: ${CASE_KEY}
+  MAIL_KEY: ${MAIL_KEY}
+x-migration: &migration
+  HOME: /tmp
+  NODE_ENV: development
+  DB_CONNECTION_MODE: compose
+  MIGRATION_DATABASE_URL: postgresql://cv_migrator:${POSTGRES_MIGRATION_PASSWORD}@db:5432/codeverdict
+services:
+  db:
+    ports: !reset []
+  mailpit:
+    ports: !reset []
+  api:
+    <<: *runtime
+    environment:
+      <<: *client
+      AUTH_MAC_KEY: ${AUTH_MAC_KEY}
+      AUTH_ORIGIN: https://localhost:5173
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: judge@example.test
+    depends_on:
+      db: {condition: service_healthy}
+      mailpit: {condition: service_started}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      retries: 10
+  background:
+    <<: *runtime
+    command: ["node","dist/background.js"]
+    environment:
+      <<: *client
+      AI_ENDPOINT: ${AI_ENDPOINT:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_KEY: ${AI_KEY:-}
+      AI_APPROVED_SHA256: ${AI_APPROVED_SHA256:-}
+    depends_on:
+      api: {condition: service_healthy}
+  gateway:
+    <<: *runtime
+    command: ["node","scripts/loopback.mjs"]
+    networks: [development,loopback]
+    ports: ["127.0.0.1:3100:3000","127.0.0.1:8125:8025"]
+    depends_on:
+      api: {condition: service_healthy}
+  migrate:
+    <<: *tools
+    environment: *migration
+    command: ["node","node_modules/prisma/build/index.js","migrate","deploy","--config","prisma.config.ts"]
+  seed:
+    <<: *tools
+    environment:
+      <<: *migration
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    command: ["node","scripts/seed.mjs"]
+  demo:
+    <<: *tools
+    environment:
+      <<: *migration
+      MAIL_KEY: ${MAIL_KEY}
+      CASE_KEY: ${CASE_KEY}
+      AUTH_MAC_KEY: ${AUTH_MAC_KEY}
+      DEMO_CODE: ${DEMO_CODE:-}
+      DEMO_OPENS: ${DEMO_OPENS:-}
+      DEMO_CLOSES: ${DEMO_CLOSES:-}
+      DEMO_TEACHER_1: ${DEMO_TEACHER_1:-}
+      DEMO_TEACHER_2: ${DEMO_TEACHER_2:-}
+      DEMO_STUDENT_1: ${DEMO_STUDENT_1:-}
+      DEMO_STUDENT_2: ${DEMO_STUDENT_2:-}
+      DEMO_STUDENT_3: ${DEMO_STUDENT_3:-}
+      DEMO_STUDENT_4: ${DEMO_STUDENT_4:-}
+      DEMO_STUDENT_5: ${DEMO_STUDENT_5:-}
+      DEMO_STUDENT_6: ${DEMO_STUDENT_6:-}
+      DEMO_STUDENT_7: ${DEMO_STUDENT_7:-}
+      DEMO_STUDENT_8: ${DEMO_STUDENT_8:-}
+      DEMO_STUDENT_9: ${DEMO_STUDENT_9:-}
+      DEMO_STUDENT_10: ${DEMO_STUDENT_10:-}
+    command: ["node","scripts/demo.mjs"]
+  unit:
+    <<: *tools
+    networks: [testing]
+    command: ["node","node_modules/vitest/vitest.mjs","run","--configLoader","native","--no-cache","--maxWorkers=2"]
+networks:
+  loopback: {}

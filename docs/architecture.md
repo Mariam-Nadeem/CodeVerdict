@@ -69,3 +69,91 @@ GitHub Actions on every push and PR follows CI-01 with containerized suites, cov
 ## Remaining conditions
 
 Use the [joint review](joint-review.md) for shared workflows and [university clarifications](university-clarifications.md) for Q1–Q12. The register governs ownership and conditions. Decision 69 requires an approved privacy-safe procedure and any necessary university clarification before separate real-model evaluation. Automated AI tests remain mock-only.
+
+## Phase 2 local credential boundary
+
+Mariam approved the [backend implementation direction](database-design.md#phase-2-backend-implementation-decisions--2026-12-15) separately from the conditional design register. Stage 1 covers configuration only (SEC-04/05, OPS-01/02, QA-01).
+
+The trusted setup process generates 32 random bytes per password, encoded as 64 lowercase hexadecimal characters. Fresh files use the complete template. Legacy extension accepts the original generated layout and checks both stored bootstrap URLs before discarding them in memory. Other layouts require review. A trusted loader checks all six passwords for reuse. It derives one runtime or migration connection per environment. Production is unsupported.
+
+| Target | Development | Test |
+| --- | --- | --- |
+| wsl | 127.0.0.1 port 5432 | 127.0.0.1 port 5433 |
+| compose | db port 5432 | db-test port 5432 |
+| Database | codeverdict | codeverdict_test |
+
+Pool and timing values must be positive canonical decimal integers. Stage 1 implementation ceilings for review are 20/10 connections, 30000 ms connect, 60000 ms statement, 120000 ms idle, 5000 ms per health setting and 60000 ms each for shutdown and startup. These validation limits are separate from the approved provisional defaults. The driver consumes these bounds at runtime.
+
+Unit, watch and offline Prisma child processes receive only a fixed PATH and test NODE_ENV from the launcher. The scoped database environment builder rejects inherited overrides. The launcher passes one validated connection to each live child. Prisma config accepts only the scoped migration URL for online work. Runtime uses the app adapter schema and search path. Startup checks effective identity, database, ownership and permissions before serving. Development requires separate cutover permission. Same-user filesystem access and Docker administration remain trusted boundaries. Separate internal bridges were configured and the test bridge was inspected live. Host publication failed on this engine. See the [verification procedure](../infra/postgres/README.md).
+
+Startup retries recognized transient failures with exponential delays from 100 to 1000 ms within the configured window. SIGINT and SIGTERM cancel startup and close HTTP intake. After 75% of the shutdown budget remaining connections are forcibly closed to leave time for database cleanup. A hard deadline bounds shutdown. The internal probe helper coalesces checks and caches bounded responses. It is tested separately and has no public route. REL-01 and shared health decisions remain open.
+
+## Implemented backend identity slice
+
+Mariam accepted Stages 2B–4 within their prior verified scope, including provisional 100–1000 ms retry, 75% drain cutoff and 500 ms query margin. The [identity migration](database-design.md) and [authentication handoff](auth-integration.md) describe the backend milestone Mariam accepted on 2026-12-15 within its tested scope. Decisions 9–13, 16–17 and 79 remain conditional.
+
+The web process receives runtime credentials only. Node crypto uses asynchronous Argon2id (64 MiB, three passes, one lane, 16-byte random salt), with a dummy computation on missing identities. Benchmark before production. Session and purpose tokens use 32 random bytes and SHA-256 lookup digests. Provisional lifetimes are eight hours and 30 minutes. Login rechecks the account revision under lock. Consumption locks account then token, checks database time, advances the revision and invalidates sibling tokens and sessions. Future credential and status writers must follow this protocol. Authorization rechecks active state and revision per request. Resource checks remain the responsibility of each new feature.
+
+Atomic 15-minute windows use HMAC subjects for email and connection IP. Six email attempts or 60 IP attempts per scope precede progressive pauses. Successful attempts also count. Review reverse proxy trust and shared campus NAT before deployment. The server requires exact HTTPS Origin and double-submit CSRF on mutations. Use a same-origin proxy and keep proxy logging free of cookies, tokens and payloads. See [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) and [CSRF guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+
+MAIL-01 now persists encrypted delivery intents with account changes. A background task in the API process claims them through PostgreSQL and sends through Nodemailer. Mailpit handles isolated simulation. The test collector remains injectable. Dedicated worker deployment, general job dispatch, external SMTP, key rotation, recovery UI and browser verification remain pending. See the [implementation status](database-design.md#assignment-2-backend-increment) and [integration details](staff-integration.md).
+
+### Assessment draft boundary · EDU-01, MAIL-01, SEC-02/03
+
+Teacher writes lock the owner account, check revision on PATCH, share the settings policy lock and lock eligible Student accounts. PostgreSQL commits the draft, version pins, assignments, encrypted mail intents and audit together. Only the owner detail response includes the decrypted access code. Assignment delivery waits for publication and rechecks live assignment, window, recipient and account eligibility. No assignment can currently reach SMTP.
+
+Runner gate stopped on 2026-12-15. Compose has no dedicated restricted daemon or runner. Available Docker contexts were default and desktop-linux. No user Docker socket or dockerd-rootless.sh was found. The fixture daemon controls unrelated resources and cannot be trusted to isolate hostile execution. Establish a separate restricted daemon with enforced resource controls and a worker-only runner interface before execution. Keep its control endpoint away from API and sandbox containers. No sandbox, queue, verdict or reference execution evidence exists. Health remains unchanged.
+
+### Execution checkpoint, 2026-12-16
+
+See [runner preflight and installation proposal](runner-setup.md) for SEC-02/03 and OPS-01. Backend execution modules provide the database lease operations, an ID-only queue adapter interface, reference preparation, comparison and safe summary helpers. The standalone Redis Compose proposal disables persistence because PostgreSQL owns rediscovery. No live transport, worker loop, runner or new API is enabled. Publication remains gated.
+
+JOB-02/03 update, 2026-12-16. BullMQ 6.7.15 is installed. The reference processor claims a PostgreSQL lease, renews every 15 seconds, aborts on renewal failure and fences completion. Only mock tests cover the processor. No live consumer, per-case persistence or publication is enabled. See the WSL blocker in runner-setup.md.
+
+### Assignment 2 queue verification · JOB-03, OPS-01
+
+See [engine comparison](engine-review.md). From the repository root run `bash infra/check-queue.sh` after backend dependencies, Node 24 and postgres:17.12-bookworm are available. The script starts only the cvqueue Redis service on its internal bridge and uses a disposable non-root client with read-only mounts. This is a development check requiring host dependencies. No port is published. Redis is ephemeral and PostgreSQL remains authoritative. The new pool reconciles one job kind every two seconds, uses bounded concurrency, discards queue results and closes on explicit shutdown. It is deliberately unstarted pending a verified processor. Production startup, real restart recovery under load and fresh-machine Docker-only delivery remain open.
+
+### AI-01–05 and DATA-01 · isolated components
+
+The internal adapter in backend/src/ai/provider.ts accepts trusted HTTPS chat-completion configuration and an explicit allowlist of reviewed prompt hashes. No endpoint, credentials, digest approvals or live calls are configured. Fail closed on new free text. A pattern check cannot establish anonymity. No student-supplied approvals. Keep the audit callback private. Persistence and worker wiring remain pending. Tests use a mock only.
+
+CLEAR templates clear-judge-v1 and clear-input-v1 in backend/src/ai/judge.ts separate instructions and untrusted JSON with examples. The judge normalizes to 0–100, retries up to three attempts, preserves execution-only points on failure and flags review. A 40-point gap is a provisional threshold. AI issue codes and local constant-output or instruction patterns are review signals only. Human confirmation is required. Individual input review binds teacher and version but persistence, verification and addition to the bank remain pending. No generated expectations.
+
+Demo proposal for Kinza, awaiting joint review. backend/src/db/demo.ts defines two teachers, ten students, ten integer-pair tasks and a five-problem assessment for the first teacher. Each task has three starters, two authored examples, a Python reference and eight unverified private input candidates. Render only the public examples. Use the API contract for payloads. Credentials, access code and demo window must be supplied at explicit seed time. The plan is separate from the working essentials seed. The sample sources have no verdicts until verified execution. No data was loaded into the shared environment.
+
+### Assignment 2 background services · 202612160003_background
+
+This supersedes the isolated-component status above. Human and frontend review pending. For SUB-02 and JOB-03 the transaction saving a draft also upserts one expiry schedule per participant and bank. The saved language is the active selection, with latest eligible edit fallback for legacy rows. The student account lock serializes saves and admissions. The database deadline freezes eligible drafts, with no browser timer or Redis dependency. The worker skips busy accounts, defers active submissions by ten seconds and writes an expiry outcome with the unique request key, pending job and encrypted receipt in one transaction. No submission consumer runs. One in-flight submission per student and bank spans exams. Successful platform completions consume the exam's cap. Exhausted platform jobs do not. A fixed one-minute run quota applies even to admitted requests that later return 503. Manual work remains gated. Q2–Q4 still require a switch-only selection contract and a policy for reserved capacity, especially cap one. No additional attempt is granted.
+
+AI-01–05. The trusted finalizeSubmission adapter expects ordered IDs and verdicts, verifies the lease, derives weights from the pin and queues assessment within the caller's transaction. It is disconnected from live execution. PostgreSQL owns AI leases, encrypted outcomes, validated results, individual proposals and append-only encrypted raw replies. A worker runs one AI task at a time, independently of expiry. Each claim lasts 60 seconds. Reclaims increment a fence. After three interrupted claims the next claim uses no provider. The existing judge makes at most three calls per claim, with five-second timeouts, retry on invalid output and execution-only fallback. Only replies that reach the content validator have raw audit rows. Transport errors have no raw response. A crash after a provider call can lead to repeat billing. Repeated database or decryption failures require operator investigation. Monitor unavailable work before release.
+
+AI_ENDPOINT, AI_MODEL, AI_KEY and AI_APPROVED_SHA256 are optional worker-only settings. Each comma-separated SHA-256 must cover the exact reviewed version, instructions and JSON data via fingerprint in backend/src/ai/provider.ts. Approve only synthetic prompts after reviewing all free text for identifiers, hidden material and credentials. The digest is an exact match control, not an anonymizer. No real provider approval or credentials exist in the repo. Local Compose and integration use internal networks with no provider egress. Enabling outbound service requires explicit approval, reviewed network access and admin AI enabled. No student content, audit or credential belongs in a provider test fixture. Teacher review uses the owner-only submission and grade routes. The provisional 40-point threshold remains. No automatic publication, AI-provided answer or student-facing raw assessment.
+
+DATA-01. The encrypted migrator-only demo_bundle retains the extra language references, unverified inputs, draft links and sample sources. Active problem drafts have two public examples and one Python reference each. The draft exam has ten assignments, a sealed code and three languages. It deliberately has zero publication pins. A future verified conversion must create hidden expectations from the isolated reference, verify all cases, publish and pin. MAIL-01 assignment notices stay held until publication. Result links recheck participation and release at delivery.
+
+ADM-01 review against PBL paragraph 13 and Q12. The Admin must be able to delete Teacher and Student accounts, separately from deactivation. The existing edit path revokes sessions and tokens. It cannot satisfy deletion. No DELETE or anonymization is enabled. Confirm historical identity, ownership transfer, submissions, audit, retention periods, email reuse and destruction policy before irreversible changes. Administrator self-deletion is outside this requirement.
+
+### Recovery refinements · SUB-02, JOB-03, AI-04/05, DATA-01
+
+The expiry claim now locks both the account and schedule with SKIP LOCKED. The worker sets a savepoint before admission. A recoverable error rolls back the entire attempt including job, submission and receipt, leaves the outcome pending and moves only this schedule 30 seconds forward. Busy slots retain the ten-second delay. Connection loss or transaction timeout still rolls back the whole transaction. Investigate repeated deferrals. A permanently broken schedule keeps its exam's release blocked.
+
+The provider adapter cancels unsuccessful response bodies. HTTP 408, 429 and 5xx remain retryable. Permanent HTTP rejection, failed prompt approval and audit write failure stop further provider attempts for this claim. An unaudited response cannot influence a score or proposal. If the fallback itself cannot be stored, the existing lease recovery applies. A missing audit row is possible after failed storage. The integration worker remains offline.
+
+Demo seed validates distinct demo passwords, join code, authentication and encryption keys before opening its transaction. The isolated demo command does not receive the essential seed's administrator password. Generate all credentials independently. The repeated seed preserves the original credentials and schedule.
+
+## 17 December 2026 · decision 37 supersedes the dedicated daemon gate
+
+SEC-02/03, JOB-01/02, OPS-01. Controlled member-authored demonstrations only on existing WSL and Desktop. Only the trusted runner may control Docker. Socket access allows control of other containers, their credentials, volumes and accessible host shares. A compromised runner or container escape can affect the entire development environment. Keep the runner offline except for a private worker channel, with fixed images and commands. Never accept public or real student code. Stop on failed isolation checks.
+
+The standalone prototype uses pinned images, a separate compile container and bounded binary transfer through pipes. Run node runner/check.ts after staging the three digests listed in runner/docker.ts. No API activation. Peak memory telemetry, crash recovery and worker integration remain open.
+
+### Academic execution • JOB-01–03, RUN-01, SUB-01/02, SEC-02/03
+
+At d684046 the demo and API fixture launched `backend/scripts/academic-worker.mjs` on WSL. It configured loopback PostgreSQL and Redis, then loaded `runner/service.ts`. The service uses `backend/src/execution/pool.ts` to consume BullMQ tickets and calls `runner/docker.ts` to manage the fixed sandbox containers. `runner/reference-worker.ts` is the earlier reference-only factory.
+
+The supported synthetic demo declares `runner` in `infra/runner.yaml`. The runner image contains a pinned Docker CLI and joins only the internal PostgreSQL and Redis networks. It has no published ports. The Docker socket is mounted solely into that service under the daemon socket's group. A read-only bind still permits Docker control, including access to sibling services and host shares. Use an isolated team demonstration machine and synthetic data. The API, web, background worker and sandboxes have no socket access.
+
+Redis carries only UUID tickets. PostgreSQL fences each claim and stores encrypted Run requests and public outputs. Submission outputs are discarded after comparison. The sealed grading payload stores only verdicts, visibility and execution percentage. A checked view permits publication of the owner's current accepted reference and the runtime role lacks direct INSERT on the publication table. Ordinary development keeps execution disabled. The test fixture advances disposable assessment timestamps to exercise release.
+
+Each synthetic Compose project labels its sandbox containers with its generated project name. On startup the runner removes surviving containers with that label before it consumes tickets. PostgreSQL lease expiry and fencing govern the abandoned job's retry. The abrupt recovery test kills the runner during a reference case and checks the new fence and sandbox inventory.

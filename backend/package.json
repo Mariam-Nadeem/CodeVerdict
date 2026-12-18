@@ -1,0 +1,53 @@
+{
+  "name": "codeverdict-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/run-with-env.mjs dev",
+    "start": "node scripts/run-with-env.mjs start",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests scripts prisma.config.ts --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node scripts/run-with-env.mjs unit",
+    "test:watch": "node scripts/run-with-env.mjs watch",
+    "db:generate": "node scripts/run-with-env.mjs generate",
+    "db:validate": "node scripts/run-with-env.mjs validate",
+    "test:db": "node scripts/run-with-env.mjs integration",
+    "env:init": "node scripts/init-env.mjs",
+    "env:extend": "node scripts/extend-env.mjs"
+  },
+  "overrides": {
+    "@prisma/config@7.10.1": {
+      "effect": "3.22.1"
+    }
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bullmq": "6.7.15",
+    "csv-parse": "7.0.3",
+    "express": "^5.1.0",
+    "ioredis": "5.11.1",
+    "nodemailer": "10.6.7",
+    "yauzl": "3.4.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5",
+    "@types/node": "^24",
+    "@types/nodemailer": "8.0.2",
+    "@types/supertest": "^6",
+    "@types/yauzl": "3.4.0",
+    "eslint": "^10",
+    "prettier": "^3",
+    "prisma": "7.10.1",
+    "supertest": "^7",
+    "typescript": "^5.9",
+    "typescript-eslint": "^8",
+    "vitest": "^4"
+  }
+}
