@@ -91,6 +91,18 @@ it('retries invalid JSON and outages then falls back, skips disabled and sensiti
   await assess(c, sample, 0, 100);
   expect(c.provider.complete).toHaveBeenCalledTimes(3);
 });
+it('treats mock provider timeouts as bounded failures with execution-only fallback', async () => {
+  const c = mock(JSON.stringify(good));
+  c.provider.complete.mockRejectedValue(
+    new DOMException('timed out', 'TimeoutError'),
+  );
+  expect(await assess(c, sample, 20, 75)).toEqual({
+    state: 'unavailable',
+    review: true,
+    score: 75,
+  });
+  expect(c.provider.complete).toHaveBeenCalledTimes(3);
+});
 it('requires exact privacy approval before transport', async () => {
   const p = provider('https://example.invalid', 'model', 'mock', new Set());
   await expect(

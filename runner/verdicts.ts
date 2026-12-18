@@ -40,8 +40,6 @@ for (const [language, source, expected] of [
     "#include<cstdio>\nint main(){for(int i=0;i<1100000;i++)putchar(65);}",
     "Output Limit Exceeded",
   ],
-  // Rejected source size simulates an invalid worker request.
-  ["python", " ".repeat(65537), "Internal Error"],
 ] as const) {
   const result = await dockerRunner.execute(
     { ...request, language, source },
@@ -53,6 +51,16 @@ for (const [language, source, expected] of [
     assert.equal(result.stderr, "");
   }
   console.log(language, expected);
+}
+// Exercise the platform-fault mapping after student verdict cases. An oversized
+// source is rejected before a sandbox is created and must not affect later jobs.
+for (const language of ["python", "javascript", "cpp"] as const) {
+  const fault = await dockerRunner.execute(
+    { ...request, language, source: " ".repeat(65537) },
+    signal,
+  );
+  assert.equal(judge(fault, "42\n", comparison), "Internal Error");
+  console.log(language, "Internal Error");
 }
 const check = await verifyReference(
   dockerRunner,

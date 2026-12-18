@@ -145,6 +145,16 @@ See [the backend journey and API requests](docs/api-contract.md#academic-api-exe
 
 From WSL with Docker Desktop running, run `bash infra/assignment2.sh`. It builds the locked backend, the dedicated runner and the unmodified frontend at a4130e4, prepares the pinned sandbox images and starts a disposable Compose project. Reserve 5173 and 8125 on loopback. Bash and Git run on the host. The application, seed, TLS preparation and smoke checks run in containers. Use `CV_SMOKE_ONLY=yes bash infra/assignment2.sh` to exercise the HTTPS Student Run and Submit routes and tear down the fixture.
 
-The launcher generates private credentials and a temporary self-signed certificate. It reports the temporary environment file location after processing the seed. Use https://localhost:5173 and Mailpit at http://127.0.0.1:8125. Sign in as fixture@example.test with ADMIN_PASSWORD or teacher1@example.test and student1@example.test with DEMO_TEACHER_1 and DEMO_STUDENT_1. Use a student from 4 through 10 for a fresh attempt. Wait for verification and sample grading before using the accounts. Ctrl+C stops the disposable demo and removes its temporary files.
+The launcher generates private credentials and a temporary self-signed certificate. It reports the temporary environment file location after processing the seed; read `ADMIN_PASSWORD`, `DEMO_TEACHER_1` and `DEMO_STUDENT_1` from that private file while the launcher is running. The corresponding demo logins are `fixture@example.test`, `teacher1@example.test` and `student1@example.test`. Never substitute example passwords or copy credentials into Git. Use https://localhost:5173 and Mailpit at http://127.0.0.1:8125. Use a student from 4 through 10 for a fresh attempt. Wait for verification and sample grading before using the accounts. Ctrl+C stops the disposable demo and removes its temporary files.
+
+### Assignment 2 backend automated tests
+
+Run the complete automated backend suite in isolated Docker Compose fixtures:
+
+```bash
+bash infra/assignment2-tests.sh
+```
+
+This runs database migration and seed regressions, all backend unit tests, database integration tests, the API journey, mock AI checks, and the dedicated runner verdict and malicious-code containment probes. It needs Docker Compose and the pinned language images; it does not configure or call a live AI provider. The test projects use disposable databases and are removed on completion. This command does not run the final-PBL browser simulation, 50-user performance run, CI/CD, coverage gate or OWASP ZAP.
 
 The mock AI is for integer pairs. Only the synthetic `runner` service mounts the Docker socket. That mount grants Docker Desktop authority over sibling services and accessible host shares. Use team-authored synthetic code and accounts only. The frontend revision still disables Run and Submit in the UI.

@@ -6,6 +6,8 @@ Scope follows the current backend checkpoint and PBL §§1–9. The source speci
 
 For a fresh synthetic demo use `bash infra/assignment2.sh`. For Kinza's existing database, keep the original project and credentials and use the [in-place upgrade](api-contract.md#kinzas-backend-update). The full backend regression command is `bash infra/check-delivery.sh`. See [database evidence](evidence/startup-upgrade.txt), [abrupt recovery and API journey evidence](evidence/assignment2-journey.txt) and [mock AI prompt evidence](assignment2-ai-evidence.md).
 
+Current Assignment 2 backend gap closure (18 December): use the documented [aggregate Docker suite](../README.md#assignment-2-backend-automated-tests), the [backend requirement checklist](assignment2-backend-checklist.md), and the [new test evidence](evidence/assignment2-backend-completion.txt). The older phase checklist below tracks wider final-PBL work and should not be read as the Assignment 2 backend status.
+
 ## Isolated reproduction
 
 From the repository root with Docker Desktop running in WSL, Bash and a clean shell without Compose or application overrides. Reserve 3100 and 8125 on loopback. Stop if the project name or volume already exists. Use the README's pinned Node container instead of the local Node generator below on Docker-only hosts. Never point these commands at persistent data.

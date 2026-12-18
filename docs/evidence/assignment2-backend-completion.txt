@@ -1,0 +1,27 @@
+18 December 2026 · Assignment 2 backend gap closure
+Branch: feature/backend-foundation · Base: 4d05c96
+Automated provider configuration: mock-only; no external AI calls.
+
+New/affected tests
+
+| Case | Requirement area | Steps | Expected | Actual |
+|---|---|---|---|---|
+| A2-VERDICT-01 | QA-04, JOB-02 | Run accepted, wrong, compile, runtime, timeout, memory and output-limit fixtures in Python, JavaScript and C++ | All 7 student verdicts map correctly in each language | PASS · all 21 language/verdict combinations passed |
+| A2-VERDICT-02 | QA-04, JOB-02 | Submit invalid oversized worker inputs to the three language adapters | Platform fault maps to Internal Error, separately from student verdicts | PASS · Python, JavaScript and C++ Internal Error checks passed |
+| A2-CONTAIN-01 | QA-05, SEC-02 | Run non-root/read-only/no-capability/network probes and attempt host/environment/case reads | Host secrets and case files unavailable; policy bounds enforced | PASS |
+| A2-CONTAIN-02 | QA-05, SEC-02 | Attempt infinite loop, process exhaustion, memory exhaustion, output flood and disk fill; run peer concurrently and repeat after disposal | Resource attempts contained, peer completes, next job sees fresh workspace | PASS |
+| A2-AUTH-01 | QA-01/02 | Exercise role-denied route inventory and owner/cross-student substitutions | Wrong roles denied and private resources concealed | PASS · `access.test.ts`, 59 tests |
+| A2-PRIVATE-01 | QA-02/03, AI-01/05 | Scan Student responses and mock provider projection with hidden markers and identity | Hidden inputs/expectations and student identity absent | PASS · focused tests and API journey |
+| A2-GRADE-01 | QA-01, GRADE-01/02 | Exercise partial/all-or-nothing, public-case eligibility, AI unavailable fallback, attempt selection, penalties and overrides | Hand-calculated score and selected grade match | PASS · `participation.test.ts`, 5 tests; journey override/release passed |
+| A2-AI-01 | QA-01/06, AI-04/05 | Mock valid, malformed, invalid, timeout, provider failure, rate limit and prompt injection; check retry/fallback and review flags | Invalid replies rejected; finite retries; execution-only fallback; no live provider | PASS · `ai.test.ts`, 16 tests |
+| A2-JOURNEY-01 | QA-02/03/06/07, JOB-03, GRADE-01/02 | Run database-backed publication, Student run/submit, rejudge, expiry, release, mail and runner-SIGKILL recovery journey | Correct results, scoped denials, no hidden marker leak, retry recovery and expected mail | PASS · Compose API journey; Mailpit; mock AI only |
+
+Commands and results
+
+`bash infra/check-delivery.sh` · exit 0. In-place schema upgrade preserved the existing fixture Admin; 20 PostgreSQL integration tests and 181 unit tests passed; migrations and essential/demo seed reruns passed. This was run before the final isolated academic journey, using the current `a2` tools image.
+
+`docker build -f backend/Dockerfile --target runner -t codeverdict-runner:a2 . && CV_TOOLS_TAG=a2 CV_RECOVERY=yes bash infra/academic.sh` · exit 0. Three-language verdict matrix and Internal Error checks passed; reference verification passed; Python/JavaScript/C++ runner sanity checks and malicious containment probes passed; focused unit suites passed 94 tests across access (59), AI (16), execution (14) and participation (5); actual DB-backed academic API journey passed including one fenced recovery after runner SIGKILL and no remaining project sandboxes.
+
+The documented aggregate command is `bash infra/assignment2-tests.sh`. Its constituent regression and academic commands passed in the runs above. The aggregate wrapper itself was not rerun after the final harness corrections, to avoid repeating the already-passing full database/unit regression. During initial harness verification, stale runner image selection, Docker build-context exclusions and an invalid Compose `unit` service invocation were found and corrected. Failed attempts used fresh projects and cleaned them up; they are not counted as passing results.
+
+AI-generated marker: yes, implementation and this evidence drafted with Codex assistance. Human review remains pending. No final-PBL simulation, performance run, CI/CD, coverage gate or ZAP run is claimed.

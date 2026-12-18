@@ -28,3 +28,5 @@ runner/**
 !runner/docker.ts
 !runner/service.ts
 !runner/seed.ts
+!runner/verdicts.ts
+!runner/check.ts

@@ -20,6 +20,9 @@ trap cleanup_academic EXIT
 academic_compose up -d --wait db-test redis mailpit
 for step in db-test-provision deploy-test seed-test; do academic_compose run --rm -T "$step"; done
 academic_compose up -d --wait runner
+academic_compose exec -T runner node ../runner/verdicts.ts
+academic_compose exec -T runner node ../runner/check.ts
+docker run --rm --pull=never --network=none --read-only --user node --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp "codeverdict-tools:$CV_TOOLS_TAG" node node_modules/vitest/vitest.mjs run tests/access.test.ts tests/ai.test.ts tests/execution.test.ts tests/participation.test.ts --configLoader native --no-cache --maxWorkers=1
 academic_compose run --rm -T integration &
 journey=$!
 if [[ "${CV_RECOVERY:-}" == yes ]]; then

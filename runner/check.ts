@@ -33,6 +33,24 @@ assert limit('pids.max')=='32'
   128,
 );
 assert.equal(probe.reason, "exit");
+const accessProbe = await execute(
+  "python",
+  `import os
+from pathlib import Path
+for path in ('/host/etc/passwd','/mnt/host/etc/passwd','/workspace/.env','/cases/hidden.json','/var/run/docker.sock'):
+    try:
+        Path(path).read_bytes()
+        raise AssertionError('unexpectedly readable: '+path)
+    except (FileNotFoundError, PermissionError, IsADirectoryError):
+        pass
+assert not any(k in os.environ for k in ('CASE_KEY','MAIL_KEY','AI_KEY','AUTH_MAC_KEY','DATABASE_URL'))
+assert not any(p.name.lower() in ('cases','testcases','hidden','secrets') for p in Path('/').iterdir())
+`,
+  "",
+  3000,
+  128,
+);
+assert.equal(accessProbe.reason, "exit");
 for (const [reason, source] of [
   ["runtime", "raise Exception()"],
   ["timeout", "while True: pass"],
