@@ -1,0 +1,27 @@
+{"status":"ok"}Admin session and access check passed.
+Teacher session and access check passed.
+Student session and access check passed.
+HTTPS web, API and Mailpit ready
+Verified demo problem 1
+Verified demo problem 2
+Verified demo problem 3
+Verified demo problem 4
+Verified demo problem 5
+Verified demo problem 6
+Verified demo problem 7
+Verified demo problem 8
+Verified demo problem 9
+Verified demo problem 10
+Verified seed inventory, pass 1
+Verified demo problem 1
+Verified demo problem 2
+Verified demo problem 3
+Verified demo problem 4
+Verified demo problem 5
+Verified demo problem 6
+Verified demo problem 7
+Verified demo problem 8
+Verified demo problem 9
+Verified demo problem 10
+Verified seed inventory, pass 2
+Accepted, Wrong Answer and Compilation Error stored with mock assessments and constant-output review

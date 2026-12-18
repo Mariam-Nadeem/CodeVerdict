@@ -1,0 +1,82 @@
+# Use only via check-delivery.sh with a fresh project and throwaway secrets.
+x-test: &test
+  image: codeverdict-tools:${CV_TOOLS_TAG:-a2}
+  pull_policy: never
+  user: node
+  networks: [testing]
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+x-common: &common
+  HOME: /tmp
+  NODE_ENV: test
+  DB_CONNECTION_MODE: compose
+x-migrator: &migrator
+  <<: *common
+  TEST_MIGRATION_DATABASE_URL: postgresql://cv_test_migrator:${TEST_POSTGRES_MIGRATION_PASSWORD}@db-test:5432/codeverdict_test
+x-runtime: &runtime
+  <<: *common
+  TEST_DATABASE_URL: postgresql://cv_test_app:${TEST_POSTGRES_APP_PASSWORD}@db-test:5432/codeverdict_test
+  DB_POOL_MAX: 2
+  DB_CONNECT_TIMEOUT_MS: 3000
+  DB_STATEMENT_TIMEOUT_MS: 3000
+  DB_IDLE_TIMEOUT_MS: 10000
+  DB_HEALTH_TIMEOUT_MS: 1000
+  DB_HEALTH_TTL_MS: 1000
+  SHUTDOWN_TIMEOUT_MS: 10000
+  DB_STARTUP_RETRY_MS: 15000
+services:
+  db-test:
+    ports: !reset []
+  mailpit:
+    networks: !override [testing]
+    ports: !reset []
+  check-migration:
+    <<: *test
+    environment: *migrator
+    command: ["node","scripts/check-migration.mjs"]
+  check-runtime:
+    <<: *test
+    environment: *runtime
+    command: ["node","scripts/check-migration.mjs","runtime"]
+  deploy-test:
+    <<: *test
+    environment: *migrator
+    command: ["node","node_modules/prisma/build/index.js","migrate","deploy","--config","prisma.config.ts"]
+  seed-test:
+    <<: *test
+    environment:
+      <<: *migrator
+      ADMIN_EMAIL: fixture@example.test
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    command: ["node","scripts/seed.mjs"]
+  demo-test:
+    <<: *test
+    environment:
+      <<: *migrator
+      MAIL_KEY: ${MAIL_KEY}
+      CASE_KEY: ${CASE_KEY}
+      AUTH_MAC_KEY: ${AUTH_MAC_KEY}
+      DEMO_CODE: ${DEMO_CODE:-}
+      DEMO_OPENS: ${DEMO_OPENS:-}
+      DEMO_CLOSES: ${DEMO_CLOSES:-}
+      DEMO_TEACHER_1: ${DEMO_TEACHER_1:-}
+      DEMO_TEACHER_2: ${DEMO_TEACHER_2:-}
+      DEMO_STUDENT_1: ${DEMO_STUDENT_1:-}
+      DEMO_STUDENT_2: ${DEMO_STUDENT_2:-}
+      DEMO_STUDENT_3: ${DEMO_STUDENT_3:-}
+      DEMO_STUDENT_4: ${DEMO_STUDENT_4:-}
+      DEMO_STUDENT_5: ${DEMO_STUDENT_5:-}
+      DEMO_STUDENT_6: ${DEMO_STUDENT_6:-}
+      DEMO_STUDENT_7: ${DEMO_STUDENT_7:-}
+      DEMO_STUDENT_8: ${DEMO_STUDENT_8:-}
+      DEMO_STUDENT_9: ${DEMO_STUDENT_9:-}
+      DEMO_STUDENT_10: ${DEMO_STUDENT_10:-}
+    command: ["node","scripts/demo.mjs"]
+  integration:
+    <<: *test
+    environment:
+      <<: *runtime
+      CV_DISPOSABLE: "yes"
+    command: ["node","node_modules/vitest/vitest.mjs","run","--config","vitest.db.config.ts","--configLoader","native","--no-cache"]

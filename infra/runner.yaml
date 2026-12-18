@@ -1,0 +1,44 @@
+# Decision 37. Use only with the disposable synthetic test database.
+services:
+  runner:
+    image: codeverdict-runner:a2
+    build: {context: ., dockerfile: backend/Dockerfile, target: runner}
+    user: node
+    group_add: ["${CV_DOCKER_SOCKET_GID:?Set the Docker socket group}"]
+    networks: [testing, queue]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: on-failure
+    stop_grace_period: 30s
+    volumes:
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        read_only: true
+        bind: {create_host_path: false}
+    environment:
+      DOCKER_HOST: unix:///var/run/docker.sock
+      NODE_ENV: test
+      CV_DISPOSABLE: "yes"
+      ACADEMIC_EXECUTION: synthetic-only
+      DB_CONNECTION_MODE: compose
+      TEST_DATABASE_URL: postgresql://cv_test_app:${TEST_POSTGRES_APP_PASSWORD}@db-test:5432/codeverdict_test
+      CASE_KEY: ${CASE_KEY}
+      DB_POOL_MAX: 2
+      DB_CONNECT_TIMEOUT_MS: 3000
+      DB_STATEMENT_TIMEOUT_MS: 3000
+      DB_IDLE_TIMEOUT_MS: 10000
+      DB_HEALTH_TIMEOUT_MS: 1000
+      DB_HEALTH_TTL_MS: 1000
+      SHUTDOWN_TIMEOUT_MS: 10000
+      DB_STARTUP_RETRY_MS: 15000
+    depends_on:
+      db-test: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "docker", "version", "--format", "{{.Server.Version}}"]
+      interval: 5s
+      timeout: 4s
+      retries: 6

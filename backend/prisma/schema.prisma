@@ -1,0 +1,525 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model account {
+  proposals    ai_input[]
+  memberships  participation[]
+  grades       grade_change[]
+  exams        exam[]
+  assignments  assignment[]
+  problems     problem[]
+  publications publication[]
+  messages     mail_intent[]
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at   DateTime        @default(now()) @db.Timestamptz(6)
+  role         String          @db.VarChar(12)
+  state        String          @db.VarChar(24)
+  rev          Int             @default(1)
+  verified_at  DateTime?       @db.Timestamptz(6)
+  revoked_at   DateTime?       @db.Timestamptz(6)
+  identity     identity?
+  sessions     session[]
+  tokens       token[]
+  edits        settings[]
+  events       audit_event[]
+
+  @@index([role, state])
+}
+
+model identity {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at    DateTime @default(now()) @db.Timestamptz(6)
+  user          String   @db.Uuid
+  owner         account  @relation(fields: [user], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  email         String   @db.VarChar(254)
+  email_key     String   @unique @db.VarChar(254)
+  name          String?  @db.VarChar(160)
+  password_hash String?  @db.VarChar(256)
+
+  @@unique([user])
+}
+
+model session {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  user        String    @db.Uuid
+  owner       account   @relation(fields: [user], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  digest      Bytes     @unique
+  expires     DateTime  @db.Timestamptz(6)
+  account_rev Int
+  revoked     DateTime? @db.Timestamptz(6)
+
+  @@index([user, expires, id])
+}
+
+model token {
+  message     mail_intent?
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at  DateTime     @default(now()) @db.Timestamptz(6)
+  user        String       @db.Uuid
+  owner       account      @relation(fields: [user], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  digest      Bytes        @unique
+  expires     DateTime     @db.Timestamptz(6)
+  account_rev Int
+  purpose     String       @db.VarChar(10)
+  consumed    DateTime?    @db.Timestamptz(6)
+  invalidated DateTime?    @db.Timestamptz(6)
+
+  @@index([user, purpose, expires, id])
+}
+
+model throttle {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at    DateTime  @default(now()) @db.Timestamptz(6)
+  scope         String    @db.VarChar(32)
+  subject_mac   Bytes
+  window_start  DateTime  @db.Timestamptz(6)
+  hits          Int
+  blocked_until DateTime? @db.Timestamptz(6)
+
+  @@unique([scope, subject_mac])
+}
+
+model audit_event {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  actor       String?  @db.Uuid
+  principal   account? @relation(fields: [actor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  action      String   @db.VarChar(48)
+  target_kind String   @db.VarChar(32)
+  target_id   String?  @db.Uuid
+  request_id  String   @db.Uuid
+  outcome     String   @db.VarChar(16)
+  detail      Json     @default("{}")
+
+  @@index([action, created_at, id])
+  @@index([actor, created_at, id])
+  @@index([target_kind, target_id])
+}
+
+model language {
+  schedules  expiry[]
+  exams      exam_language[]
+  starters   starter[]
+  refs       reference_solution[]
+  id         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at DateTime             @default(now()) @db.Timestamptz(6)
+  code       String               @unique @db.VarChar(24)
+  label      String               @db.VarChar(64)
+}
+
+model settings {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+  rev               Int      @unique
+  editor            String   @db.Uuid
+  author            account  @relation(fields: [editor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  enabled_languages String[] @default(["python", "cpp", "javascript"])
+  max_time_ms       Int
+  max_memory_mib    Int
+  ai_enabled        Boolean
+  email_options     Json
+  runs_per_min      Int
+  pool_limits       Json
+
+  @@index([editor])
+}
+
+model mail_intent {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime       @default(now()) @db.Timestamptz(6)
+  recipient        String         @db.Uuid
+  owner            account        @relation(fields: [recipient], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  token_id         String?        @unique @db.Uuid
+  credential       token?         @relation(fields: [token_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event_key        String         @db.Uuid
+  kind             String         @db.VarChar(24)
+  template_version Int            @default(1)
+  delivery_secret  Bytes?
+  state            String         @default("queued") @db.VarChar(16)
+  attempts         Int            @default(0)
+  due              DateTime       @default(now()) @db.Timestamptz(6)
+  history          mail_attempt[]
+
+  @@unique([recipient, kind, event_key])
+  @@index([state, due])
+}
+
+model mail_attempt {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at DateTime    @default(now()) @db.Timestamptz(6)
+  intent     String      @db.Uuid
+  message    mail_intent @relation(fields: [intent], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  number     Int
+  status     String      @db.VarChar(16)
+  ended_at   DateTime?   @db.Timestamptz(6)
+
+  @@unique([intent, number])
+}
+
+model problem {
+  id          String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at  DateTime          @default(now()) @db.Timestamptz(6)
+  owner       String            @db.Uuid
+  teacher     account           @relation(fields: [owner], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rev         Int               @default(1)
+  archived_at DateTime?         @db.Timestamptz(6)
+  versions    problem_version[]
+
+  @@index([owner, archived_at])
+}
+
+model problem_version {
+  assessments      ai_work[]
+  jobs             execution_job[]
+  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime            @default(now()) @db.Timestamptz(6)
+  bank             String              @db.Uuid
+  problem          problem             @relation(fields: [bank], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  number           Int
+  title            String
+  statement_md     String
+  input_format     String
+  output_format    String
+  constraints_text String
+  difficulty       String
+  tags             String[]
+  time_ms          Int
+  memory_mib       Int
+  marks            Float
+  comparison       String
+  abs_tol          Float?
+  rel_tol          Float?
+  count_public     Boolean
+  stop_on_failure  Boolean
+  execution_pct    Float
+  ai_pct           Float
+  fingerprint      Bytes
+  cases            test_case[]
+  starters         starter[]
+  reference        reference_solution?
+  note             marking_note?
+  publication      publication?
+
+  @@unique([bank, number])
+}
+
+model starter {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at DateTime        @default(now()) @db.Timestamptz(6)
+  version    String          @db.Uuid
+  snapshot   problem_version @relation(fields: [version], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lang       String          @db.Uuid
+  language   language        @relation(fields: [lang], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  source     String
+
+  @@unique([version, lang])
+}
+
+model reference_solution {
+  id            String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at    DateTime        @default(now()) @db.Timestamptz(6)
+  version       String          @db.Uuid
+  snapshot      problem_version @relation(fields: [version], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lang          String          @db.Uuid
+  language      language        @relation(fields: [lang], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sealed_source Bytes
+
+  @@unique([version])
+}
+
+model marking_note {
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at  DateTime        @default(now()) @db.Timestamptz(6)
+  version     String          @db.Uuid
+  snapshot    problem_version @relation(fields: [version], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sealed_body Bytes
+
+  @@unique([version])
+}
+
+model test_case {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at DateTime        @default(now()) @db.Timestamptz(6)
+  version    String          @db.Uuid
+  snapshot   problem_version @relation(fields: [version], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  ordinal    Int
+  visibility String
+  weight     Float
+  edge       Boolean
+  max_size   Boolean
+  example    example_data?
+  hidden     hidden_data?
+
+  @@unique([version, ordinal])
+  @@index([version, visibility])
+}
+
+model example_data {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  item       String    @db.Uuid
+  parent     test_case @relation(fields: [item], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  stdin      String
+  expected   String
+
+  @@unique([item])
+}
+
+model hidden_data {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  item            String    @db.Uuid
+  parent          test_case @relation(fields: [item], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sealed_input    Bytes
+  sealed_expected Bytes
+  key_ref         String
+
+  @@unique([item])
+}
+
+model publication {
+  pins               exam_problem[]
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at         DateTime        @default(now()) @db.Timestamptz(6)
+  version            String          @db.Uuid
+  snapshot           problem_version @relation(fields: [version], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  teacher            String          @db.Uuid
+  author             account         @relation(fields: [teacher], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  check_job          String          @unique @db.Uuid
+  coverage_confirmed Boolean
+
+  @@unique([version])
+}
+
+model exam {
+  members           participation[]
+  released_at       DateTime?       @db.Timestamptz(3)
+  id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at        DateTime        @default(now()) @db.Timestamptz(6)
+  owner             String          @db.Uuid
+  author            account         @relation(fields: [owner], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rev               Int             @default(1)
+  title             String
+  opens             DateTime        @db.Timestamptz(3)
+  closes            DateTime        @db.Timestamptz(3)
+  duration_s        Int
+  join_mode         String
+  scoring           String
+  selection         String
+  wrong_penalty     Decimal?        @db.Decimal(18, 6)
+  standings_enabled Boolean
+  allow_ai_feedback Boolean
+  published_at      DateTime?       @db.Timestamptz(6)
+  frozen_at         DateTime?       @db.Timestamptz(6)
+  codes             access_code[]
+  languages         exam_language[]
+  problems          exam_problem[]
+  assignments       assignment[]
+
+  @@unique([id, owner])
+  @@index([owner, opens])
+  @@index([opens, closes])
+}
+
+model access_code {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  exam_id       String    @db.Uuid
+  test          exam      @relation(fields: [exam_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lookup_mac    Bytes
+  sealed_code   Bytes
+  password_hash String?
+  revoked       DateTime? @db.Timestamptz(6)
+}
+
+model exam_language {
+  drafts   draft[]
+  attempts submission[]
+  exam_id  String       @db.Uuid
+  test     exam         @relation(fields: [exam_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  lang     String       @db.Uuid
+  language language     @relation(fields: [lang], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([exam_id, lang])
+}
+
+model exam_problem {
+  schedules expiry[]
+  drafts    draft[]
+  attempts  submission[]
+  exam_id   String       @db.Uuid
+  test      exam         @relation(fields: [exam_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  pin       String       @db.Uuid
+  published publication  @relation(fields: [pin], references: [version], onDelete: Restrict, onUpdate: Restrict)
+  bank      String       @db.Uuid
+  position  Int
+  cap       Int
+
+  @@id([exam_id, bank])
+  @@unique([exam_id, position])
+}
+
+model assignment {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  exam_id   String    @db.Uuid
+  teacher   String    @db.Uuid
+  test      exam      @relation(fields: [exam_id, teacher], references: [id, owner], onDelete: Restrict, onUpdate: Restrict)
+  student   String    @db.Uuid
+  learner   account   @relation(fields: [student], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  withdrawn DateTime? @db.Timestamptz(6)
+
+  @@index([student, exam_id])
+}
+
+model execution_job {
+  run_request Bytes?
+  run_result Bytes?
+  attempt     submission?
+  id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind        String
+  logical_key String          @db.Uuid
+  version     String          @db.Uuid
+  snapshot    problem_version @relation(fields: [version], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  state       String          @default("pending")
+  due         DateTime        @default(now()) @db.Timestamptz(6)
+  fence       Int             @default(0)
+  lease_until DateTime?       @db.Timestamptz(6)
+  finished_at DateTime?       @db.Timestamptz(6)
+  verdict     String?
+
+  // Partial uniqueness by kind and target is defined in the SQL migrations.
+  @@index([state, due])
+  @@index([state, lease_until])
+}
+
+model participation {
+  schedules expiry[]
+  exam_id   String       @db.Uuid
+  student   String       @db.Uuid
+  joined    Boolean      @default(false)
+  started   DateTime?    @db.Timestamptz(3)
+  deadline  DateTime?    @db.Timestamptz(3)
+  test      exam         @relation(fields: [exam_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  learner   account      @relation(fields: [student], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  drafts    draft[]
+  attempts  submission[]
+
+  @@id([exam_id, student])
+  @@index([student])
+}
+
+model draft {
+  exam_id  String        @db.Uuid
+  student  String        @db.Uuid
+  bank     String        @db.Uuid
+  lang     String        @db.Uuid
+  source   String
+  revision Int
+  saved_at DateTime      @db.Timestamptz(3)
+  member   participation @relation(fields: [exam_id, student], references: [exam_id, student], onDelete: Restrict, onUpdate: Restrict)
+  task     exam_problem  @relation(fields: [exam_id, bank], references: [exam_id, bank], onDelete: Restrict, onUpdate: Restrict)
+  choice   exam_language @relation(fields: [exam_id, lang], references: [exam_id, lang], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([exam_id, student, bank, lang])
+}
+
+model submission {
+  assessment   ai_work?
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  exam_id      String         @db.Uuid
+  student      String         @db.Uuid
+  bank         String         @db.Uuid
+  lang         String         @db.Uuid
+  source       String
+  request_key  String
+  submitted_at DateTime       @db.Timestamptz(3)
+  job_id       String         @unique @db.Uuid
+  job          execution_job  @relation(fields: [job_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member       participation  @relation(fields: [exam_id, student], references: [exam_id, student], onDelete: Restrict, onUpdate: Restrict)
+  task         exam_problem   @relation(fields: [exam_id, bank], references: [exam_id, bank], onDelete: Restrict, onUpdate: Restrict)
+  choice       exam_language  @relation(fields: [exam_id, lang], references: [exam_id, lang], onDelete: Restrict, onUpdate: Restrict)
+  score        Float?
+  grades       grade_change[]
+
+  @@unique([student, request_key])
+  @@index([exam_id, student, bank])
+}
+
+model grade_change {
+  submission_id String     @db.Uuid
+  revision      Int
+  teacher       String     @db.Uuid
+  score         Float?
+  feedback      String
+  reason        String
+  created_at    DateTime   @default(now()) @db.Timestamptz(6)
+  attempt       submission @relation(fields: [submission_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  author        account    @relation(fields: [teacher], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([submission_id, revision])
+}
+
+model expiry {
+  exam_id     String        @db.Uuid
+  student     String        @db.Uuid
+  bank        String        @db.Uuid
+  active_lang String?       @db.Uuid
+  due         DateTime      @db.Timestamptz(6)
+  outcome     String?
+  member      participation @relation(fields: [exam_id, student], references: [exam_id, student], onDelete: NoAction, onUpdate: NoAction)
+  problem     exam_problem  @relation(fields: [exam_id, bank], references: [exam_id, bank], onDelete: NoAction, onUpdate: NoAction)
+  language    language?     @relation(fields: [active_lang], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([exam_id, student, bank])
+}
+
+model demo_bundle {
+  id     String @id
+  sealed Bytes
+}
+
+model ai_work {
+  id         String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  version    String          @db.Uuid
+  attempt    String?         @unique @db.Uuid
+  payload    Bytes?
+  result     Bytes?
+  due        DateTime        @default(now()) @db.Timestamptz(6)
+  fence      Int             @default(0)
+  snapshot   problem_version @relation(fields: [version], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  submission submission?     @relation(fields: [attempt], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  inputs     ai_input[]
+  audit      ai_audit[]
+}
+
+model ai_audit {
+  work       String   @db.Uuid
+  fence      Int
+  ordinal    Int
+  model      String
+  prompt     String
+  sealed     Bytes
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  job        ai_work  @relation(fields: [work], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([work, fence, ordinal])
+}
+
+model ai_input {
+  id          String    @id @db.Uuid
+  work        String    @db.Uuid
+  sealed      Bytes
+  decision    String?
+  reviewer    String?   @db.Uuid
+  reviewed_at DateTime? @db.Timestamptz(6)
+  teacher     account?  @relation(fields: [reviewer], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  job         ai_work   @relation(fields: [work], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}

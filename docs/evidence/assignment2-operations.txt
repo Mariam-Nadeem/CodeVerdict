@@ -1,0 +1,12 @@
+18 December 2026 · ADM-01, REL-01, EDU-02, QA-02/15
+Consolidated verification on the candidate following c529d11. Selected output, with disposable resource identifiers omitted.
+Prisma generation, TypeScript (backend and runner), ESLint, Prettier, backend build and Docker runner build exited 0.
+bash infra/check-delivery.sh · exit 0
+c529d11 schema upgraded in place with all 38 relations and the same Admin preserved.
+      Tests  20 passed (20)
+      Tests  179 passed (179)
+CV_TOOLS_TAG=a2 bash infra/academic.sh · exit 0
+Live Admin diagnostics and three corrected replays passed with role, scope and concurrent deduplication checks.
+Owner CSV export matched final grade, neutralized formula text and excluded restricted data.
+Released 9 marks and delivered results to Mailpit
+Mock AI only. Human review pending.

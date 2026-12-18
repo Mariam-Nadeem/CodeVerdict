@@ -1,0 +1,20 @@
+# Disposable API journey. Services share the same internal networks as the demo.
+services:
+  runner:
+    environment:
+      CV_SANDBOX_SCOPE: ${CV_SANDBOX_SCOPE:?Set the disposable academic project}
+  integration:
+    networks: [testing, queue]
+    environment:
+      ACADEMIC_EXECUTION: synthetic-only
+      CASE_KEY: ${CASE_KEY}
+      MAIL_KEY: ${MAIL_KEY}
+      AUTH_MAC_KEY: ${AUTH_MAC_KEY}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    volumes:
+      - ./backend/scripts/journey.mjs:/app/backend/scripts/journey.mjs:ro
+      - ./backend/src/execution:/app/backend/src/execution:ro
+      - ./backend/src/exams:/app/backend/src/exams:ro
+      - ./backend/src/problems:/app/backend/src/problems:ro
+      - ./backend/src/ai:/app/backend/src/ai:ro
+    command: ["node","scripts/journey.mjs"]

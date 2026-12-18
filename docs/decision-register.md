@@ -42,7 +42,7 @@ The [requirements](requirements.md) govern all rows. See [joint review](joint-re
 | 34 | SUB-02 JOB-03 | Transactional acceptance before cutoff, durable expiry snapshot and recovery | Mariam and Kinza | Design-approved | Define race and restart tests. |
 | 35 | SUB-02 | Configurable ten runs/minute per student and judge caps per test problem | Mariam and Kinza | Design-approved | Agree quota feedback and load validation. |
 | 36 | JOB-01 | Python, C++ and JavaScript, defer more languages | Mariam and Kinza | Design-approved | Agree pinned versions, images and editor IDs. |
-| 37 | SEC-02 SEC-03 | Prefer isolated restricted runner daemon, rootless where feasible | Mariam | Design-approved | Prove Compose compatibility and document control risks. The web application must never have Docker socket access. |
+| 37 | SEC-02 SEC-03 | Shared Docker Desktop for member-only academic demos (2026-12-17, supersedes dedicated daemon and VM) | Mariam | Design-approved | Only trusted runner may access socket. Compromise can control sibling services and host shares. No public or student submissions. Require containment evidence before activation. The web application must never have Docker socket access. |
 | 38 | SEC-02 JOB-01 | Isolate compilation and transfer bounded artifacts to fresh per-case containers | Mariam | Design-approved | Verify hostile compilation, artifact safety, cleanup and latency. |
 | 39 | SEC-02 | Per-language profiles below hard ceilings | Mariam | Design-approved | Benchmark and test CPU, wall, compile, memory, processes, output and scratch limits. |
 | 40 | JOB-02 QA-04 | Syntax validation maps interpreted syntax failures to Compilation Error | Mariam and Kinza | Design-approved | Agree bounded diagnostics. |

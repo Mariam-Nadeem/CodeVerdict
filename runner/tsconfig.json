@@ -1,0 +1,1 @@
+{"extends":"../backend/tsconfig.json","compilerOptions":{"typeRoots":["../backend/node_modules/@types"],"noEmit":true},"include":["*.ts"]}

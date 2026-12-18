@@ -1,0 +1,15 @@
+ Test Files  19 passed (19)
+      Tests  120 passed (120)
+   Duration  35.34s (transform 1.64s, setup 0ms, import 8.08s, tests 18.04s, environment 7ms)
+Provisioning policy and authentication verified.
+Test migration identity verified.
+No pending migrations to apply.
+Test migration identity verified.
+Essential seed completed.
+Essential seed completed.
+Private demo drafts created.
+Demo already present.
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+   Duration  35.19s (transform 2.58s, setup 0ms, import 5.98s, tests 41.06s, environment 2ms)
+Provisioning policy and authentication verified.

@@ -1,6 +1,6 @@
 # Joint review for Mariam and Kinza
 
-Mariam relayed [Kinza’s eight responses](ai-usage-log.md#group-responses-and-full-user-prompt). Comparison with the [register](decision-register.md) found agreement on all 73 shared design decisions, with every existing condition preserved. Groups 3 and 5 approve all recommendations in their groups without listing individual IDs. The [original approval message](ai-usage-log.md#phase-1-approval-evidence) and the group responses cover design only. Kinza subsequently flagged Decisions 20 and 21. Acceptance of the corrections and Kinza’s formal GitHub approval of PR #1 remain pending. The [API](api-contract.md) remains a draft.
+Mariam relayed [Kinza’s eight responses](ai-usage-log.md#group-responses-and-full-user-prompt). Comparison with the [register](decision-register.md) found agreement on all 73 shared design decisions, with every existing condition preserved. Groups 3 and 5 approve all recommendations in their groups without listing individual IDs. The [original approval message](ai-usage-log.md#phase-1-approval-evidence) and the group responses cover design only. Kinza subsequently flagged Decisions 20 and 21. Commit `1a0efcd` addressed those comments. PR #1 merged into `main` at `d9bbf94`. The merge history alone does not establish a separate formal GitHub approval by Kinza. The [API](api-contract.md) remains a draft.
 
 All [Q1–Q12](university-clarifications.md) remain pending. Kinza’s overall statement includes Q10, which concerns Mariam’s Decision 69 and appears in no individual group response.
 
@@ -17,6 +17,6 @@ All [Q1–Q12](university-clarifications.md) remain pending. Kinza’s overall s
 
 ## Foundation handoff
 
-Kinza reported that she had not created her branch or started implementation. Design approval does not establish documentation acceptance, merge or technical verification.
+Mariam synchronized `feature/backend-foundation` with `main` at `6b60e62` and restored the PostgreSQL and Prisma setup. The planned base for Kinza’s `feature/frontend-foundation` is updated `main`. See [authentication responsibilities](architecture.md#authentication-responsibilities).
 
-Review `feature/project-foundation` through a pull request into `main`. After merge, Kinza creates `feature/frontend-foundation` from updated `main`. Mariam synchronizes `feature/backend-foundation` with updated `main` before restoring her saved work. See [authentication responsibilities](architecture.md#authentication-responsibilities).
+All 95 decisions retain conditional design approval, including Mariam’s 22 backend and infrastructure decisions. Mariam accepted the implemented identity subset on 2026-12-15. The remaining physical design and ERD still require review and implementation.

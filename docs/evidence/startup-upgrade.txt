@@ -1,0 +1,30 @@
+17 December 2026 · OPS-01/02, REF-01, SEC-03, QA-13/15
+Command: CV_TOOLS_TAG=delivery bash infra/check-delivery.sh
+Docker Desktop 29.10.1, Compose v5.8.1, PostgreSQL 17.12.
+Selected output and assertions. Temporary project names omitted.
+
+Upgrade fixture (first eight migrations, one seeded Admin)
+Test runtime identity correctly rejected the previous schema.
+Provisioning policy and authentication verified.
+Applying migration `202612170001_activation`
+All migrations have been successfully applied.
+No pending migrations to apply.
+Provisioning policy and authentication verified.
+Test runtime identity verified.
+Previous 37-relation schema upgraded to 38 with its Admin preserved.
+
+Fresh tmpfs fixture
+9 migrations found in prisma/migrations
+All migrations have been successfully applied.
+No pending migrations to apply.
+Test runtime identity verified.
+Essential seed completed. (twice)
+Private demo drafts created.
+Demo already present.
+Test Files  2 passed (2)
+Tests       20 passed (20)
+Provisioning policy and authentication verified.
+
+Exit 0. The PostgreSQL client concurrent-query deprecation warning remains.
+Both fixtures used test roles. Kinza's live development database was untouched.
+Human review pending.

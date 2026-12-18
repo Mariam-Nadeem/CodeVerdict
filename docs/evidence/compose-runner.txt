@@ -1,0 +1,21 @@
+17 December 2026 · Decision 37 · OPS-01, SEC-02/03, JOB-01–03, DATA-02
+Command: CV_SMOKE_ONLY=yes bash infra/assignment2.sh
+Docker Desktop 29.10.1, Compose v5.8.1. Selected output.
+
+Runner, API, web, PostgreSQL and Redis reported healthy.
+{"status":"ok"}HTTPS web, API and Mailpit ready
+Verified demo problem 1 through Verified demo problem 10
+Verified seed inventory, pass 1
+Verified demo problem 1 through Verified demo problem 10
+Verified seed inventory, pass 2
+Accepted, Wrong Answer and Compilation Error stored with mock assessments and constant-output review
+Admin session and access check passed.
+Teacher session and access check passed.
+Student session and access check passed.
+
+The deployment created and graded real jobs inside the dedicated Compose runner.
+The extra Student Start HTTP check failed with 403 because the smoke client discarded
+its CSRF token on intervening GETs. A parallel rerun under other test load stopped
+at REFERENCE_FAILED during seeding before exercising the corrected HTTP client.
+The runner wiring checkpoint includes the original role/HTTPS checks and seed.
+No live AI calls. Human review pending.

@@ -1,0 +1,63 @@
+18 December 2026 · Assignment 2 clean-checkout delivery
+Docker Desktop 29.10.1 · Docker Compose 5.8.1
+Command: CV_SMOKE_ONLY=yes bash infra/assignment2.sh
+Fresh clone with the delivery candidate applied, no workspace dependencies or private settings.
+Host PATH excluded Node and npm. Selected output follows.
+All migrations have been successfully applied.
+Verified demo problem 10
+Verified seed inventory, pass 1
+Verified demo problem 10
+Verified seed inventory, pass 2
+Accepted, Wrong Answer and Compilation Error stored with mock assessments and constant-output review
+Docker socket mount restricted to the dedicated runner.
+HTTPS frontend, API and Mailpit checks passed.
+Admin session and access check passed.
+Teacher session and access check passed.
+Student session and access check passed.
+HTTPS Student Run (Python, 2 public) and Submit (C++, 10 total): Accepted.
+Human review pending.
+
+Command: bash infra/check-delivery.sh (exit 0)
+No pending migrations to apply.
+Previous 37-relation schema upgraded to 38 with its Admin preserved.
+No pending migrations to apply.
+   ✓ queues registration and recovery atomically, records three failed delivery attempts without payloads  819ms
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+ Test Files  20 passed (20)
+      Tests  179 passed (179)
+The SMTP test also asserted retry backoff, eventual success, and a failed/sent attempt pair.
+
+Containment probe in the dedicated runner image (exit 0)
+python passed
+javascript passed
+cpp passed
+containment checks passed
+bounded processes, network, environment, case files, scratch space, disposal and concurrent peer checks passed
+
+TypeScript (backend and runner), ESLint, Prettier and backend build passed.
+
+Runner verdict probe in the dedicated runner image (exit 0)
+python Accepted
+javascript Wrong Answer
+cpp Compilation Error
+python Runtime Error
+python Time Limit Exceeded
+python Memory Limit Exceeded
+python Output Limit Exceeded
+python Wrong Answer
+python Compilation Error
+javascript Accepted
+javascript Compilation Error
+javascript Runtime Error
+javascript Time Limit Exceeded
+javascript Memory Limit Exceeded
+javascript Output Limit Exceeded
+cpp Accepted
+cpp Wrong Answer
+cpp Runtime Error
+cpp Time Limit Exceeded
+cpp Memory Limit Exceeded
+cpp Output Limit Exceeded
+python Internal Error
+reference passed

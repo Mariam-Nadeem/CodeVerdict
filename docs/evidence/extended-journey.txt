@@ -1,0 +1,10 @@
+Admin created Teacher and Student, invitations accepted and sessions established
+Restarted trusted worker during reference execution
+Accepted reference, published immutable version
+Mock AI supplied two candidates. Teacher approved one hidden case. Reference generated its expectation and all 11 cases passed.
+Joined, started and passed two public cases
+Submission persisted with 10 marks
+Independent rejudge accepted and override saved
+Single expiry submission judged Wrong Answer with mock hardcoding review
+Released 9 marks and delivered results to Mailpit
+Verified successful retry after SIGTERM

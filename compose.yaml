@@ -1,0 +1,94 @@
+x-postgres: &postgres
+  image: postgres:17.12-bookworm
+  healthcheck:
+    test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+    interval: 3s
+    timeout: 3s
+    retries: 15
+    start_period: 5s
+
+x-provision: &provision
+  image: postgres:17.12-bookworm
+  entrypoint: ["/bin/sh", "/policy/provision.sh"]
+  profiles: [provision]
+  user: postgres
+  restart: "no"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  volumes:
+    - ./infra/postgres:/policy:ro
+
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    networks: [development]
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MP_MAX_MESSAGES: "200"
+  db:
+    <<: *postgres
+    networks: [development]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  db-provision:
+    <<: *provision
+    command: [development]
+    networks: [development]
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      ADMIN_USER: ${POSTGRES_USER}
+      ADMIN_SECRET: ${POSTGRES_PASSWORD}
+      TARGET_DB: ${POSTGRES_DB}
+      MIGRATOR: ${POSTGRES_MIGRATION_USER:-}
+      MIGRATION_SECRET: ${POSTGRES_MIGRATION_PASSWORD:-}
+      RUNTIME: ${POSTGRES_APP_USER:-}
+      RUNTIME_SECRET: ${POSTGRES_APP_PASSWORD:-}
+
+  db-test:
+    <<: *postgres
+    profiles: [test]
+    networks: [testing]
+    environment:
+      POSTGRES_USER: ${TEST_POSTGRES_USER:?Set TEST_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD}
+      POSTGRES_DB: codeverdict_test
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  db-test-provision:
+    <<: *provision
+    profiles: [test-provision]
+    command: [test]
+    networks: [testing]
+    depends_on:
+      db-test: {condition: service_healthy}
+    environment:
+      ADMIN_USER: ${TEST_POSTGRES_USER}
+      ADMIN_SECRET: ${TEST_POSTGRES_PASSWORD}
+      TARGET_DB: codeverdict_test
+      MIGRATOR: ${TEST_POSTGRES_MIGRATION_USER:-}
+      MIGRATION_SECRET: ${TEST_POSTGRES_MIGRATION_PASSWORD:-}
+      RUNTIME: ${TEST_POSTGRES_APP_USER:-}
+      RUNTIME_SECRET: ${TEST_POSTGRES_APP_PASSWORD:-}
+
+networks:
+  development: {internal: true}
+  testing: {internal: true}
+
+volumes:
+  postgres_data:

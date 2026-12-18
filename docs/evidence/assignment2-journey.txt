@@ -1,0 +1,21 @@
+17 December 2026 · REF-01, JOB-01–03, GRADE-01/02, AI-01–05, SUB-01/02, MAIL-01, QA-02/03/06/07
+Command: CV_RECOVERY=yes bash infra/academic.sh
+Disposable PostgreSQL 17, Redis, dedicated Compose runner, and Mailpit.
+Selected output. Test credentials, project names and UUIDs omitted.
+
+Admin created Teacher and Student, invitations accepted and sessions established
+Restarted trusted runner after SIGKILL during a reference lease with a running sandbox
+Accepted reference, published immutable version
+Mock AI supplied two candidates. Teacher approved one hidden case. Reference generated its expectation and all 11 cases passed.
+Joined, started and passed two public cases
+Submission persisted with 10 marks
+Independent rejudge accepted and override saved
+Database-backed role and cross-account denials passed.
+Correct: Accepted, 10/10, mock likely correct. Wrong: Wrong Answer, mock likely incorrect.
+Single expiry submission: hardcoded examples pass 2/10, Wrong Answer, mock hardcoding review. Student responses passed hidden input and output scan.
+Released 9 marks and delivered results to Mailpit
+Verified one successful fenced retry after SIGKILL and no remaining project sandboxes
+
+Exit 0. The fixture advanced only its own timestamps for expiry and release.
+The HTTP journey used Supertest and actual database sessions. AI was mock-only.
+Human review pending.
