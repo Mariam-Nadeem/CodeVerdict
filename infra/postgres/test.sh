@@ -134,12 +134,12 @@ fixture_compose exec -T db-test psql -X -w -qAt -v ON_ERROR_STOP=1 \
   -U codeverdict_test -d codeverdict_test <<'SQL'
 DO $check$
 BEGIN
- IF (SELECT count(*) FROM app._prisma_migrations) <> 7
- OR EXISTS (SELECT FROM app._prisma_migrations WHERE finished_at IS NULL OR rolled_back_at IS NOT NULL OR migration_name NOT IN ('202612150001_identity','202612150002_management','202612150003_mail','202612150004_bank','202612150005_exams','202612160001_execution','202612160002_participation'))
+ IF (SELECT count(DISTINCT migration_name) FROM app._prisma_migrations) <> 9
+ OR EXISTS (SELECT FROM app._prisma_migrations WHERE finished_at IS NULL OR rolled_back_at IS NOT NULL OR migration_name NOT IN ('202612150001_identity','202612150002_management','202612150003_mail','202612150004_bank','202612150005_exams','202612160001_execution','202612160002_participation','202612160003_background','202612170001_activation'))
  OR NOT EXISTS (SELECT FROM app._prisma_migrations WHERE migration_name='202612150001_identity'
     AND finished_at IS NOT NULL AND rolled_back_at IS NULL)
  OR EXISTS (SELECT FROM app.audit_event WHERE action NOT IN
-    ('seed','register','login','admin_login','logout','verify','reset','invite','account_create','account_update','invitation','settings_update','draft_save','archive','exam_create','exam_edit','exam_assign')
+    ('seed','register','login','admin_login','logout','verify','reset','invite','account_create','account_update','account_delete','account_restore','invitation','settings_update','draft_save','archive','exam_create','exam_edit','exam_assign')
     OR target_kind<>CASE WHEN action IN ('exam_create','exam_edit','exam_assign') THEN 'exam' WHEN action='settings_update' THEN 'settings' WHEN action IN ('archive','draft_save') THEN 'problem' ELSE 'account' END OR detail<>'{}'::jsonb)
  OR NOT EXISTS (SELECT FROM app.audit_event WHERE action='login' AND outcome='denied')
  OR (SELECT count(*) FROM app.audit_event WHERE action='seed')<>1

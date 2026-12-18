@@ -25,8 +25,12 @@ x-academic: &academic
   SHUTDOWN_TIMEOUT_MS: 10000
   DB_STARTUP_RETRY_MS: 15000
 services:
+  runner:
+    environment:
+      CV_SANDBOX_SCOPE: ${CV_SANDBOX_SCOPE:?Set the disposable demo project}
   api:
     <<: *process
+    image: codeverdict-api:a2
     environment:
       <<: *academic
       AUTH_ORIGIN: https://localhost:5173
@@ -42,6 +46,7 @@ services:
       interval: 3s
   background:
     <<: *process
+    image: codeverdict-api:a2
     command: ["node","dist/background.js"]
     environment:
       <<: *academic

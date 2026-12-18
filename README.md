@@ -1,6 +1,8 @@
 # CodeVerdict
 AI-powered online code judge platform for programming assessments, automated code execution and intelligent evaluation.
 
+For the Assignment 2 synthetic demo, run `bash infra/assignment2.sh` from WSL with Docker Desktop. For Kinza's existing integration project, use the [in-place database upgrade](docs/api-contract.md#kinzas-backend-update).
+
 ## Assignment 2 local integration
 
 Use this checkout for the backend and a separate frontend checkout for Kinza. Each developer creates their own private state once. The existing development database remains unauthorized. Never set the activation flag for this workflow.
@@ -89,7 +91,7 @@ The standalone server requires an externally supplied random AUTH_MAC_KEY (at le
 
 ## Assignment 2 backend increment
 
-Admin account and settings operations, durable authentication mail and Teacher draft authoring are implemented for review. See the [frontend handoff](docs/staff-integration.md) and [database limitations](docs/database-design.md#assignment-2-backend-increment). No execution workers, publication, AI judgments, assessments or student submission routes run yet.
+Admin account and settings operations, durable authentication mail and Teacher draft authoring are available in the local integration stack. The [synthetic demo](#full-synthetic-demo-launcher) enables verified publication, Student execution and mock grading. See the [frontend handoff](docs/staff-integration.md) and [database limitations](docs/database-design.md#assignment-2-backend-increment).
 
 Use the locked backend packages and have both fixture images available locally, including `axllent/mailpit:v1.35.1`. The root verification command above starts a private catcher with no published ports. The separate development model declares loopback ports 1025 and 8025. The persistent integration gateway publishes only the viewer for mail. Use synthetic recipients only. Never forward this inbox or its links.
 
@@ -97,11 +99,11 @@ For a future authorized development launch, supply two independent cryptographic
 
 ### Teacher assessment drafts · 2026-12-15
 
-Teacher draft configuration, assignments and held mail intents are available under `/api/v1/teacher/tests`. See [Kinza’s handoff](docs/staff-integration.md#teacher-assessment-drafts) and [implementation status](docs/database-design.md#assessment-implementation-status). Use the disposable fixture above. Keep AUTH_MAC_KEY stable because assessment code recovery depends on it. Assignment writes require MAIL_KEY. Publication and Student participation remain blocked pending isolated execution and verified problem versions.
+Teacher draft configuration, assignments and held mail intents are available under `/api/v1/teacher/tests`. See [Kinza’s handoff](docs/staff-integration.md#teacher-assessment-drafts) and [implementation status](docs/database-design.md#assessment-implementation-status). Use the disposable fixture above. Keep AUTH_MAC_KEY stable because assessment code recovery depends on it. Assignment writes require MAIL_KEY. In the synthetic demo, publication requires verified problem versions.
 
 ## Assignment 2 background checkpoint
 
-Use [the route inventory and migration handoff](docs/api-contract.md#kinzas-backend-update) for existing integrations. The [VM proposal](docs/assignment2-vm.md) is pending. No public test, runner or external AI call is enabled. For isolated database verification with the local prerequisites above run `bash infra/check-background.sh`. It generates a fresh project and private credentials, verifies provisioning and migrations, seeds twice, runs tests and removes only that fixture.
+Use [the route inventory and migration handoff](docs/api-contract.md#kinzas-backend-update) for existing integrations. Decision 37 uses Docker Desktop for the separate synthetic demo. The [VM proposal](docs/assignment2-vm.md) is historical. The normal integration stack keeps execution and external AI disabled.
 
 ### Fresh container delivery preview · OPS-01/02, DATA-01
 
@@ -133,15 +135,15 @@ On subsequent starts reuse the function and file, then run `cv_delivery up -d --
 
 ### Disposable container integration tests · QA-02/07/08/09/13
 
-After building the tools target with `cv_delivery build migrate` above, run `bash infra/check-delivery.sh` from the repository root. Requires Docker Compose with !override support, Bash, the built codeverdict-tools:a2 image, PostgreSQL and Mailpit images. This uses no host Node or npm. The script checks the in-place 37-to-38 migration with a seeded account, then provisions a separate tmpfs database for fresh migration, repeated seeding and the PostgreSQL suite. The verification overlay is for disposable data. Use `cv_delivery run --rm -T unit` separately for unit tests.
+Run `bash infra/check-delivery.sh` from the repository root. It builds the locked tools image, verifies the in-place 37-to-38 migration with a seeded account, provisions a separate tmpfs database for fresh migrations, tests repeatable seeding and runs the PostgreSQL and serial unit suites. Requires Docker Compose with !override support and Bash. The verification overlay is for disposable data.
 
 ### Assignment 2 academic execution
 
-See [the backend journey and API requests](docs/api-contract.md#academic-api-exercise-for-kinza--17-december-2026). Use only team-authored programs and throwaway accounts. The WSL worker controls Docker Desktop, which grants broad host authority. The Express container has no Docker socket. The fixture uses temporary PostgreSQL storage and loops back to Redis on 6379 and PostgreSQL on 5433. Stop if those ports are occupied. Never point the fixture at the development database.
+See [the backend journey and API requests](docs/api-contract.md#academic-api-exercise-for-kinza--17-december-2026). Use only team-authored programs and throwaway accounts. The dedicated Compose runner controls Docker Desktop. The API has no Docker socket. PostgreSQL and Redis are internal to the disposable project.
 
 ### Full synthetic demo launcher
 
-From WSL with Docker Desktop running, run `bash infra/assignment2.sh`. It builds the locked backend, the dedicated runner and the unmodified frontend at a4130e4, then starts a disposable Compose project. Have the three pinned sandbox images in `runner/docker.ts` available locally and reserve 5173 and 8125 on loopback. The launcher uses Bash, Git, OpenSSL, curl and Node 24 for the HTTPS smoke client. Backend and runner dependencies are built in Docker.
+From WSL with Docker Desktop running, run `bash infra/assignment2.sh`. It builds the locked backend, the dedicated runner and the unmodified frontend at a4130e4, prepares the pinned sandbox images and starts a disposable Compose project. Reserve 5173 and 8125 on loopback. Bash and Git run on the host. The application, seed, TLS preparation and smoke checks run in containers. Use `CV_SMOKE_ONLY=yes bash infra/assignment2.sh` to exercise the HTTPS Student Run and Submit routes and tear down the fixture.
 
 The launcher generates private credentials and a temporary self-signed certificate. It reports the temporary environment file location after processing the seed. Use https://localhost:5173 and Mailpit at http://127.0.0.1:8125. Sign in as fixture@example.test with ADMIN_PASSWORD or teacher1@example.test and student1@example.test with DEMO_TEACHER_1 and DEMO_STUDENT_1. Use a student from 4 through 10 for a fresh attempt. Wait for verification and sample grading before using the accounts. Ctrl+C stops the disposable demo and removes its temporary files.
 

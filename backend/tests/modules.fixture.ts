@@ -212,7 +212,30 @@ export function modules(db: PrismaClient) {
       }),
     ).toBe(3);
     await visitor.post('/password-resets', { email }).expect(202);
-    await processOne(send);
+    const retry = await db.mail_intent.findFirstOrThrow({
+      where: { kind: 'reset', state: 'queued' },
+    });
+    expect(
+      await processOne(async () => {
+        throw new Error('synthetic temporary failure');
+      }),
+    ).toBe(true);
+    expect(await processOne(send)).toBe(false);
+    await db.mail_intent.update({
+      where: { id: retry.id },
+      data: { due: new Date(0) },
+    });
+    expect(await processOne(send)).toBe(true);
+    expect(
+      await db.mail_intent.findUniqueOrThrow({ where: { id: retry.id } }),
+    ).toMatchObject({ state: 'sent', attempts: 2, delivery_secret: null });
+    expect(
+      await db.mail_attempt.findMany({
+        where: { intent: retry.id },
+        orderBy: { number: 'asc' },
+        select: { status: true },
+      }),
+    ).toEqual([{ status: 'failed' }, { status: 'sent' }]);
     const delivered = await (
       await fetch('http://mailpit:8025/api/v1/messages')
     ).json();

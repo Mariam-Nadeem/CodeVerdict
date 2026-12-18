@@ -47,7 +47,7 @@ assert.equal(
 );
 console.log("containment checks passed");
 
-const boundary = await execute(
+const boundaryCheck = execute(
   "python",
   `
 import errno, os, socket, subprocess
@@ -56,6 +56,8 @@ assert not any(k in os.environ for k in ('CASE_KEY','MAIL_KEY','AI_KEY','AUTH_MA
 assert not Path('/host').exists()
 assert not Path('/run/desktop').exists()
 assert not Path('/workspace').exists()
+assert not Path('/cases').exists()
+assert sorted(p.name for p in Path('/tmp').iterdir()) == ['main']
 assert os.statvfs('/tmp').f_blocks * os.statvfs('/tmp').f_frsize <= 16*1024**2
 assert socket.socket().connect_ex(('192.0.2.1', 80)) == errno.ENETUNREACH
 children = []
@@ -81,7 +83,13 @@ except OSError as exc:
   5000,
   128,
 );
+const [boundary, peer] = await Promise.all([
+  boundaryCheck,
+  execute("javascript", 'console.log("peer completed")', "", 5000, 128),
+]);
 assert.equal(boundary.reason, "exit");
+assert.equal(peer.reason, "exit");
+assert.equal(peer.stdout.toString(), "peer completed\n");
 const fresh = await execute(
   "python",
   "import os; assert not os.path.exists('/tmp/bounded')",
@@ -91,5 +99,5 @@ const fresh = await execute(
 );
 assert.equal(fresh.reason, "exit");
 console.log(
-  "bounded process, network, environment, workspace and disposal checks passed",
+  "bounded processes, network, environment, case files, scratch space, disposal and concurrent peer checks passed",
 );

@@ -167,6 +167,8 @@ cv_delivery up -d --wait
 curl -fsS http://127.0.0.1:3100/api/v1/health
 ~~~
 
+If Prisma reports the activation migration already applied and startup still fails, preserve the project for schema and migration-history inspection.
+
 Use the README init/setup sequence for a fresh private integration project. For a disposable execution-enabled database and launcher, run `CV_SMOKE_ONLY=yes bash infra/assignment2.sh`. The normal private integration launcher keeps the execution gate closed. Use https://localhost:5173 and the corresponding API proxy port. Mailpit listens on 8025 for the private launcher and 8125 for the container preview.
 
 **Coordination requested from Kinza.** Use the single backend/src/db/demo.ts plan and actual API UUIDs. No frontend copy of reference sources, hidden candidates or credentials. Review the AI extension, expiry language behavior and demo labels together before treating them as agreed.
@@ -187,14 +189,15 @@ Admin DELETE /admin/users/:id with JSON {version} returns 204. Re-fetch the user
 
 ## Academic API exercise for Kinza • 17 December 2026
 
-REF-01, RUN-01, SUB-01/02, GRADE-01/02, MAIL-01, JOB-01–03. Controlled backend exercise on feature/backend-foundation. The regular stack keeps execution disabled. Use a Linux WSL shell, Node 24, the installed locked backend dependencies and the cached images listed in runner/docker.ts and infra/queue.yaml. Reserve loopback ports 5433 and 6379. Run from the repository root.
+REF-01, RUN-01, SUB-01/02, GRADE-01/02, MAIL-01, JOB-01–03. Controlled backend exercise on feature/backend-foundation. The regular stack keeps execution disabled. Use WSL with Docker Desktop and the pinned images listed in runner/docker.ts and infra/queue.yaml. Run from the repository root.
 
 ```sh
-docker build -f backend/Dockerfile --target tools -t codeverdict-tools:activation .
+docker build -f backend/Dockerfile --target tools -t codeverdict-tools:delivery .
+docker build -f backend/Dockerfile --target runner -t codeverdict-runner:a2 .
 CV_RECOVERY=yes bash infra/academic.sh
 ```
 
-The script provisions fresh temporary data, invokes Express through Supertest, runs the trusted worker under WSL and tears down the fixture. It does not leave a browser server running. Use backend/scripts/journey.mjs as a request example. All paths below are relative to /api/v1. Send the authenticated cookie, Origin and matching CSRF header and cookie for writes.
+The script provisions fresh temporary data, invokes Express through Supertest, runs the dedicated Compose runner and tears down the fixture. The separate `CV_SMOKE_ONLY=yes bash infra/assignment2.sh` command checks the HTTPS deployment. See backend/scripts/journey.mjs for request examples. All paths below are relative to /api/v1. Send the authenticated cookie, Origin and matching CSRF header and cookie for writes.
 
 | Role | Request | Behavior in the exercise |
 | --- | --- | --- |

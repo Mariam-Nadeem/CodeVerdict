@@ -2,6 +2,10 @@
 
 Scope follows the current backend checkpoint and PBL §§1–9. The source specifies whole-project acceptance. This remaining checklist groups those requirements for the team.
 
+## Current handoff
+
+For a fresh synthetic demo use `bash infra/assignment2.sh`. For Kinza's existing database, keep the original project and credentials and use the [in-place upgrade](api-contract.md#kinzas-backend-update). The full backend regression command is `bash infra/check-delivery.sh`. See [database evidence](evidence/startup-upgrade.txt), [abrupt recovery and API journey evidence](evidence/assignment2-journey.txt) and [mock AI prompt evidence](assignment2-ai-evidence.md).
+
 ## Isolated reproduction
 
 From the repository root with Docker Desktop running in WSL, Bash and a clean shell without Compose or application overrides. Reserve 3100 and 8125 on loopback. Stop if the project name or volume already exists. Use the README's pinned Node container instead of the local Node generator below on Docker-only hosts. Never point these commands at persistent data.
@@ -44,7 +48,9 @@ All 117 unit and 20 integration tests passed after the build. An earlier run ove
 
 DB, Redis, Mailpit and API reported healthy. Redis returned PONG on its own internal network. No queue consumer or execution was tested. Gateway and background were running without dedicated health probes. API health and Mailpit liveness passed through the gateway. The smoke script uses disposable credentials over loopback, exercises CSRF bootstrap, login and identity for all roles, reads Admin settings and Teacher tests and checks Student denial on Admin settings. The worker had no live AI settings. Synthetic configuration validation cannot confirm provider credentials or availability.
 
-## Remaining acceptance
+## 16 December acceptance checklist
+
+This checklist records the scope at the first delivery checkpoint. The dated test results below record later verification and current gaps.
 
 - [ ] OPS-01/02, JOB-01–03, SEC-02/03. Use decision 37 on Docker Desktop, verify isolation, resource limits, teardown and recovery for all three languages, then integrate queue and execution. Include frontend, runner and health checks in one-command Compose startup.
 - [ ] REF-01, DATA-01/02. Verify all ten problem references and 2 public plus 8 hidden cases per problem, approve cases, publish a timed assigned test with code and generate varied real submissions. Repeat the full seed.
@@ -119,3 +125,15 @@ The synthetic Compose deployment brought the services up healthy, verified all t
 ### Academic journey and abrupt recovery
 
 `CV_RECOVERY=yes bash infra/academic.sh` exited 0. After SIGKILL during a live reference lease, the dedicated runner restarted, recovered one accepted job with a higher fence and left no project sandboxes behind. The same API journey passed database-backed authorization, reference and assessment publication, Run and Submit, grading, rejudge, override, expiry, results release and Mailpit delivery. The hidden sentinel check covered Student responses, including the hardcoded submission that echoed other inputs. See [captured output](evidence/assignment2-journey.txt) and [mock AI evidence](assignment2-ai-evidence.md).
+
+### 18 December delivery verification
+
+| Requirements | Check | Observed result |
+| --- | --- | --- |
+| OPS-01/02, DATA-01/02 | Docker-only startup and repeated demo seed from a clean checkout | All nine migrations applied. Ten reference problems verified, two seed passes with the same inventory, and three real sample verdicts with mock assessments. |
+| RUN-01, SUB-01, SEC-03, QA-02/03 | Real HTTPS API on the seeded stack | Admin, Teacher and Student session checks passed. Python Run passed both public cases and C++ Submit passed all ten cases. The student could not access unreleased grades. Checked built assets for protected markers. Only the dedicated runner had a Docker socket mount. |
+| OPS-02, QA-13 | In-place upgrade in a separate disposable database | Activation migration promoted the audited 37-relation schema to 38 and kept the same Admin. A second deploy had no pending migrations. |
+| JOB-03, QA-02/03/06/07 | Dedicated runner recovery and academic API journey | SIGKILL recovery, authorization, hidden sentinel checks, AI case approval, expiry, rejudge, override, release and Mailpit passed. |
+| QA-04/05/07/15 | Container regression and runner probes | 20 database integration tests and 179 unit tests passed, including SMTP retry. All seven student verdicts passed in Python, JavaScript and C++, plus the platform fault check. Containment and concurrent peer checks passed. TypeScript, ESLint, Prettier and build passed. |
+
+See [final test output](evidence/assignment2-final.txt). Browser acceptance with Kinza, university policy clarifications and any approved live AI evaluation are open. The demo serves the pinned frontend build and verifies execution through HTTPS API requests. CI/CD, ZAP, 50-user simulation and coverage remain final-PBL work.
