@@ -102,3 +102,72 @@ it('returns only the current Teacher’s confirmed, usable published versions', 
   });
   expect(JSON.stringify(response.body)).not.toContain('not returned');
 });
+
+it('paginates published problems with the returned cursor', async () => {
+  const secondVersionId = '10000000-0000-4000-8000-000000000004';
+  const { app, cookie, problem_version } = appFor('Teacher');
+  problem_version.findMany
+    .mockResolvedValueOnce([
+      {
+        id: versionId,
+        bank: problemId,
+        title: 'Add two numbers',
+        difficulty: 'easy',
+      },
+      {
+        id: secondVersionId,
+        bank: '20000000-0000-4000-8000-000000000005',
+        title: 'Multiply two numbers',
+        difficulty: 'medium',
+      },
+    ])
+    .mockResolvedValueOnce([
+      {
+        id: secondVersionId,
+        bank: '20000000-0000-4000-8000-000000000005',
+        title: 'Multiply two numbers',
+        difficulty: 'medium',
+      },
+    ]);
+
+  const firstPage = await request(app)
+    .get('/api/v1/teacher/published-problems?limit=1')
+    .set('Cookie', cookie)
+    .expect(200);
+
+  expect(firstPage.body).toEqual({
+    items: [
+      {
+        versionId,
+        problemId,
+        title: 'Add two numbers',
+        difficulty: 'easy',
+      },
+    ],
+    nextCursor: versionId,
+  });
+
+  const finalPage = await request(app)
+    .get(`/api/v1/teacher/published-problems?limit=1&cursor=${versionId}`)
+    .set('Cookie', cookie)
+    .expect(200);
+
+  expect(problem_version.findMany).toHaveBeenNthCalledWith(
+    2,
+    expect.objectContaining({
+      where: expect.objectContaining({ id: { gt: versionId } }),
+      take: 2,
+    }),
+  );
+  expect(finalPage.body).toEqual({
+    items: [
+      {
+        versionId: secondVersionId,
+        problemId: '20000000-0000-4000-8000-000000000005',
+        title: 'Multiply two numbers',
+        difficulty: 'medium',
+      },
+    ],
+    nextCursor: null,
+  });
+});
