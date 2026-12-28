@@ -2,6 +2,8 @@ import { reviewRouter } from '../exams/results.ts';
 import { studentRouter } from '../exams/student.ts';
 import { examRouter } from '../exams/router.ts';
 import { adminRouter } from '../admin/router.ts';
+import { teacherPublishedProblemsRouter } from '../teacher/published-problems.ts';
+import { teacherSettingsRouter } from '../teacher/router.ts';
 import { problemRouter } from '../problems/router.ts';
 import { staffErrors } from '../staff.ts';
 import express, {
@@ -163,6 +165,11 @@ export function authRouter(auth: Auth) {
     next(err);
   };
   router.use('/admin', adminRouter(auth, protect));
+  router.use('/teacher/settings', teacherSettingsRouter(auth, protect));
+  router.use(
+    '/teacher/published-problems',
+    teacherPublishedProblemsRouter(auth, protect),
+  );
   router.use('/admin/problems', problemRouter(auth, protect, true));
   router.use('/problems', problemRouter(auth, protect, false));
   router.use('/teacher/tests', examRouter(auth, protect));

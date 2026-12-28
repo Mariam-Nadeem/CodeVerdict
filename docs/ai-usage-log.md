@@ -3665,3 +3665,208 @@ Rebuilt both images successfully. API, gateway and non-execution background serv
 
 Final Docker evidence in docs/assignment2-delivery.md. All 20 PostgreSQL tests passed on rerun, with eight migrations then none pending, repeat seeds, final provisioning and teardown. The parallel wrapper returned nonzero for the original artifact scan described above. Corrected scan passed separately. Live disposable gateway smoke passed for three roles, including Student 403. API and Mailpit probes succeeded and background configuration confirmed AI disabled. pg concurrent-query deprecation remains. No browser, live provider, execution, coverage or complete platform claim. Q12 and expiry remain open. Human review pending.
 
+## 2026-12-16 · Codex · Assignment 2 host recheck and integration review
+
+Prompt (usage quota sentence omitted, no credentials supplied)
+
+> I, Mariam, accept backend checkpoints b42bf57 and 2894b9c within their verified scope.
+>
+> All 137 backend tests passed inside Docker. [Usage omitted.]
+>
+> Kinza reports 77 passing frontend tests, integrated authentication, Admin APIs, Teacher workflows and partial Student integration. She is updating to backend checkpoint 2894b9c.
+>
+> Our goal is to complete mandatory Assignment 2 functionality tonight. Defer final-PBL requirements to the weekend.
+>
+> ## Priority 1 — Resolve secure execution
+>
+> Read the existing docs/assignment2-vm.md, engine-review.md and docs/assignment2-delivery.md.
+>
+> Do not repeat previous architecture investigations.
+>
+> Recheck current host RAM availability, Hyper-V prerequisites and hardware virtualization capabilities.
+>
+> Determine whether the previously proposed isolated Ubuntu VM can now be provisioned safely.
+>
+> If sufficient RAM is unavailable, identify which nonessential resources can safely be stopped temporarily. Do not stop or delete persistent services without approval.
+>
+> Provide exact remaining privileged commands, required downloads, expected reboot requirements and rollback steps.
+>
+> Request consolidated approval before enabling Hyper-V, installing the VM or rebooting.
+>
+> Clearly document the university's Docker-only startup requirement and the unresolved VM exception.
+>
+> Do not execute untrusted code on the shared application Docker daemon.
+>
+> ## Priority 2 — Complete execution-dependent functionality
+>
+> After the approved execution environment is established and isolation is verified, immediately implement and verify:
+>
+> - Python, C++ and JavaScript execution.
+> - All eight required verdicts.
+> - Resource enforcement and mandatory containment tests.
+> - Reference verification.
+> - Problem and assessment publication.
+> - Public Run and full Submit.
+> - Automatic expiry execution.
+> - Rejudging, grading and results release.
+> - Verified demo expectations and genuine sample verdicts.
+>
+> Reuse the existing database, queue, worker and scoring infrastructure.
+>
+> ## Priority 3 — Live AI verification
+>
+> Complete the existing provider integration using synthetic submissions only.
+>
+> Identify the exact provider configuration and credentials required.
+>
+> Request approval before external API calls or costs.
+>
+> Verify correct, incorrect and hard-coded submissions, structured assessment, fallback and AI test case generation.
+>
+> Never expose hidden test data, student identities or secrets.
+>
+> ## Priority 4 — Assignment 2 delivery
+>
+> Coordinate with Kinza's latest frontend implementation.
+>
+> Provide updated API contracts and tested setup commands.
+>
+> Verify the mandatory end-to-end workflow and fresh-clone startup.
+>
+> Preserve all 137 existing passing backend tests.
+>
+> Record actual test evidence, screenshots and genuine AI mistakes.
+>
+> Review the mandatory Admin deletion requirement and request a decision on unresolved Q12 and expiry policies.
+>
+> Commit and push each verified milestone to feature/backend-foundation.
+>
+> Preserve both original stashes, private configuration and the original development database.
+>
+> Do not merge into main or make the repository public without joint approval.
+>
+> Do not implement final-PBL coverage targets, full CI/CD, ZAP scanning, 50-student simulation or optional features tonight.
+>
+> Do not fabricate execution results or bypass security.
+>
+> Keep responses concise. Stop only for necessary approvals or genuine blockers.
+>
+> Begin with the execution environment prerequisites now.
+
+Output summary · OPS-01, SEC-02/03, STU-01, MAIL-01, ADM-01, SUB-02, AI-01–05, LOG-01/02. Reviewed PBL source and previous delivery evidence. Sandbox WSL interop and DNS failed. Authorized PowerShell CIM and Git retries succeeded. See assignment2-vm.md for measurements and proposed commands. Insufficient host memory. Compared published c974690 against backend 2894b9c using git show and git grep. Results deep link unresolved. Recorded worker configuration and requested decisions. No VM, execution, database changes, live AI, screenshots or test reruns. No new verified AI code failure. Human review pending.
+
+### 2026-12-17 · Mariam request, Codex response, human review pending
+
+LOG-01/02, QA-15, REP-01–03, DEL-01–03. Prompt excerpt (remaining task list omitted for brevity, no redactions) “I withdraw the proposed VM installation plan.” “Use the existing Docker Desktop and Ubuntu WSL environment.” “Do not bypass a failed security check.” Requested Assignment 2 completion, mock/live separation and verified checkpoints. Output summary follows. Revised decision 37 for shared daemon risk and drafted a standalone runner and sequential probes. Initial npm test had 11 failures with sandbox listen EPERM. Loopback-enabled rerun passed 117. No live AI calls. No acceptance inferred.
+
+bash infra/check-delivery.sh passed 20 integration tests on the cached tools image. The standalone compiler invocation used incompatible options, corrected by extending the backend tsconfig. Runner runtime evidence pending image availability.
+
+Same interaction, AUTH-01 and SUB-02. Prompt excerpt “Implement the simplest reversible account deletion and expiry policies consistent with the assignment, documenting unresolved university clarifications.” Reused deletion_pending and existing expiry schedules. Replaced the obsolete route-absent assertion with role, version, deletion, edit-denial and restore checks. npm run typecheck passed. One post-edit unit run reported 116 passes with failure detail lost to tail. Unchanged retry passed 117. Root cause unresolved.
+Disposable check-delivery.sh with read-only Admin source and modules.fixture.ts overlay passed the integration suite. Pinned Python image pull stopped at unexpected EOF before execution. No containment or verdict evidence.
+
+### 2026-12-17 · Mariam request, Codex response, human review pending
+
+LOG-01/02, QA-15, REP-01–03, DEL-01–03. Prompt excerpts (no redactions, remaining delivery list summarized) “I, Mariam, accept checkpoints 677ba84 and 02fac40 within their verified scope.” “Retry the previously approved pinned images individually.” “Preserve the locally implemented runner prototype.” Requested containment and verdict verification before worker integration and Assignment 2 delivery. External AI disabled.
+
+OPS-01, JOB-01/02, SEC-02/03. Docker Desktop responded outside the restricted shell. Registry DNS and authentication challenge succeeded. No complete pinned language image in docker images --digests. Earlier Python cancellation interrupted two layer writes. A direct authenticated anonymous request read 65536 bytes of 254c587f6c4e via Docker CloudFront in 15.4 seconds including token acquisition. This does not establish sustained throughput or the original EOF cause. Started serial digest pulls without a client deadline. backend/node_modules/.bin/tsc -p runner passed. Mariam reported 137 prior passing tests.
+
+Serial retries reproduced short reads for Python (11926483/19495226) and GCC (996193/24020632). Node manifest lookup failed DNS. Upstream cause unknown. A direct range probe returned 206. Temporary local download helper initially assumed a multi-platform index and raised KeyError on Python. Corrected to accept pinned single manifests. Downloaded official OCI data with range retry support, verified SHA-256 for manifests, configs and layers before docker load, then docker pull succeeded for each original pin. No alternatives or provider calls. node runner/check.ts passed benign echoes in three languages, Python isolation assertions and runtime, timeout, output, OOM checks and C++ compile failure. Further containment and integration pending.
+
+Same request, JOB-01/02, REF-01, SEC-02/03, QA-04/05. Checkpoint 222aa52 pushed. Added Docker observation adapter, bounded Python probes, eight verdict fixture and reference worker wiring. Reserved space for the memory trailer to avoid charging it to successful student output. node runner/check.ts and node runner/verdicts.ts passed. No labeled containers remained. backend/node_modules/.bin/tsc -p runner and invalid-key import smoke passed. Live queue unverified. cd backend && npm test passed 117. bash infra/check-delivery.sh passed 20 on the cached tools image, which does not establish current-source integration coverage. No student endpoints activated. Review pending.
+
+### 2026-12-17 • LOG-01/02 • QA-15 • REP-01–03 • DEL-01–03
+
+Prompt excerpt (no redactions, remaining scope summarized) “Immediately connect the verified Docker runner to the existing Redis/BullMQ worker infrastructure.” Mariam accepted 222aa52 and 83175ba and requested demo workflows, seed, mock AI and delivery verification. Codex exposed the existing fenced processor and parameterized Redis for an isolated Docker queue probe. Runner typecheck and probe passed. See assignment2-delivery.md for results and limitations. Initial Docker access denied by sandbox, retried with authorization. No student activation or live provider use. Human review pending.
+
+### 2026-12-17 • LOG-01/02 • QA-15 • REP-01–03 • DEL-01–03
+
+Mariam accepted e99935e within verified scope. Prompt excerpt without redactions “Connect the verified runner and worker to the actual application services.” Remaining request summarized. Verify containment, recovery, full academic workflow, seed, mock AI, Compose and regression evidence before pushing verified milestones. Codex found hard-coded admission and publication stops. Human review pending.
+
+Same prompt, JOB-01–03, SEC-02/03, QA-04/05. Codex added syntax checks and language verdict fixtures. Corrected a malformed string in the C++ test before execution. Docker verdicts and containment probes passed. Initial unit run hit sandbox listen restrictions, then one Argon2 timeout under load. The first integration run passed 19 of 20. Direct publication INSERT returned SQLSTATE 23502 instead of the expected permission denial 42501. Replaced that grant with a checked view and retained the original regression. Review pending.
+
+Same prompt. The first exercise reached Mailpit but editing the running shell script caused a trailing syntax error. Clean CV_RECOVERY=yes bash infra/academic.sh exited 0 including SIGTERM recovery, ten cases, pinned replay and release. The disposable clock was advanced via exam close time. API-level Supertest only. The checked view passed all 20 DB tests and serial Vitest passed 117 after parallel timeouts. See evidence/activation.txt for output excerpts. PostgreSQL client emitted a concurrent-query deprecation warning. Human review pending.
+
+Same prompt • AI-01–05, DATA-01, SUB-02, OPS-01. GitHub showed a4130e4 had been pushed. Codex fetched the published branch for inspection and built the unchanged frontend through git archive and Docker. Run and Submit remained disabled in StudentSolvePage.tsx. No attribution of the frontend tests to this run. The first full seed stopped on problem four while deriving a reference expectation. The initial error lacked a reason. Added coarse failure reporting and limited retries only for platform faults. Deferred interpreting a nonzero Python or JavaScript exit until an isolated syntax check distinguishes runtime from syntax failures. Live provider calls excluded. Human review pending.
+
+Same request • QA-15, LOG-01/02, REP-01–03, DEL-01–03. Corrected TypeScript inference for generated case and pin arrays. The extended journey, Docker matrix, 120 unit and 20 integration tests passed. The controlled expiry test advanced deadlines and called the handler twice. The mock marked a constant answer for review. See assignment2-delivery.md. Human review pending.
+
+Same request • DATA-01/02, OPS-01, QA-13/15. Codex ran CV_SMOKE_ONLY=yes bash infra/assignment2.sh. The repeated synthetic seed, real sample verdicts and mock review assertions passed. Checked both frontend entry assets through HTTPS. Preserved the frontend revision and both stashes. No Docker socket mount into Compose or live AI. See evidence/seed.txt. Human review pending.
+
+### 17 December 2026 • QA-02/15, LOG-01/02, REP-01–03, DEL-01–03
+
+Prompt (verbatim, no redactions)
+
+> My five-hour Codex allowance has only 13% remaining and resets at 22:55.
+>
+> Prioritize only essential Assignment 2 delivery tasks.
+>
+> Using checkpoint d684046:
+>
+> - Confirm exact startup, migration, seed and test commands for Kinza.
+> - Verify that the API contract matches the working backend.
+> - Identify missing mandatory acceptance tests and complete the highest-priority checks within the available session.
+> - Save genuine backend test evidence.
+> - Commit and push verified changes.
+> - List remaining tasks in priority order.
+>
+> Do not repeat completed work, perform broad refactoring or implement final-PBL features.
+>
+> Keep live AI calls disabled pending approval.
+>
+> Preserve all existing data, private configuration and stashes.
+>
+> Do not merge into main.
+>
+> Keep responses concise and report actual tests, latest commit, blockers and percentages done and remaining.
+
+Output summary. Updated handoff and corrected stale API notes after source review. Initial matrix extraction missed GET /admin/judging, added before verification. Loopback EPERM blocked the first run. With loopback access all 59 targeted tests passed using stubbed persistence. See [output](evidence/access.txt). TypeScript, targeted ESLint and Prettier, launcher syntax checks passed. Docker socket denied, no stack rerun or live AI. Human review pending.
+
+### 2026-12-17 · Docker Desktop integration blockers · LOG-01/02, QA-15, REP-01–03, DEL-01–03
+
+Mariam prompt excerpt (no redactions, remaining numbered checklist summarized): “Continue CodeVerdict on feature/backend-foundation from checkpoint f2b01a8.” “Her existing codeverdict database contains 37 tables/views while the backend expects 38.” “If the deployment wiring is incomplete, complete the smallest dedicated trusted runner configuration compatible with Docker Desktop and the approved academic containment design.” The remaining request covers live deployment, DB authorization and leak tests, recovery, mock AI, approved live configuration, Docker startup, regression, evidence, coordinated handoff and verified commits. Preserve data, stashes and frontend work.
+
+Codex traced the 37-relation state to the first eight migrations. Existing migration `202612170001_activation` creates the view and updates the grants. The audit accepted the previous state and the runtime guard correctly rejected it. The fixture applied the activation migration, kept the Admin UUID, then re-ran deploy with zero pending migrations. A separate fresh fixture applied all nine migrations and passed the runtime guard. No SQL changes to Kinza's database. The sanctioned Docker Desktop process was initially stopped and was started for these tests. Added the isolated runner service rather than giving Docker access to web services. Full-suite formatting caught one new long line, corrected with Prettier. Human review pending.
+
+Same request, Decision 37, JOB-01–03 and SEC-02/03. The first full Compose demo ran all ten references and all three seeded submissions, and repeated activation with unchanged inventory. The new HTTPS test discarded its CSRF token during a GET and returned 403 on the following POST. The client was revised to retain the latest non-null token. A parallel rerun stopped during synthetic reference verification. Record the failures separately from the successful seed assertions. See evidence/compose-runner.txt. Human review pending.
+
+Follow-up prompt excerpt (no redactions): “this is just an acdemic project no need for testing in each phase just comeplete features and deliver a product.” Requested a single final verification and a short handoff. Codex moved the Docker dependency setup into the demo launcher, moved TLS and HTTP checks into containers, added a project-scoped cleanup for sandboxes after runner termination and updated the API and handoff. The expanded journey asserted real grading, peer role denials, a hidden-input echo scan, mock case approval, expiry and result mail. Editing its shell launcher during the first run broke teardown after the API assertions. Removed that run's identified disposable services and generated credentials. The first parallel unit run timed out in the existing Argon2id test at 5 seconds with 178 of 179 passing. Scheduled the final suites serially. No external AI calls. Human review pending.
+
+After the launcher edits settled, the disposable Compose journey exited 0. It killed the runner during a leased reference with a running sandbox. Startup recovered one accepted job on a higher fence and left no scoped sandbox containers. The actual correct, wrong and hardcoded results are recorded in evidence/assignment2-journey.txt and assignment2-ai-evidence.md. The prompt JSON capture came directly from both versioned constructors using the local model double. No live AI. Human review pending.
+
+### 2026-12-18 · Assignment 2 resumed · LOG-01/02, QA-15, DEL-01–03
+
+User prompt verbatim, no redactions: “start again and complete it”. Resumed the Assignment 2 backend delivery from pushed checkpoint 047c175 and the preserved workspace edits. The previous verification was deliberately interrupted during seeding at the user's request. Its stopped tests carry no pass claim. Started a consolidated run from a new checkout of the candidate with Docker Desktop and a shell without host Node or npm for startup. The run covers the HTTPS demo, regression, execution verdicts and containment. Existing database, frontend revision, private workspace settings and stashes were outside the fixture. Live AI remains gated. Human review pending.
+
+Final results. The clean-checkout demo verified all ten references, repeatable seed inventory, socket placement, HTTPS access, Python Run and C++ Submit. The interrupted output session ended after the smoke teardown. Resumed only the unfinished checks. The repeat upgrade preserved the same Admin across 37 to 38 relations, with zero pending migrations after redeploy. All 20 database integration and 179 unit tests passed, including mail retry. Three-language verdict and containment probes exited 0. TypeScript, ESLint, Prettier and build passed. See evidence/assignment2-final.txt. No live model call. Human review pending.
+
+### 2026-12-18 · Live AI preparation · AI-01–05, LOG-01, REP-01–03
+
+User accepted c529d11 and requested provider, economical model, key setup, private environment, cost, assistant verification, report capture and remaining mandatory backend gaps. Prompt summary, no redactions. Reviewed the existing adapter and public OpenAI documentation. Recommended GPT-5.4 mini with its default no-reasoning mode for the existing Chat Completions request. Estimated $0.00765 for three responses at 1,000 input and 400 output tokens each. No credentials were requested or used, no inference was called and no completed test was repeated. Verified results remain in c529d11. Human review pending for the live evaluation.
+
+### 2026-12-18 · Remaining mandatory backend functions · ADM-01, REL-01, EDU-02, QA-02/15, LOG-01/02
+
+User requested Admin judging status and runner diagnostics, Teacher result CSV with formula protection, and scoped duplicate-safe whole-problem rejudge, followed by one consolidated check and a pushed handoff. Prompt summarized, no redactions. Implemented Redis runner heartbeat, shared score selection for export, and a version-scoped replay index with permission checks. Live AI remains disabled. Evidence will follow the consolidated check. Human review pending.
+
+Consolidated result. Static checks and runner build exited 0. The c529d11 schema upgraded with the same 38 relations and Admin. All 179 unit and 20 database integration tests passed. Dedicated-runner acceptance passed Admin monitoring, CSV grade and formula checks, and concurrent corrected-version replay deduplication. The earlier smoke and containment results were preserved. No live AI calls. See evidence/assignment2-operations.txt. Human review pending.
+
+### 2026-12-18 · Teacher pinned version handoff and weekend preparation · EDU-02, QA-02/15, DOC-01/02
+
+User prompt, verbatim, no redactions: “Continue from verified checkpoint 932db6a. This is today's final development task. We will resume remaining Assignment 2 and final PBL work over the weekend. Complete Kinza's final integration request: Expose the pinned published problem version ID in the authorized Teacher submission detail response. Allow the frontend to automatically use that ID as targetVersion for rejudging. Preserve existing authorization, version validation and hidden-test confidentiality. Reuse an existing response field if appropriate; avoid unnecessary schema changes. Update the API contract with the exact response field and usage. Run only focused tests for this change. Preserve all previously verified results. Do not repeat the full regression, Docker smoke or containment tests. Update the Kinza handoff with the latest migration 202612180001_rejudge_versions, new endpoints and exact upgrade instructions. Create docs/weekend-resume.md containing: Completed Assignment 2 and PBL requirements. Remaining mandatory requirements mapped to their requirement IDs. Outstanding integration, security, performance, AI and documentation tasks. Member-wise responsibilities and recommended implementation order. Latest verified test evidence and known limitations. Create docs/viva-preparation.md containing concise explanations of: Project purpose and architecture. Technology stack and database. Authentication and authorization. Docker runner and sandbox security. Complete Run and Submit lifecycle. Scoring, grading and rejudging. AI judge, CLEAR prompts, mock provider and live AI limitations. Admin, Teacher and Student workflows. AI-assisted development mistakes and human corrections. 30 likely viva questions with short, project-specific answers. Use actual implementation and documented evidence only. Do not start final-PBL implementation, configure live AI, incur costs, perform broad refactoring or repeat completed verification. Preserve databases, credentials and both original stashes. Commit and push all verified changes to feature/backend-foundation. Ensure the working tree is clean. Do not merge into main or make the repository public. Report the final commit, push status, focused test results, documentation paths, remaining blockers and progress percentages in maximum 15 lines. Stop development after this checkpoint.”
+
+Codex reused the persisted `exam_problem.pin` relation in the already owner-authorized Teacher detail query and returns it as `publishedVersionId`; the response omits the nested task object. Existing rejudge endpoints retain server publication, ownership and problem-scope validation. No schema changed. Updated the API contract and Kinza handoff, and created weekend-resume and viva-preparation documents from repository requirements and captured evidence. Targeted command: `cd backend && node_modules/.bin/vitest run tests/results.test.ts --configLoader native --no-cache --maxWorkers=1`; result: 1 file, 4 tests passed. No other tests, live provider calls, or costs. Human review pending.
+
+### 2026-12-18 · Assignment 2 backend gaps · QA-01–07, QA-15, SEC-02, GRADE-01/02
+
+User prompt verbatim, no redactions: “Continue from verified checkpoint 4d05c96. Complete remaining Assignment 2 backend requirements only. Use the actual Assignment 2 specification to distinguish mandatory requirements from final PBL requirements. Audit existing language/verdict evidence and complete missing mandatory verdict coverage in at least two languages. Complete missing required malicious-code containment tests. Close mandatory permission, hidden-test confidentiality, scoring and mock AI response-validation coverage gaps. Fix any genuine defects discovered. Ensure all required automated tests can run through one documented command inside Docker. Verify README setup instructions and seeded demo credentials. Update Assignment 2 test evidence and requirement checklist. Reuse existing verified evidence. Run only missing tests and regression tests affected by changes. Do not implement final PBL features, 50-user performance testing, CI/CD, coverage gates or OWASP ZAP. Do not configure live AI or incur API costs. Preserve existing databases, credentials and original stashes. Commit and push verified changes to feature/backend-foundation. Do not merge or make the repository public.”
+
+Codex added explicit host/environment/case-file access probes, a mock AI timeout/fallback case, and an Assignment 2 aggregate Docker test command that includes runner probes. It corrected test-harness issues found during execution: Docker ignored the two runner probe files, the focused Vitest step was mistakenly invoked as a Compose service, and the academic fixture could select stale `delivery` images. The aggregate command now uses freshly built `a2` images. An early runner sequence got an unexpected Internal Error on a JavaScript Accepted case immediately after an oversized-input Internal Error probe. Moving platform-fault cases after the language verdict matrix let the full matrix pass; the transient cause was not independently established. Failed runs used fresh disposable projects and cleaned them up.
+
+Final observed results: `bash infra/check-delivery.sh` exited 0 with 20 database integration tests and 181 unit tests passed. The corrected academic Compose harness exited 0 with all seven student verdicts in Python, JavaScript and C++, separate Internal Error checks in all three, reference verification, containment including a concurrent peer, 94 focused access/AI/execution/scoring tests, and the API journey with SIGKILL recovery. See `docs/evidence/assignment2-backend-completion.txt` and `docs/assignment2-backend-checklist.md`. README now maps demo login names to random password variables in the private temporary environment file. No live AI, final-PBL performance, CI/CD, coverage gate or ZAP work. Human review pending.
+
+### 2026-12-19 · Teacher published-problem picker · EDU-01, QA-02, LOG-01
+
+User prompt, verbatim, no redactions: “Continue on the current branch. First inspect git status and the existing local Teacher settings changes; preserve them and the untracked Assignment 2 evidence file. Check whether a Teacher-accessible published-problems endpoint already exists. If missing, add GET /api/v1/teacher/published-problems using existing authorization and data-access patterns. Return only the authenticated Teacher’s eligible published problem versions with versionId (the exact UUID accepted by POST /teacher/tests), title, difficulty, and optionally problemId. Do not return hidden cases or other Teachers’ unpublished problems. Add focused tests for access control, ownership/publication filtering, and response shape. Update the API contract and Kinza handoff. Run only focused tests and git diff --check. Do not commit, push, or change branches; report the sample response and files changed.”
+
+Codex inspected the pre-existing Teacher settings endpoint, tests and handoff changes and preserved them along with the untracked Assignment 2 report. No published-problems endpoint existed. Added a Teacher-only paged route selecting only UUID, bank, title and difficulty. Query scope matches test creation: publication confirmed by the authenticated Teacher, problem owned by that Teacher and not archived, and current time/memory ceilings. Added focused Supertest authorization and projection/filter-query coverage. Updated the API contract and Kinza handoff with a sample response.
+
+Focused command `node_modules/.bin/vitest run tests/teacher-published-problems.test.ts tests/teacher-settings.test.ts --configLoader native --no-cache --maxWorkers=1` first failed before route assertions because sandbox loopback listeners returned `EPERM`. The same focused command was retried with authorized loopback access and passed 2 files / 8 tests. `git diff --check` and equivalent checks for the new untracked files reported no whitespace errors. No broader suite, live AI, commit, push or branch change. Human review pending.

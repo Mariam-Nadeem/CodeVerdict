@@ -24,6 +24,8 @@ On protected routes check active session, role, resource scope and state on ever
 | Admin POST /admin/users/{id}/invitations | → invitation job |
 | Admin POST /admin/students/import | bounded multipart CSV name,email → created count and row numbers with error codes, validate duplicates |
 | Admin GET or PATCH /admin/settings | enabledLanguages,maxTimeMs,maxMemoryMiB,aiEnabled,emailOptions → policy and version, no SMTP secrets |
+| Teacher GET /teacher/settings | → enabledLanguages,maxTimeMs,maxMemoryMiB,aiEnabled only; no emailOptions or other Admin settings |
+| Teacher GET /teacher/published-problems | → paged {items:[{versionId,problemId,title,difficulty}],nextCursor}; only the caller's confirmed published versions that remain within current platform ceilings |
 | Admin GET /admin/judging | state filter → queued/running/failed totals and IDs, worker status, runner health |
 | Admin GET /admin/audit or /admin/mail | event/status and date filters → actor/action/target/time or delivery ID/type/status/attempts |
 | Admin GET /admin/problems, /admin/tests or /admin/submissions | all owners, filters → IDs, owner, title or verdict, state |
@@ -32,6 +34,10 @@ On protected routes check active session, role, resource scope and state on ever
 ## Teacher / Judge authoring (EDU-01, PROB-01, CMP-01, REF-01, AI-03)
 
 All Teacher routes require Teacher and authorized resource scope. Proposed scope is owned or explicitly shared resources pending confirmation of “all submissions”. Staff objects must never be reused as student responses.
+
+`GET /teacher/settings` requires an authenticated Teacher and returns only the platform's current `enabledLanguages`, `maxTimeMs`, `maxMemoryMiB` and `aiEnabled` values. It is a read-only projection of the latest Admin settings revision; email options and all other Admin-only fields are omitted.
+
+`GET /teacher/published-problems` returns a paged `{items,nextCursor}` list for the authenticated Teacher. Each item contains `versionId` (the UUID to submit in `problemVersionIds` when creating or editing `/teacher/tests`), `problemId`, `title` and `difficulty`. Results require a confirmed publication by that Teacher, an unarchived problem owned by that Teacher, and time/memory limits within current Admin ceilings. The endpoint returns no cases or other problem content. Selected test languages and matching starters are validated when the test is saved.
 
 Problem fields are title, statementMarkdown, inputFormat, outputFormat, constraints, difficulty, tags[], timeMs, memoryMiB, marks, starters by language, markingNotes, comparison (trimTrailing to ignore trailing whitespace by default, or exact, tokens or float with tolerance), countPublic, stopOnFailure and executionPercent/aiPercent summing to 100. Enforce platform ceilings and starter coverage. Case fields are visibility (public/hidden), input, expected and weight.
 
@@ -129,7 +135,7 @@ Based on router registrations at d684046 and the current Admin and Teacher opera
 | Public and account | GET /health, GET /me, DELETE /sessions/current, POST /sessions, /admin/sessions, /registrations, /verifications, /verifications/confirm, /password-resets, /password-resets/confirm, /invitations/accept | GET /me issues a CSRF header even on unauthenticated bootstrap. Admin login is separate |
 | Admin | GET /admin/users, /admin/users/:id, /admin/settings, /admin/dashboard, /admin/mail, /admin/audit, /admin/judging. POST /admin/users, /admin/users/:id/invitations, /admin/students/import. PATCH /admin/users/:id, /admin/settings | Judging reports queue counts and worker and runner status. Deactivation uses active=false. DELETE /admin/users/:id and POST /admin/users/:id/restore follow provisional Q12 below |
 | Admin bank | GET /admin/problems, /admin/problems/:id, /admin/problems/:id/cases | Read only |
-| Teacher bank | GET /problems, /problems/:id, /problems/:id/cases. POST /problems, /problems/:id/archive, /problems/:id/references, /problems/:id/cases, /problems/:id/cases/import. PATCH /problems/:id. PATCH or DELETE /problems/:id/cases/:caseId | Own drafts only |
+| Teacher bank | GET /problems, /problems/:id, /problems/:id/cases, /teacher/published-problems. POST /problems, /problems/:id/archive, /problems/:id/references, /problems/:id/cases, /problems/:id/cases/import. PATCH or DELETE /problems/:id/cases/:caseId. PATCH /problems/:id | Own drafts; published-problems returns only this Teacher’s eligible published versions |
 | Teacher inputs | POST /problems/:id/ai-inputs, GET /problems/:id/ai-inputs/:job, PATCH /problems/:id/ai-inputs/:proposal | New provisional extension below |
 | Teacher exams | GET /teacher/tests, /teacher/tests/:id. POST /teacher/tests, /teacher/tests/:id/assignments. PATCH /teacher/tests/:id | Drafts. Problem pins require verified publications |
 | Teacher review | GET /teacher/tests/:id/submissions, /teacher/submissions/:id. PATCH /teacher/submissions/:id/grade. POST /teacher/tests/:id/release | Owner only. Requires real submissions for grades and a closed published exam for release |
