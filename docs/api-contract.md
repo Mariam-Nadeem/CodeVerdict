@@ -41,7 +41,7 @@ All Teacher routes require Teacher and authorized resource scope. Proposed scope
 
 Problem fields are title, statementMarkdown, inputFormat, outputFormat, constraints, difficulty, tags[], timeMs, memoryMiB, marks, starters by language, markingNotes, comparison (trimTrailing to ignore trailing whitespace by default, or exact, tokens or float with tolerance), countPublic, stopOnFailure and executionPercent/aiPercent summing to 100. Enforce platform ceilings and starter coverage. Case fields are visibility (public/hidden), input, expected and weight.
 
-`GET /problems/{id}/references/{referenceId}/verification` requires the authenticated owning Teacher and that `referenceId` belongs to the problem's current version. An absent verification job returns `{"referenceId":"…","version":4,"id":null,"state":"notRequested","verdict":null}`. A persisted job returns the same fields with its job UUID, persisted state (`pending`, `retry`, `leased`, `succeeded` or `exhausted`) and nullable verdict. The response contains no reference source or case data. Poll this GET after the explicit POST; GET never enqueues work. A reference from a prior version or another Teacher's problem returns 404.
+`GET /problems/{id}/references/{referenceId}/verification` requires the authenticated owning Teacher and that `referenceId` belongs to the problem's current version. An absent verification job returns `{"referenceId":"…","version":4,"id":null,"state":"notRequested","verdict":null}`. State is `notRequested` when no job exists; otherwise it is one of `pending`, `leased`, `retry`, `succeeded` or `exhausted`. Verdict is null or one of `Accepted`, `Wrong Answer`, `Compilation Error`, `Runtime Error`, `Time Limit Exceeded`, `Memory Limit Exceeded`, `Output Limit Exceeded` or `Internal Error`. The response contains no reference source or case data. GET never enqueues work. A reference from a prior version or another Teacher's problem returns 404.
 
 | Route | Input → output |
 |---|---|
@@ -218,7 +218,7 @@ The script provisions fresh temporary data, invokes Express through Supertest, r
 | --- | --- | --- |
 | Admin | POST /admin/users | Send role, name, email and invite true. Accept the Mailpit invitation through POST /invitations/accept, then POST /sessions. |
 | Teacher | POST /problems, POST /problems/{id}/cases and /references | Carry the returned integer version forward on each edit. Include language and source for the reference. |
-| Teacher | POST /problems/{id}/verify | Send version and referenceId. Repeat with the same body to poll id, state and verdict. Publication requires succeeded and Accepted. |
+| Teacher | POST /problems/{id}/verify; GET /problems/{id}/references/{referenceId}/verification | POST once with version and referenceId to request verification, then poll GET /api/v1/problems/{id}/references/{referenceId}/verification for id, state and verdict. GET is read-only. Publication requires succeeded and Accepted. |
 | Teacher | POST /problems/{id}/publish | Send version and coverageConfirmed true. Use the returned UUID versionId in problemVersionIds and as a key in submissionCaps. |
 | Teacher | POST /teacher/tests and /teacher/tests/{id}/publish | Send the draft version to publish. Save the new version for release. |
 | Student | POST /tests/join and /tests/{id}/start | Send accessCode and optional password, then an empty object. |
