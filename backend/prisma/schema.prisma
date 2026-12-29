@@ -303,6 +303,7 @@ model publication {
 model exam {
   members           participation[]
   released_at       DateTime?       @db.Timestamptz(3)
+  standings_released_at DateTime?   @db.Timestamptz(3)
   id                String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   created_at        DateTime        @default(now()) @db.Timestamptz(6)
   owner             String          @db.Uuid

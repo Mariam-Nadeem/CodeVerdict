@@ -111,18 +111,32 @@ export function examRouter(auth: Auth, protect: RequestHandler) {
       where: { owner: res.locals.principal.id, id: { gt: after } },
       orderBy: { id: 'asc' },
       take,
-      select: { id: true, rev: true, title: true, opens: true, closes: true },
+      select: {
+        id: true,
+        rev: true,
+        title: true,
+        opens: true,
+        closes: true,
+        published_at: true,
+        released_at: true,
+      },
     });
     res.json(
       list(
-        rows.map(({ id, rev, title, opens, closes }) => ({
-          id,
-          version: rev,
-          title,
-          opensAt: opens,
-          closesAt: closes,
-          status: 'draft',
-        })),
+        rows.map(
+          ({ id, rev, title, opens, closes, published_at, released_at }) => ({
+            id,
+            version: rev,
+            title,
+            opensAt: opens,
+            closesAt: closes,
+            status: !published_at
+              ? 'draft'
+              : released_at
+                ? 'resultsReleased'
+                : 'published',
+          }),
+        ),
         take,
       ),
     );
@@ -132,14 +146,22 @@ export function examRouter(auth: Auth, protect: RequestHandler) {
       (tx) => detail(tx, res.locals.principal.id, id(req.params.id), key),
       { isolationLevel: 'RepeatableRead' },
     );
+    const [release] = await db.$queryRaw<
+      { standings_released_at: Date | null }[]
+    >`
+      SELECT standings_released_at FROM exam WHERE id=${e.id}::uuid AND owner=${res.locals.principal.id}::uuid`;
     res.json({
       ...values,
       id: e.id,
       version: e.rev,
-      status: 'draft',
+      status: !e.published_at
+        ? 'draft'
+        : e.released_at
+          ? 'resultsReleased'
+          : 'published',
       passwordRequired: !!code?.password_hash,
       resultsReleased: !!e.released_at,
-      standingsReleased: false,
+      standingsReleased: !!release?.standings_released_at,
       weights: Object.fromEntries(
         e.problems.map(({ pin, published: { snapshot: v } }) => [
           pin,
