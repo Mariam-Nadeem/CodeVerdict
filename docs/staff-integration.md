@@ -4,6 +4,37 @@ For Assignment 2 use the [isolated backend commands](../README.md#assignment-2-l
 
 These are provisional backend choices for joint review against the [draft contract](api-contract.md), decisions 9–24 and 70–82. No shared approvals have changed. Use [authentication bootstrap](auth-integration.md) and the same HTTPS origin under `/api/v1`. Send cookies, Origin and X-CSRF-Token on POST, PATCH and DELETE. Handle 409 by reloading the current record. List queries use optional `limit` (default 25, maximum 100) and `cursor` from the previous `nextCursor`. Discard cached staff data at logout. Treat text and Markdown as untrusted, sanitize before rendering and keep staff data out of student state, analytics and logs.
 
+## Teacher settings
+
+GET `/teacher/settings` returns the latest platform limits and language/AI switches to an authenticated Teacher. The response intentionally omits email configuration and every other Admin-only setting.
+
+```json
+{
+  "enabledLanguages": ["python", "cpp", "javascript"],
+  "maxTimeMs": 4000,
+  "maxMemoryMiB": 256,
+  "aiEnabled": true
+}
+```
+
+## Published problems for Teacher tests
+
+GET `/teacher/published-problems` returns eligible published problem versions for the signed-in Teacher. `versionId` is the UUID to place in `problemVersionIds` on POST or PATCH `/teacher/tests`; `problemId` is included for UI grouping. The list is paginated with the standard `limit` and `cursor` parameters. It excludes unconfirmed publications, archived problems, other Teachers’ versions, and versions above the current platform time or memory ceilings. Cases and private problem content are not returned. The selected test languages and starter compatibility are checked when the test is saved.
+
+```json
+{
+  "items": [
+    {
+      "versionId": "10000000-0000-4000-8000-000000000001",
+      "problemId": "20000000-0000-4000-8000-000000000002",
+      "title": "Add two numbers",
+      "difficulty": "easy"
+    }
+  ],
+  "nextCursor": null
+}
+```
+
 ## Admin
 
 - GET `/admin/users` supports `role`, `state` and `search` across names and emails. GET `/admin/users/{id}` returns id, role, state, version, name and email. Admin targets are excluded.
