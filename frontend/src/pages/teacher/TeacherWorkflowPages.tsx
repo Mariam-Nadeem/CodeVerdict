@@ -1,6 +1,7 @@
 import Editor from '@monaco-editor/react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useSession } from '../../auth/session'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
@@ -10,9 +11,13 @@ import { parseTeacherProblemDetail, type TeacherProblemDetail } from '../../api/
 import { useRemoteResource } from '../../api/useRemoteResource'
 import { ApiError, apiDelete, apiPatch, apiPost, apiPostForm } from '../../api/client'
 import { parseTeacherCasePage } from '../../api/teacherReview'
-import { assignTeacherStudents, decideTeacherAiInput, getTeacherAiInputs, loadTeacherProblemCoverage, publishTeacherProblem, publishTeacherTest, releaseTeacherTestResults, requestTeacherAiInputs, saveTeacherReference, verifyTeacherReference, type TeacherAiInputDecision, type TeacherAiInputJob } from '../../api/teacherAuthoring'
+import { buildProblemPayload, parseTeacherSettings, assignTeacherStudents, decideTeacherAiInput, getTeacherAiInputs, loadTeacherProblemCoverage, publishTeacherProblem, publishTeacherTest, releaseTeacherTestResults, requestTeacherAiInputs, saveTeacherReference, verifyTeacherReference, type TeacherAiInputDecision, type TeacherAiInputJob } from '../../api/teacherAuthoring'
 import { buildProblemCaseEditPayload, isStaleProblemCaseError, parseCaseWeight, parseProblemCaseMutationVersion, updateCaseDraftField, updateCaseVisibility, type LocalCaseDraft } from './problemCasesModel'
 import { allTeacherAiInputsRejected, allTeacherAiInputsReviewed, applyTeacherAiInputDecision } from './teacherAiInputsModel'
+import { getPublishedProblemHandoffStorage, writePublishedProblemHandoff } from './publishedProblemHandoff'
+
+import { emptyProblemDetailsDraft } from './problemDetailsDraft'
+import { problemComparisons, type ProblemEvaluationDraft } from './problemConfiguration'
 
 const languageOptions = ['Python', 'C++', 'JavaScript'] as const
 
@@ -33,6 +38,11 @@ export function EditProblemPage() {
 
 function ProblemEditForm({ problem }: { problem: TeacherProblemDetail }) {
   const [version, setVersion] = useState(problem.version)
+  const settings = useRemoteResource('/teacher/settings', parseTeacherSettings)
+  const saveLock = useRef(false)
+  const [starters, setStarters] = useState({ Python: problem.starters.python ?? '', 'C++': problem.starters.cpp ?? '', JavaScript: problem.starters.javascript ?? '' })
+  const [evaluation, setEvaluation] = useState<ProblemEvaluationDraft>({ timeMs: String(problem.timeMs), memoryMiB: String(problem.memoryMiB), marks: String(problem.marks), markingNotes: problem.markingNotes, comparison: problem.comparison.mode, absTol: problem.comparison.absTol === undefined ? '' : String(problem.comparison.absTol), relTol: problem.comparison.relTol === undefined ? '' : String(problem.comparison.relTol), countPublic: problem.countPublic ? 'yes' : 'no', stopOnFailure: problem.stopOnFailure ? 'yes' : 'no', executionPercent: String(problem.executionPercent), aiPercent: String(problem.aiPercent) })
+  function updateEvaluation(key: keyof ProblemEvaluationDraft, value: string) { setEvaluation((current) => ({ ...current, [key]: value })) }
   const [title, setTitle] = useState(problem.title)
   const [difficulty, setDifficulty] = useState(problem.difficulty)
   const [tags, setTags] = useState(problem.tags.join(', '))
@@ -47,18 +57,23 @@ function ProblemEditForm({ problem }: { problem: TeacherProblemDetail }) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(''); setNotice('')
+    event.preventDefault()
+    if (saveLock.current || settings.state.status !== 'loaded' || problem.status === 'archived') return
+    setError(''); setNotice('')
     const numeric = [Number(timeMs), Number(memoryMiB), Number(marks)]
     if (!numeric.every((value) => Number.isFinite(value) && value > 0) || !Number.isInteger(numeric[0]) || !Number.isInteger(numeric[1])) { setError('Enter positive time and memory limits and a positive marks value.'); setBusy(false); return }
+    const built = buildProblemPayload({ ...emptyProblemDetailsDraft, title, difficulty: difficulty as typeof emptyProblemDetailsDraft.difficulty, tags: tags.split(',').map((tag) => tag.trim()).filter(Boolean), statementMarkdown: statement, inputFormat, outputFormat, constraints }, { ...evaluation, timeMs, memoryMiB, marks }, starters, settings.state.data)
+    if ('error' in built) { setError(built.error ?? 'Check the problem configuration.'); return }
+    saveLock.current = true; setBusy(true)
     try {
-      const result = await apiPatch<{ version: number }>('/problems/' + encodeURIComponent(problem.id), { version, title, difficulty, tags: tags.split(',').map((tag) => tag.trim()).filter(Boolean), statementMarkdown: statement, inputFormat, outputFormat, constraints, timeMs: numeric[0], memoryMiB: numeric[1], marks: numeric[2] })
+      const result = await apiPatch<{ version: number }>('/problems/' + encodeURIComponent(problem.id), { version, ...built.value })
       if (typeof result.version !== 'number') throw new Error('The service returned an unsupported problem version.')
       setVersion(result.version)
       setNotice(`The backend saved version ${result.version} as the current problem draft.`)
     } catch (reason) { setError(reason instanceof ApiError ? reason.message : reason instanceof Error ? reason.message : 'The problem update failed.') }
-    finally { setBusy(false) }
+    finally { saveLock.current = false; setBusy(false) }
   }
-  return <Card className="teacher-authoring-card"><div className="teacher-integration-notice" role="status">Current status: {problem.status}, version {version}. Saving creates a new draft version; this does not verify or publish the problem.</div><form onSubmit={(event) => void save(event)}>
+  return <Card className="teacher-authoring-card"><div className="teacher-integration-notice" role="status">Current status: {version === problem.version ? problem.status : 'draft'}, version {version}. Saving creates a new draft version; this does not verify or publish the problem.</div><form onSubmit={(event) => void save(event)}>
     <FormField id="edit-problem-title" label="Problem title"><input id="edit-problem-title" onChange={(event) => setTitle(event.currentTarget.value)} required value={title} /></FormField>
     <FormField id="edit-problem-difficulty" label="Difficulty"><input id="edit-problem-difficulty" onChange={(event) => setDifficulty(event.currentTarget.value)} value={difficulty} /></FormField>
     <FormField id="edit-problem-tags" label="Tags" hint="Separate tags with commas."><input id="edit-problem-tags" onChange={(event) => setTags(event.currentTarget.value)} value={tags} /></FormField>
@@ -66,7 +81,14 @@ function ProblemEditForm({ problem }: { problem: TeacherProblemDetail }) {
     <div className="problem-details-grid__pair"><FormField id="edit-problem-input" label="Input format"><textarea id="edit-problem-input" onChange={(event) => setInputFormat(event.currentTarget.value)} rows={5} value={inputFormat} /></FormField><FormField id="edit-problem-output" label="Output format"><textarea id="edit-problem-output" onChange={(event) => setOutputFormat(event.currentTarget.value)} rows={5} value={outputFormat} /></FormField></div>
     <FormField id="edit-problem-constraints" label="Constraints"><textarea id="edit-problem-constraints" onChange={(event) => setConstraints(event.currentTarget.value)} rows={5} value={constraints} /></FormField>
     <div className="problem-details-grid__pair"><FormField id="edit-problem-time" label="Time limit (ms)"><input id="edit-problem-time" min="1" onChange={(event) => setTimeMs(event.currentTarget.value)} type="number" value={timeMs} /></FormField><FormField id="edit-problem-memory" label="Memory limit (MiB)"><input id="edit-problem-memory" min="1" onChange={(event) => setMemoryMiB(event.currentTarget.value)} type="number" value={memoryMiB} /></FormField><FormField id="edit-problem-marks" label="Marks"><input id="edit-problem-marks" min="0" onChange={(event) => setMarks(event.currentTarget.value)} step="any" type="number" value={marks} /></FormField></div>
-    {error ? <p className="admin-error-notice" role="alert">{error}</p> : null}{notice ? <p className="admin-success-notice" role="status">{notice}</p> : null}<Button disabled={busy} type="submit">{busy ? 'Saving…' : 'Save new draft version'}</Button>
+    {settings.state.status === 'loading' ? <p role="status">Loading platform limits…</p> : settings.state.status !== 'loaded' ? <p role="alert">{settings.state.message}<Button onClick={settings.refresh} type="button">Retry settings</Button></p> : <p role="status">Platform maximums: {settings.state.data.maxTimeMs} ms / {settings.state.data.maxMemoryMiB} MiB. {settings.state.data.aiEnabled ? 'AI scoring is enabled.' : 'AI scoring is disabled; execution will be 100% and AI 0%.'}</p>}
+    <FormField id="edit-comparison" label="Output comparison"><select id="edit-comparison" value={evaluation.comparison} onChange={(event) => updateEvaluation('comparison', event.currentTarget.value)}>{problemComparisons.map((mode) => <option key={mode}>{mode}</option>)}</select></FormField>
+    {evaluation.comparison === 'float' ? <div className="problem-details-grid__pair">{(['absTol', 'relTol'] as const).map((key) => <FormField key={key} id={`edit-${key}`} label={key === 'absTol' ? 'Absolute tolerance' : 'Relative tolerance'}><input id={`edit-${key}`} type="number" min="0" max="1" step="any" value={evaluation[key] ?? ''} onChange={(event) => updateEvaluation(key, event.currentTarget.value)} /></FormField>)}</div> : null}
+    <FormField id="edit-marking-notes" label="Private marking notes"><textarea id="edit-marking-notes" rows={4} value={evaluation.markingNotes} onChange={(event) => updateEvaluation('markingNotes', event.currentTarget.value)} /></FormField>
+    {(['countPublic', 'stopOnFailure'] as const).map((key) => <label className="test-choice" key={key}><input type="checkbox" checked={evaluation[key] === 'yes'} onChange={(event) => updateEvaluation(key, event.currentTarget.checked ? 'yes' : 'no')} />{key === 'countPublic' ? 'Count public cases in execution scoring' : 'Stop on first failure'}</label>)}
+    {settings.state.status === 'loaded' && settings.state.data.aiEnabled ? <div className="problem-details-grid__pair">{(['executionPercent', 'aiPercent'] as const).map((key) => <FormField key={key} id={`edit-${key}`} label={key === 'executionPercent' ? 'Execution weight (%)' : 'AI weight (%)'}><input id={`edit-${key}`} type="number" min="0" max="100" step="any" value={evaluation[key]} onChange={(event) => updateEvaluation(key, event.currentTarget.value)} /></FormField>)}</div> : null}
+    {settings.state.status === 'loaded' ? languageOptions.filter((language) => settings.state.status === 'loaded' && settings.state.data.enabledLanguages.includes(language === 'C++' ? 'cpp' : language === 'Python' ? 'python' : 'javascript')).map((language) => <FormField key={language} id={`edit-starter-${language}`} label={`${language} starter code`}><textarea id={`edit-starter-${language}`} rows={8} value={starters[language]} onChange={(event) => { const value = event.currentTarget.value; setStarters((current) => ({ ...current, [language]: value })) }} /></FormField>) : null}
+    {error ? <p className="admin-error-notice" role="alert">{error}</p> : null}{notice ? <p className="admin-success-notice" role="status">{notice}</p> : null}<Button disabled={busy || settings.state.status !== 'loaded' || problem.status === 'archived'} type="submit">{busy ? 'Saving…' : 'Save new draft version'}</Button>
   </form></Card>
 }
 
@@ -75,7 +97,8 @@ const emptyCaseDraft: LocalCaseDraft = { visibility: '', input: '', expected: ''
 
 export function ProblemCasesPage() {
   const { problemId } = useParams<{ problemId: string }>()
-  const casesResource = useRemoteResource(`/problems/${encodeURIComponent(problemId ?? '')}/cases?limit=100`, parseTeacherCasePage)
+  const [caseCursor, setCaseCursor] = useState('')
+  const casesResource = useRemoteResource(`/problems/${encodeURIComponent(problemId ?? '')}/cases?limit=100${caseCursor ? `&cursor=${encodeURIComponent(caseCursor)}` : ''}`, parseTeacherCasePage)
   const [draft, setDraft] = useState<LocalCaseDraft>({ ...emptyCaseDraft })
   const [edge, setEdge] = useState(false)
   const [maxSize, setMaxSize] = useState(false)
@@ -96,7 +119,7 @@ export function ProblemCasesPage() {
   function reportMutationError(error: unknown, fallback: string) {
     if (isStaleProblemCaseError(error)) {
       showMessage('The problem changed since these cases were loaded. The latest version is refreshing; review it before retrying.', 'error')
-      casesResource.refresh()
+      setCaseCursor(''); casesResource.refresh()
       return
     }
     showMessage(error instanceof ApiError ? error.message : fallback, 'error')
@@ -121,7 +144,7 @@ export function ProblemCasesPage() {
       await apiPost(`/problems/${encodeURIComponent(problemId)}/cases`, { version: currentVersion, visibility: draft.visibility, input: draft.input, expected: draft.expected, weight, edge: draft.visibility === 'hidden' && edge, maxSize: draft.visibility === 'hidden' && maxSize })
       setDraft({ ...emptyCaseDraft }); setEdge(false); setMaxSize(false)
       showMessage('The backend added the case to a new problem draft version.', 'success')
-      casesResource.refresh()
+      setCaseCursor(''); casesResource.refresh()
     })
   }
 
@@ -135,7 +158,7 @@ export function ProblemCasesPage() {
       const response = await apiPostForm<{ ids: string[]; version: number }>(`/problems/${encodeURIComponent(problemId)}/cases/import`, form, undefined, currentVersion)
       setImportFile(null)
       showMessage(`The backend imported ${response.ids.length} cases and created problem version ${response.version}.`, 'success')
-      casesResource.refresh()
+      setCaseCursor(''); casesResource.refresh()
     })
   }
 
@@ -149,7 +172,7 @@ export function ProblemCasesPage() {
       const version = parseProblemCaseMutationVersion(result, currentVersion)
       setEditingCaseId(null)
       showMessage(`Case updated in problem draft version ${version}.`, 'success')
-      casesResource.refresh()
+      setCaseCursor(''); casesResource.refresh()
     })
   }
 
@@ -160,7 +183,7 @@ export function ProblemCasesPage() {
       await apiDelete(`/problems/${encodeURIComponent(problemId)}/cases/${encodeURIComponent(caseId)}`, undefined, currentVersion)
       setConfirmDeleteId(null)
       showMessage('Case deleted. The problem draft version has advanced.', 'success')
-      casesResource.refresh()
+      setCaseCursor(''); casesResource.refresh()
     })
   }
 
@@ -208,6 +231,7 @@ export function ProblemCasesPage() {
           </>}
         </article>)}</section> : <div className="problem-bank-empty" role="status"><h3>No cases returned</h3><p>The service returned no case records for this problem.</p></div> : null}
       </Card>
+      <div className="teacher-action-row">{caseCursor ? <Button disabled={busy} type="button" variant="secondary" onClick={() => { setCaseCursor(''); setEditingCaseId(null); setConfirmDeleteId(null) }}>First case page</Button> : null}{casesResource.state.status === 'loaded' && casesResource.state.data.nextCursor ? <Button disabled={busy} type="button" variant="secondary" onClick={() => { if (casesResource.state.status === 'loaded') setCaseCursor(casesResource.state.data.nextCursor ?? ''); setEditingCaseId(null); setConfirmDeleteId(null) }}>Next case page</Button> : null}</div>
       <Card className="teacher-authoring-card">
         <div className="teacher-authoring-heading"><h2>Bulk case import</h2><p>Upload a JSON, CSV or ZIP case file. The backend validates supported formats and limits.</p></div>
         <FormField id="case-import-file" label="Choose a case file">
@@ -222,6 +246,9 @@ export function ProblemCasesPage() {
 
 export function ProblemReferencePage() {
   const { problemId } = useParams<{ problemId: string }>()
+  const navigate = useNavigate()
+  const { state: sessionState } = useSession()
+  const accountId = sessionState.status === 'authenticated' && sessionState.user.role === 'Teacher' ? sessionState.user.id : ''
   const problem = useRemoteResource(`/problems/${encodeURIComponent(problemId ?? '')}`, parseTeacherProblemDetail)
   const problemData = problem.state.status === 'loaded' ? problem.state.data : null
   const [savedReference, setSavedReference] = useState<{ id: string; version: number; language: string; source: string } | null>(null)
@@ -229,7 +256,8 @@ export function ProblemReferencePage() {
   const [sourceEdit, setSourceEdit] = useState<string | null>(null)
   const version = problemData?.version ?? savedReference?.version ?? 0
   const referenceId = savedReference?.id ?? problemData?.reference?.id ?? ''
-  const language = languageEdit ?? problemData?.reference?.language ?? ''
+  const savedLanguage = problemData?.reference?.language
+  const language = languageEdit ?? (savedLanguage === 'cpp' ? 'C++' : savedLanguage === 'python' ? 'Python' : savedLanguage === 'javascript' ? 'JavaScript' : '')
   const source = sourceEdit ?? problemData?.reference?.source ?? ''
   const [coverageState, setCoverageState] = useState<{ problemId: string; status: 'loading' | 'loaded' | 'error'; data?: { version: number; publicCount: number; hiddenCount: number; hasEdge: boolean; hasMaxSize: boolean; hasHiddenScoringCase: boolean; hasPublicScoringCase: boolean; complete: boolean }; message?: string }>({ problemId: '', status: 'loading' })
   const [coverageConfirmed, setCoverageConfirmed] = useState(false)
@@ -245,6 +273,9 @@ export function ProblemReferencePage() {
   const [suggestionReviewingChoice, setSuggestionReviewingChoice] = useState<TeacherAiInputDecision | null>(null)
   const [suggestionRequesting, setSuggestionRequesting] = useState(false)
   const [suggestionPollRetry, setSuggestionPollRetry] = useState(0)
+  const publishedProblemHandoff = problemData?.status === 'published' && publishedVersionId
+    ? [{ id: publishedVersionId, title: problemData.title }]
+    : null
   const suggestionRequestInFlight = useRef(false)
   const suggestionReviewInFlight = useRef(false)
 
@@ -265,7 +296,7 @@ export function ProblemReferencePage() {
   const verificationId = verification?.id
   const verificationIsCurrent = verification?.version === version && verification.referenceId === referenceId
   const referenceIsCurrent = Boolean(problemData && problemData.version === version && referenceId && (savedReference?.version === version || problemData.reference?.id === referenceId))
-  const canPublish = problemData?.status === 'draft' && verificationState === 'succeeded' && verification?.verdict === 'Accepted' && coverage?.complete === true && coverage.version === version && coverage.publicCount >= 2 && coverage.hiddenCount >= 8 && coverage.hasEdge && coverage.hasMaxSize && (coverage.hasHiddenScoringCase || problemData.countPublic && coverage.hasPublicScoringCase) && coverageConfirmed
+  const canPublish = problemData?.status === 'draft' && verificationIsCurrent && verificationState === 'succeeded' && verification?.verdict === 'Accepted' && coverage?.complete === true && coverage.version === version && coverage.publicCount >= 2 && coverage.hiddenCount >= 8 && coverage.hasEdge && coverage.hasMaxSize && (coverage.hasHiddenScoringCase || problemData.countPublic && coverage.hasPublicScoringCase) && coverageConfirmed
   const canRequestSuggestions = problemData?.status === 'draft' && referenceIsCurrent && verificationIsCurrent && verificationState === 'succeeded' && verification?.verdict === 'Accepted' && !busy
   const activeSuggestionJob = suggestionJob?.problemId === problemId && suggestionJob?.version === version ? suggestionJob : null
   const reviewedSuggestions = activeSuggestionJob?.inputs.some((proposal) => proposal.decision !== null) ?? false
@@ -437,7 +468,7 @@ export function ProblemReferencePage() {
             <option value="">Select language</option>{languageOptions.map((option) => <option key={option} value={option}>{option}</option>)}
           </select>
         </FormField>
-        <div className="teacher-monaco-frame"><Editor aria-label="Reference source editor" height="22rem" language={language === 'C++' ? 'cpp' : language.toLowerCase() || 'plaintext'} onChange={(value) => setSourceEdit(value ?? '')} options={{ automaticLayout: true, minimap: { enabled: false }, readOnly: false, scrollBeyondLastLine: false }} value={source} /></div>
+        <div className="teacher-monaco-frame"><Editor loading={<FormField id="reference-source-fallback" label="Reference source" hint="Plain-text editing remains available while the code editor loads."><textarea id="reference-source-fallback" rows={14} value={source} onChange={(event) => setSourceEdit(event.currentTarget.value)} spellCheck={false} /></FormField>} aria-label="Reference source editor" height="22rem" language={language === 'C++' ? 'cpp' : language.toLowerCase() || 'plaintext'} onChange={(value) => setSourceEdit(value ?? '')} options={{ automaticLayout: true, minimap: { enabled: false }, readOnly: false, scrollBeyondLastLine: false }} value={source} /></div>
         <p className="form-field__message">{source.length} source characters are in page memory. Saving updates the current problem version; verification uses the service's isolated execution path when available.</p>
         <div className="teacher-action-row"><Button disabled={busy || problem.state.status !== 'loaded' || problem.state.data.status !== 'draft'} onClick={() => void saveReference()} type="button">{busy ? 'Working…' : 'Save reference'}</Button><Button disabled={busy || !referenceId || !version} onClick={() => void verifyReference()} type="button" variant="secondary">Verify all cases</Button></div>
         {verification ? <p className="teacher-integration-notice" role="status">Verification {verification.state}{verification.verdict ? ` · ${verification.verdict}` : ''} · job {verification.id}</p> : null}
@@ -446,7 +477,13 @@ export function ProblemReferencePage() {
         {coverage ? <p className="form-field__message" role="status">Coverage returned by the case API: {coverage.publicCount} public and {coverage.hiddenCount} hidden cases{coverage.complete ? '' : ' (additional case pages remain)'}; edge and maximum-size markers are checked in the background. Hidden case contents are not rendered here.</p> : null}
         <label className="test-choice"><input checked={coverageConfirmed} onChange={(event) => setCoverageConfirmed(event.currentTarget.checked)} type="checkbox" /><span>I reviewed that the hidden cases cover edge and maximum-size inputs.</span></label>
         <Button disabled={!canPublish || busy} onClick={() => void publishProblem()} type="button">{problem.state.status === 'loaded' && problem.state.data.status === 'published' ? 'Already published' : busy ? 'Publishing…' : 'Publish problem'}</Button>
-        {problem.state.status === 'loaded' && problem.state.data.status === 'published' && publishedVersionId ? <Link className="text-link" to="/teacher/tests/new" state={{ publishedProblems: [{ id: publishedVersionId, title: problem.state.data.title }] }}>Configure a test using this published version</Link> : null}
+        {publishedProblemHandoff ? <Link className="text-link" onClick={(event) => {
+          const persisted = writePublishedProblemHandoff(getPublishedProblemHandoffStorage(), accountId, publishedProblemHandoff, [publishedVersionId])
+          if (!persisted) {
+            event.preventDefault()
+            navigate('/teacher/tests/new', { state: { originatingAccountId: accountId, publishedProblems: publishedProblemHandoff, handoffPersistenceFailed: true } })
+          }
+        }} to="/teacher/tests/new" state={{ originatingAccountId: accountId, publishedProblems: publishedProblemHandoff }}>Configure a test using this published version</Link> : null}
         {message ? <p className={message.includes('unavailable') || message.includes('could not') || message.includes('did not') ? 'admin-error-notice' : 'form-field__message'} role="status">{message}</p> : null}
       </Card>
       <Card className="teacher-authoring-card">
@@ -511,11 +548,11 @@ export function TeacherTestOverviewPage() {
   }
   return (
     <div className="page-stack teacher-authoring-page">
-      <PageHeading actions={<Link className="ui-button ui-button--secondary" to={`/teacher/tests/${testId}/participants`}>Participants</Link>} description="Review settings returned by the owner-scoped Teacher test API." eyebrow="Teacher workspace" title={resource.state.status === 'loaded' ? resource.state.data.title : 'Test overview'} />
+      <PageHeading actions={<><Link className="ui-button ui-button--secondary" to={`/teacher/tests/${testId}/edit`}>Edit test</Link><Link className="ui-button ui-button--secondary" to={`/teacher/tests/${testId}/participants`}>Participants</Link><Link className="ui-button ui-button--secondary" to={`/teacher/submissions?testId=${testId}`}>Submissions and results</Link></>} description="Review settings returned by the owner-scoped Teacher test API." eyebrow="Teacher workspace" title={resource.state.status === 'loaded' ? resource.state.data.title : 'Test overview'} />
       {resource.state.status === 'loading' ? <div className="teacher-integration-notice" aria-live="polite" role="status">Loading your test configuration…</div> : null}
       {resource.state.status === 'error' || resource.state.status === 'unavailable' ? <div className="admin-error-notice" role="alert">{resource.state.message}</div> : null}
       <Card className="teacher-authoring-card">
-        <div className="teacher-authoring-heading"><h2>Test configuration</h2><p>Access codes and passwords are not rendered from the response.</p></div>
+        <div className="teacher-authoring-heading"><h2>Test configuration</h2><p>Passwords remain write-only. Share the authorized join code only with intended participants.</p></div>
         {resource.state.status === 'loaded' ? <DefinitionList items={[
           `Version ${resource.state.data.version} · ${resource.state.data.status}`,
           `Window: ${resource.state.data.opensAt} — ${resource.state.data.closesAt}`,
@@ -573,11 +610,11 @@ export function TeacherParticipantsPage() {
 }
 
 export function TeacherStandingsPage() {
-  return <WorkflowUnavailablePage title="Standings" description="Staff standings and student standings release are test-scoped." fields={['Rank and shared ties', 'Student alias', 'Totals subject to result release', 'Standings release state']} action="No standing data is available" />
+  return <WorkflowUnavailablePage title="Standings" description="The current backend does not mount a Teacher standings endpoint or standings-release operation." fields={['Rank and shared ties', 'Student alias', 'Totals subject to result release', 'Standings release state']} action="No standing data is available" />
 }
 
 export function TeacherAnalyticsPage() {
-  return <WorkflowUnavailablePage title="Analytics" description="Documented statistics are computed per test and optionally per problem." fields={['Acceptance rate', 'Average score', 'Score distribution', 'Most common verdicts']} action="No analytics are available" />
+  return <WorkflowUnavailablePage title="Analytics" description="Teacher analytics are documented but no analytics endpoint is mounted in the current backend." fields={['Acceptance rate', 'Average score', 'Score distribution', 'Most common verdicts']} action="No analytics are available" />
 }
 
 function WorkflowUnavailablePage({ title, description, fields, action }: { title: string; description: string; fields: string[]; action: string }) {
@@ -594,5 +631,5 @@ function WorkflowUnavailablePage({ title, description, fields, action }: { title
 }
 
 function DefinitionList({ items }: { items: string[] }) {
-  return <ul className="teacher-workflow-list">{items.map((item) => <li key={item}>{item}<span>Unavailable until integration</span></li>)}</ul>
+  return <ul className="teacher-workflow-list">{items.map((item) => <li key={item}>{item}</li>)}</ul>
 }

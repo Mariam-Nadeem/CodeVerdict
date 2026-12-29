@@ -3,28 +3,47 @@ import type { ProblemDetailsDraft } from '../pages/teacher/problemDetailsDraft.t
 import type { ProblemEvaluationDraft, ProblemStarterDraft } from '../pages/teacher/problemConfiguration.ts'
 import { parseTeacherCasePage } from './teacherReview.ts'
 
-export function buildProblemPayload(details: ProblemDetailsDraft, evaluation: ProblemEvaluationDraft, starters: ProblemStarterDraft) {
+export function buildProblemPayload(
+  details: ProblemDetailsDraft,
+  evaluation: ProblemEvaluationDraft,
+  starters: ProblemStarterDraft,
+  settings?: TeacherSettings,
+) {
   if (![details.title, details.statementMarkdown, details.inputFormat, details.outputFormat, details.constraints, details.difficulty].every((value) => value.trim())) return { error: 'Complete the title, difficulty, statement, input format, output format and constraints before creating the draft.' } as const
-  if (evaluation.comparison === 'float') return { error: 'Floating-point comparison needs absolute and relative tolerance fields; those are not available in this form yet.' } as const
+  const absTol = Number(evaluation.absTol), relTol = Number(evaluation.relTol)
+  if (evaluation.comparison === 'float' && (![absTol, relTol].every((value) => Number.isFinite(value) && value >= 0 && value <= 1) || absTol + relTol === 0)) return { error: 'Enter absolute and relative tolerances between 0 and 1, with at least one greater than zero.' } as const
   const timeMs = Number(evaluation.timeMs), memoryMiB = Number(evaluation.memoryMiB), marks = Number(evaluation.marks)
   if (!Number.isSafeInteger(timeMs) || timeMs < 1 || !Number.isSafeInteger(memoryMiB) || memoryMiB < 1 || !Number.isFinite(marks) || marks <= 0) return { error: 'Enter positive whole-number time and memory limits and positive marks.' } as const
+  if (settings && (timeMs > settings.maxTimeMs || memoryMiB > settings.maxMemoryMiB)) return { error: `Limits exceed platform policy. Maximums: ${settings.maxTimeMs} ms and ${settings.maxMemoryMiB} MiB.` } as const
+
   let executionPercent: number | undefined
   let aiPercent: number | undefined
-  if (evaluation.executionPercent.trim() || evaluation.aiPercent.trim()) {
+  if (settings?.aiEnabled === false) {
+    executionPercent = 100
+    aiPercent = 0
+  } else if (evaluation.executionPercent.trim() || evaluation.aiPercent.trim()) {
     executionPercent = Number(evaluation.executionPercent)
     aiPercent = Number(evaluation.aiPercent)
     if (!Number.isFinite(executionPercent) || !Number.isFinite(aiPercent) || executionPercent < 0 || executionPercent > 100 || aiPercent < 0 || aiPercent > 100 || executionPercent + aiPercent !== 100) return { error: 'Execution and AI weights must both be numbers that total 100%.' } as const
   }
+
   const tags = details.tags.map((tag) => tag.trim()).filter(Boolean)
   if (tags.some((tag) => tag.length > 40) || tags.length > 20 || new Set(tags.map((tag) => tag.toLowerCase())).size !== tags.length) return { error: 'Use at most 20 unique tags, each no longer than 40 characters.' } as const
   const languageCodes = { Python: 'python', 'C++': 'cpp', JavaScript: 'javascript' } as const
+  const enabledLanguages = settings?.enabledLanguages ?? Object.values(languageCodes)
+  const filteredStarters = Object.fromEntries(
+    Object.entries(starters)
+      .filter(([language]) => enabledLanguages.includes(languageCodes[language as keyof typeof languageCodes]))
+      .map(([language, source]) => [languageCodes[language as keyof typeof languageCodes], source]),
+  )
+
   return { value: {
     title: details.title.trim(), statementMarkdown: details.statementMarkdown,
     inputFormat: details.inputFormat, outputFormat: details.outputFormat, constraints: details.constraints,
     difficulty: details.difficulty.trim().toLowerCase(), tags, timeMs, memoryMiB, marks,
-    starters: Object.fromEntries(Object.entries(starters).map(([language, source]) => [languageCodes[language as keyof typeof languageCodes], source])),
+    starters: filteredStarters,
     ...(evaluation.markingNotes.trim() ? { markingNotes: evaluation.markingNotes } : {}),
-    comparison: { mode: evaluation.comparison },
+    comparison: evaluation.comparison === 'float' ? { mode: 'float' as const, absTol, relTol } : { mode: evaluation.comparison },
     ...(evaluation.countPublic ? { countPublic: evaluation.countPublic === 'yes' } : {}),
     ...(evaluation.stopOnFailure ? { stopOnFailure: evaluation.stopOnFailure === 'yes' } : {}),
     ...(executionPercent !== undefined ? { executionPercent, aiPercent } : {}),
@@ -38,6 +57,104 @@ function object(value: unknown): Record<string, unknown> {
 function positiveVersion(row: Record<string, unknown>) {
   if (!Number.isSafeInteger(row.version) || Number(row.version) < 1) throw new ApiError('The service returned an unsupported version.', 502, 'INVALID_RESPONSE')
   return Number(row.version)
+}
+
+
+export type TeacherLanguage = 'python' | 'cpp' | 'javascript'
+
+export type TeacherSettings = {
+  enabledLanguages: TeacherLanguage[]
+  maxTimeMs: number
+  maxMemoryMiB: number
+  aiEnabled: boolean
+}
+
+const teacherLanguageCodes: TeacherLanguage[] = ['python', 'cpp', 'javascript']
+
+export function parseTeacherSettings(value: unknown): TeacherSettings {
+  const row = object(value)
+
+  if (
+    !Array.isArray(row.enabledLanguages)
+    || !row.enabledLanguages.every((language) =>
+      typeof language === 'string' && teacherLanguageCodes.includes(language as TeacherLanguage))
+    || new Set(row.enabledLanguages).size !== row.enabledLanguages.length
+    || !Number.isSafeInteger(row.maxTimeMs) || Number(row.maxTimeMs) < 1
+    || !Number.isSafeInteger(row.maxMemoryMiB) || Number(row.maxMemoryMiB) < 1
+    || typeof row.aiEnabled !== 'boolean'
+  ) {
+    throw new ApiError('The service returned unsupported Teacher settings.', 502, 'INVALID_RESPONSE')
+  }
+
+  return {
+    enabledLanguages: row.enabledLanguages as TeacherLanguage[],
+    maxTimeMs: Number(row.maxTimeMs),
+    maxMemoryMiB: Number(row.maxMemoryMiB),
+    aiEnabled: row.aiEnabled,
+  }
+}
+
+export async function loadTeacherSettings(signal?: AbortSignal): Promise<TeacherSettings> {
+  return parseTeacherSettings(await apiGet('/teacher/settings', signal))
+}
+
+export type TeacherPublishedProblem = {
+  versionId: string
+  problemId: string
+  title: string
+  difficulty: string
+}
+
+export function parseTeacherPublishedProblem(value: unknown): TeacherPublishedProblem {
+  const row = object(value)
+
+  if (
+    typeof row.versionId !== 'string' || !row.versionId
+    || typeof row.problemId !== 'string' || !row.problemId
+    || typeof row.title !== 'string' || !row.title
+    || typeof row.difficulty !== 'string' || !row.difficulty
+  ) {
+    throw new ApiError('The service returned an unsupported published problem.', 502, 'INVALID_RESPONSE')
+  }
+
+  return {
+    versionId: row.versionId,
+    problemId: row.problemId,
+    title: row.title,
+    difficulty: row.difficulty,
+  }
+}
+
+export async function loadTeacherPublishedProblems(signal?: AbortSignal): Promise<TeacherPublishedProblem[]> {
+  const items: TeacherPublishedProblem[] = []
+  const seenCursors = new Set<string>()
+  let cursor = ''
+
+  for (let page = 0; page < 100; page += 1) {
+    const query = new URLSearchParams({ limit: '100' })
+    if (cursor) query.set('cursor', cursor)
+
+    const envelope = object(await apiGet(`/teacher/published-problems?${query}`, signal))
+
+    if (!Array.isArray(envelope.items)) {
+      throw new ApiError('The service returned an unsupported published-problems page.', 502, 'INVALID_RESPONSE')
+    }
+
+    items.push(...envelope.items.map(parseTeacherPublishedProblem))
+
+    if (envelope.nextCursor === null || envelope.nextCursor === undefined || envelope.nextCursor === '') {
+      return items
+    }
+
+    if (typeof envelope.nextCursor !== 'string' || seenCursors.has(envelope.nextCursor)) {
+      throw new ApiError('The service returned an invalid published-problems cursor.', 502, 'INVALID_RESPONSE')
+    }
+
+    seenCursors.add(envelope.nextCursor)
+    cursor = envelope.nextCursor
+  }
+
+  throw new ApiError('Too many published problem pages were returned. Narrow the list and try again.', 502, 'INVALID_RESPONSE')
 }
 
 export type TeacherAiInputDecision = 'public' | 'hidden' | 'reject'
@@ -168,4 +285,13 @@ export async function loadTeacherProblemCoverage(problemId: string, signal?: Abo
     hasPublicScoringCase: publicCases.some((item) => item.weight > 0),
     complete: !cursor,
   }
+}
+
+
+export async function saveTeacherTestDraft(payload: Record<string, unknown>, current?: { id: string; version: number }) {
+  const row = object(current
+    ? await apiPatch(`/teacher/tests/${encodeURIComponent(current.id)}`, { ...payload, version: current.version })
+    : await apiPost('/teacher/tests', payload))
+  if (typeof row.id !== 'string' || !row.id || (current && row.id !== current.id)) throw new ApiError('The service returned an unsupported test receipt.', 502, 'INVALID_RESPONSE')
+  return { id: row.id, version: positiveVersion(row) }
 }

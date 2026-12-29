@@ -1,8 +1,8 @@
 import DOMPurify from 'dompurify'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client'
-import { buildProblemPayload, createTeacherProblem } from '../../api/teacherAuthoring'
+import { buildProblemPayload, createTeacherProblem, loadTeacherSettings, type TeacherLanguage, type TeacherSettings } from '../../api/teacherAuthoring'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
@@ -32,8 +32,14 @@ const wizardSteps = [
   { title: 'Problem Details', description: 'Add the core description and input/output details for your problem.' },
   { title: 'Evaluation Settings', description: 'Set limits, marks, comparison behavior, and judging weights.' },
   { title: 'Starter Code', description: 'Provide starter code for the supported programming languages.' },
-  { title: 'Review', description: 'Review the configuration before backend saving and publication are available.' },
+  { title: 'Review', description: 'Review the draft configuration before saving it to the Teacher service. Verification and publication are separate steps.' },
 ] as const
+
+const teacherLanguageCodes: Record<(typeof starterLanguages)[number], TeacherLanguage> = {
+  Python: 'python',
+  'C++': 'cpp',
+  JavaScript: 'javascript',
+}
 
 function getDraftStorage() {
   try {
@@ -55,11 +61,41 @@ export function CreateProblemPage() {
   const [statementView, setStatementView] = useState<StatementMode>('write')
   const [evaluation, setEvaluation] = useState<ProblemEvaluationDraft>({ ...emptyProblemEvaluationDraft })
   const [starters, setStarters] = useState<ProblemStarterDraft>({ ...emptyProblemStarterDraft })
+  const saveLock = useRef(false)
   const [saving, setSaving] = useState(false)
   const [saveMessage, setSaveMessage] = useState('')
+  const [settings, setSettings] = useState<TeacherSettings | null>(null)
+  const [settingsLoading, setSettingsLoading] = useState(true)
+  const [settingsError, setSettingsError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    loadTeacherSettings(controller.signal)
+      .then(setSettings)
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setSettingsError(error instanceof ApiError ? error.message : 'Could not load Teacher platform settings.')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSettingsLoading(false)
+      })
+
+    return () => controller.abort()
+  }, [])
+
   const currentStep = wizardSteps[currentStepIndex]
   const isFirstStep = currentStepIndex === 0
   const isLastStep = currentStepIndex === wizardSteps.length - 1
+  const enabledStarterLanguages = settings
+    ? starterLanguages.filter((language) => settings.enabledLanguages.includes(teacherLanguageCodes[language]))
+    : []
+  const payloadPreview = useMemo(
+    () => settings ? buildProblemPayload(problemDetails, evaluation, starters, settings) : null,
+    [settings, problemDetails, evaluation, starters],
+  )
+  const submittedPayload = payloadPreview && 'value' in payloadPreview ? payloadPreview.value : null
 
   const statementPreview = useMemo(
     () => renderMarkdownPreview(problemDetails.statementMarkdown, (html) => DOMPurify.sanitize(html)),
@@ -100,15 +136,24 @@ export function CreateProblemPage() {
   }
 
   async function saveProblemDraft() {
-    const built = buildProblemPayload(problemDetails, evaluation, starters)
+    if (saveLock.current) return
+    if (settingsLoading) {
+      setSaveMessage('Teacher platform settings are still loading. Wait for them to load before creating the draft.')
+      return
+    }
+    if (!settings) {
+      setSaveMessage(`Teacher platform settings are unavailable. Draft creation is disabled.${settingsError ? ` ${settingsError}` : ''}`)
+      return
+    }
+    const built = buildProblemPayload(problemDetails, evaluation, starters, settings)
     if ('error' in built) { setSaveMessage(built.error ?? 'Complete the required problem configuration.'); return }
-    setSaving(true); setSaveMessage('')
+    saveLock.current = true; setSaving(true); setSaveMessage('')
     try {
       const created = await createTeacherProblem(built.value)
       navigate(`/teacher/problems/${encodeURIComponent(created.id)}/edit`, { state: { version: created.version } })
     } catch (error) {
       setSaveMessage(error instanceof ApiError ? error.message : 'The service could not create the problem draft.')
-    } finally { setSaving(false) }
+    } finally { saveLock.current = false; setSaving(false) }
   }
 
   return (
@@ -326,13 +371,14 @@ export function CreateProblemPage() {
           ) : null}
           {currentStepIndex === 1 ? (
             <div className="problem-configuration-content">
-              <p className="form-field__message">Limits, marks and scoring weights are editable configuration only. Values are not checked against server policy here.</p>
+              <PlatformSettingsNotice error={settingsError} loading={settingsLoading} settings={settings} />
+              <p className="form-field__message">Time and memory limits are checked against the displayed platform maximums when you save. Marks and scoring weights are validated before submission.</p>
               <div className="problem-details-grid__pair">
                 <FormField id="problem-time-ms" label="Time limit (ms)">
-                  <input id="problem-time-ms" min="1" onChange={(event) => updateEvaluation('timeMs', event.currentTarget.value)} type="number" value={evaluation.timeMs} />
+                  <input id="problem-time-ms" max={settings?.maxTimeMs} min="1" onChange={(event) => updateEvaluation('timeMs', event.currentTarget.value)} type="number" value={evaluation.timeMs} />
                 </FormField>
                 <FormField id="problem-memory-mib" label="Memory limit (MiB)">
-                  <input id="problem-memory-mib" min="1" onChange={(event) => updateEvaluation('memoryMiB', event.currentTarget.value)} type="number" value={evaluation.memoryMiB} />
+                  <input id="problem-memory-mib" max={settings?.maxMemoryMiB} min="1" onChange={(event) => updateEvaluation('memoryMiB', event.currentTarget.value)} type="number" value={evaluation.memoryMiB} />
                 </FormField>
               </div>
               <div className="problem-details-grid__pair">
@@ -352,7 +398,7 @@ export function CreateProblemPage() {
                   </select>
                 </FormField>
               </div>
-              {evaluation.comparison === 'float' ? <p className="problem-review-notice" role="status">Floating-point tolerance field shape remains unresolved. No tolerance value is assumed by this form.</p> : null}
+              {evaluation.comparison === 'float' ? <div className="problem-details-grid__pair"><FormField id="absolute-tolerance" label="Absolute tolerance"><input id="absolute-tolerance" type="number" min="0" max="1" step="any" value={evaluation.absTol ?? ''} onChange={(event) => updateEvaluation('absTol', event.currentTarget.value)} /></FormField><FormField id="relative-tolerance" label="Relative tolerance"><input id="relative-tolerance" type="number" min="0" max="1" step="any" value={evaluation.relTol ?? ''} onChange={(event) => updateEvaluation('relTol', event.currentTarget.value)} /></FormField></div> : null}
               <FormField id="problem-marking-notes" label="Marking notes">
                 <textarea id="problem-marking-notes" onChange={(event) => updateEvaluation('markingNotes', event.currentTarget.value)} rows={4} value={evaluation.markingNotes} />
               </FormField>
@@ -368,27 +414,36 @@ export function CreateProblemPage() {
                   </select>
                 </FormField>
               </div>
-              <div className="problem-details-grid__pair">
-                <FormField id="problem-execution-percent" label="Execution score weight (%)">
-                  <input id="problem-execution-percent" max="100" min="0" onChange={(event) => updateEvaluation('executionPercent', event.currentTarget.value)} type="number" value={evaluation.executionPercent} />
-                </FormField>
-                <FormField id="problem-ai-percent" label="AI score weight (%)">
-                  <input id="problem-ai-percent" max="100" min="0" onChange={(event) => updateEvaluation('aiPercent', event.currentTarget.value)} type="number" value={evaluation.aiPercent} />
-                </FormField>
-              </div>
-              {evaluation.executionPercent || evaluation.aiPercent ? (
+              {settings?.aiEnabled ? <>
+                <div className="problem-details-grid__pair">
+                  <FormField id="problem-execution-percent" label="Execution score weight (%)">
+                    <input id="problem-execution-percent" max="100" min="0" onChange={(event) => updateEvaluation('executionPercent', event.currentTarget.value)} type="number" value={evaluation.executionPercent} />
+                  </FormField>
+                  <FormField id="problem-ai-percent" label="AI score weight (%)">
+                    <input id="problem-ai-percent" max="100" min="0" onChange={(event) => updateEvaluation('aiPercent', event.currentTarget.value)} type="number" value={evaluation.aiPercent} />
+                  </FormField>
+                </div>
+                {evaluation.executionPercent || evaluation.aiPercent ? (
                 <p className={`problem-weight-status${doJudgeWeightsSumTo100(evaluation.executionPercent, evaluation.aiPercent) ? '' : ' problem-weight-status--incomplete'}`} role="status">
                   {doJudgeWeightsSumTo100(evaluation.executionPercent, evaluation.aiPercent)
                     ? 'The entered weights total 100%.'
                     : 'Enter both weights so they total 100%. No default weighting is assumed.'}
                 </p>
-              ) : <p className="form-field__message">Execution and AI weights must total 100%; no illustrative weighting is prefilled.</p>}
+                ) : <p className="form-field__message">Execution and AI weights must total 100%; no illustrative weighting is prefilled.</p>}
+              </> : settings?.aiEnabled === false ? <>
+                <p className="problem-review-notice" role="status">AI scoring is disabled by platform settings. This draft will use execution scoring at 100% and AI scoring at 0%.</p>
+                <FormField id="problem-execution-percent" label="Execution score weight (%)">
+                  <input disabled id="problem-execution-percent" max="100" min="0" type="number" value="100" />
+                </FormField>
+              </> : <p className="form-field__message">Load platform settings to view scoring controls.</p>}
             </div>
           ) : null}
           {currentStepIndex === 2 ? (
             <div className="problem-configuration-content">
-              <p className="form-field__message">Starter code remains in this page until backend persistence is integrated.</p>
-              {starterLanguages.map((language) => (
+              <PlatformSettingsNotice error={settingsError} loading={settingsLoading} settings={settings} />
+              <p className="form-field__message">Starter code is included when this draft is saved to the Teacher service.</p>
+              {settings && enabledStarterLanguages.length === 0 ? <p className="problem-review-notice" role="status">No starter-code languages are currently enabled by platform settings.</p> : null}
+              {enabledStarterLanguages.map((language) => (
                 <FormField id={`starter-${language.toLowerCase().replaceAll('+', 'p')}`} key={language} label={`${language} starter code`}>
                   <textarea
                     className="problem-starter-editor"
@@ -406,6 +461,14 @@ export function CreateProblemPage() {
           {currentStepIndex === 3 ? (
             <div className="problem-configuration-content">
               <p className="problem-review-notice" role="status">Creating a draft submits these values to your authenticated Teacher service. Verification and publication are separate steps.</p>
+              <PlatformSettingsNotice error={settingsError} loading={settingsLoading} settings={settings} />
+              {settings ? <ReviewSection title="Platform settings">
+                <ReviewValue label="Maximum time limit (ms)" value={String(settings.maxTimeMs)} />
+                <ReviewValue label="Maximum memory limit (MiB)" value={String(settings.maxMemoryMiB)} />
+                <ReviewValue label="Enabled starter-code languages" value={enabledStarterLanguages.join(', ')} />
+                <ReviewValue label="AI scoring" value={settings.aiEnabled ? 'Enabled' : 'Disabled'} />
+              </ReviewSection> : null}
+              {payloadPreview && 'error' in payloadPreview ? <p className="form-field__message" role="status">The current form values do not yet produce a valid draft payload: {payloadPreview.error}</p> : null}
               <ReviewSection title="Problem details">
                 <ReviewValue label="Title" value={problemDetails.title} />
                 <ReviewValue label="Difficulty" value={problemDetails.difficulty} />
@@ -416,21 +479,23 @@ export function CreateProblemPage() {
                 <ReviewValue label="Constraints" value={problemDetails.constraints} />
               </ReviewSection>
               <ReviewSection title="Evaluation settings">
-                <ReviewValue label="Time limit (ms)" value={evaluation.timeMs} />
-                <ReviewValue label="Memory limit (MiB)" value={evaluation.memoryMiB} />
+                <ReviewValue label="Time limit (ms)" value={String(submittedPayload?.timeMs ?? evaluation.timeMs)} />
+                <ReviewValue label="Memory limit (MiB)" value={String(submittedPayload?.memoryMiB ?? evaluation.memoryMiB)} />
                 <ReviewValue label="Marks" value={evaluation.marks} />
                 <ReviewValue label="Marking notes" value={evaluation.markingNotes} />
-                <ReviewValue label="Comparison" value={evaluation.comparison} />
+                <ReviewValue label="Comparison" value={evaluation.comparison} />{evaluation.comparison === 'float' ? <><ReviewValue label="Absolute tolerance" value={evaluation.absTol ?? ''} /><ReviewValue label="Relative tolerance" value={evaluation.relTol ?? ''} /></> : null}
                 <ReviewValue label="Public cases counted" value={evaluation.countPublic} />
                 <ReviewValue label="Stop on failure" value={evaluation.stopOnFailure} />
-                <ReviewValue label="Execution weight (%)" value={evaluation.executionPercent} />
-                <ReviewValue label="AI weight (%)" value={evaluation.aiPercent} />
+                <ReviewValue label="Execution weight (%)" value={settings?.aiEnabled === false ? '100' : submittedPayload?.executionPercent === undefined ? evaluation.executionPercent || 'Not included' : String(submittedPayload.executionPercent)} />
+                <ReviewValue label="AI weight (%)" value={settings?.aiEnabled === false ? '0' : submittedPayload?.aiPercent === undefined ? evaluation.aiPercent || 'Not included' : String(submittedPayload.aiPercent)} />
               </ReviewSection>
               <ReviewSection title="Starter code">
-                {starterLanguages.map((language) => <ReviewValue key={language} label={language} value={starters[language]} />)}
+                {settings && enabledStarterLanguages.length > 0
+                  ? enabledStarterLanguages.map((language) => <ReviewValue key={language} label={language} value={String(submittedPayload?.starters[teacherLanguageCodes[language]] ?? starters[language])} />)
+                  : settings ? <ReviewValue label="Starter code" value="No enabled languages" /> : null}
               </ReviewSection>
               {saveMessage ? <p className="admin-error-notice" role="alert">{saveMessage}</p> : null}
-              <Button disabled={saving} onClick={() => void saveProblemDraft()} type="button">{saving ? 'Creating draft…' : 'Create problem draft'}</Button>
+              <Button disabled={saving || settingsLoading || !settings} onClick={() => void saveProblemDraft()} type="button">{saving ? 'Creating draft…' : 'Create problem draft'}</Button>
             </div>
           ) : null}
         </section>
@@ -459,6 +524,16 @@ export function CreateProblemPage() {
 
 function ReviewSection({ title, children }: { title: string; children: ReactNode }) {
   return <section className="problem-review-section"><h3>{title}</h3><dl>{children}</dl></section>
+}
+
+function PlatformSettingsNotice({ loading, error, settings }: { loading: boolean; error: string; settings: TeacherSettings | null }) {
+  if (loading) return <p className="teacher-integration-notice" role="status">Loading Teacher platform settings. Draft creation will remain disabled until settings are available.</p>
+  if (!settings) return <p className="admin-error-notice" role="alert">Could not load Teacher platform settings{error ? `: ${error}` : '.'} Draft creation is disabled until the settings service is available.</p>
+
+  const enabledLanguageNames = starterLanguages.filter((language) => settings.enabledLanguages.includes(teacherLanguageCodes[language]))
+  return <p className="teacher-integration-notice" role="status">
+    Platform maximums: {settings.maxTimeMs} ms and {settings.maxMemoryMiB} MiB. Enabled languages: {enabledLanguageNames.join(', ') || 'none'}. AI scoring: {settings.aiEnabled ? 'enabled' : 'disabled'}.
+  </p>
 }
 
 function ReviewValue({ label, value }: { label: string; value: string }) {
