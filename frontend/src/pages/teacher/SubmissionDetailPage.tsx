@@ -16,7 +16,6 @@ export function SubmissionDetailPage() {
   const [score, setScore] = useState('')
   const [feedback, setFeedback] = useState('')
   const [reason, setReason] = useState('')
-  const [targetVersion, setTargetVersion] = useState('')
   const [rejudgeReason, setRejudgeReason] = useState('')
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
@@ -50,10 +49,10 @@ export function SubmissionDetailPage() {
   async function requestRejudge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!item || rejudging) return
-    if (!rejudgeReason.trim() || !targetVersion.trim()) { setMessage('Enter the rejudge reason and the exact published problem version ID.'); return }
+    if (!rejudgeReason.trim()) { setMessage('Enter a reason before requesting a rejudge.'); return }
     setRejudging(true); setMessage('')
     try {
-      const receipt = await requestTeacherRejudge(item.id, { reason: rejudgeReason, targetVersion })
+      const receipt = await requestTeacherRejudge(item.id, { reason: rejudgeReason, targetVersion: item.publishedVersionId })
       setMessage(`Rejudge accepted by the service: ${receipt.state}. Execution availability and eligibility are enforced by the backend.`)
       resource.refresh()
     } catch (error) { setMessage(error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'The service did not accept the rejudge request.') }
@@ -81,7 +80,7 @@ export function SubmissionDetailPage() {
         </>}
       </Card> : null}
       <Card className="submission-detail-card submission-actions-card"><div className="submission-section-heading"><h2>Teacher actions</h2><p>Grade changes are versioned and validated by the backend. The backend validates any score against the problem marks.</p></div>
-        <form className="submission-override-placeholder" onSubmit={(event) => void requestRejudge(event)}><FormField id="submission-rejudge-target" label="Published problem version ID" hint="The submission detail response does not include the pinned version ID. Enter the exact ID from the authorized test configuration."><input id="submission-rejudge-target" onChange={(event) => setTargetVersion(event.currentTarget.value)} value={targetVersion} /></FormField><FormField id="submission-rejudge-reason" label="Reason for rejudge"><textarea id="submission-rejudge-reason" onChange={(event) => setRejudgeReason(event.currentTarget.value)} rows={3} value={rejudgeReason} /></FormField><Button disabled={rejudging || item.state !== 'succeeded' || !targetVersion.trim() || !rejudgeReason.trim()} type="submit">{rejudging ? 'Requesting…' : 'Request rejudge'}</Button>{item.rejudge ? <p className="form-field__message" role="status">Latest rejudge: {item.rejudge.state}{item.rejudge.verdict ? ` · ${item.rejudge.verdict}` : ''}</p> : null}</form>
+        <form className="submission-override-placeholder" onSubmit={(event) => void requestRejudge(event)}><p className="form-field__message">Pinned published problem version: <code>{item.publishedVersionId}</code></p><FormField id="submission-rejudge-reason" label="Reason for rejudge"><textarea id="submission-rejudge-reason" onChange={(event) => setRejudgeReason(event.currentTarget.value)} rows={3} value={rejudgeReason} /></FormField><Button disabled={rejudging || item.state !== 'succeeded' || !rejudgeReason.trim()} type="submit">{rejudging ? 'Requesting…' : 'Request rejudge'}</Button>{item.rejudge ? <p className="form-field__message" role="status">Latest rejudge: {item.rejudge.state}{item.rejudge.verdict ? ` · ${item.rejudge.verdict}` : ''}</p> : null}</form>
         <form className="submission-override-placeholder" onSubmit={saveGrade}>
           <FormField id="submission-score-override" label="Score (optional)" hint="The server validates the score against the problem's marks."><input id="submission-score-override" min="0" onChange={(event) => setScore(event.currentTarget.value)} step="any" type="number" value={score} /></FormField>
           <FormField id="submission-feedback" label="Teacher feedback"><textarea id="submission-feedback" onChange={(event) => setFeedback(event.currentTarget.value)} rows={4} value={feedback} /></FormField>

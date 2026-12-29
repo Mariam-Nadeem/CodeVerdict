@@ -564,6 +564,27 @@
   gap: 0.75rem;
 }
 
+.submission-rejudge-action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.submission-rejudge-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.submission-override-placeholder .submission-rejudge-confirm input {
+  width: 1rem;
+  min-height: 1rem;
+  margin-top: 0.15rem;
+  accent-color: var(--color-accent-strong);
+}
+
 .submission-actions-card .ui-button:disabled {
   cursor: not-allowed;
   opacity: 0.62;
