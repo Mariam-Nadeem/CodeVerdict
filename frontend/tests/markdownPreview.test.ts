@@ -56,6 +56,19 @@ describe('Markdown preview rendering', () => {
     assert.match(result, /<p>Safe paragraph<\/p>/)
   })
 
+  it('passes nested-form template-expression payloads through the sanitizer boundary', () => {
+    const payload = '<form><input name="x">{{7*7}}</form>\n\nSafe **Markdown**'
+    let received = ''
+    const result = renderMarkdownPreview(payload, (html) => {
+      received = html
+      return html.replace(/<form>[\s\S]*?<\/form>/g, '')
+    })
+
+    assert.match(received, /<form>[\s\S]*\{\{7\*7\}\}[\s\S]*<\/form>/)
+    assert.doesNotMatch(result, /<form>|<input|\{\{7\*7\}\}/)
+    assert.match(result, /<strong>Markdown<\/strong>/)
+  })
+
   it('switches between editor and read-only preview models without changing the Markdown source', () => {
     const source = '# Keep this source\n\n**bold** text'
     const renderedHtml = '<h1>Keep this source</h1><p><strong>bold</strong> text</p>'
