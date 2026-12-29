@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEventHandler } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ApiError } from '../../api/client'
+import { authErrorFeedback, authSubmissionState, type AuthOperation } from './authFeedbackModel'
 import { runAuthRequestAndRefresh, type SessionState } from '../../auth/session'
 import type { AuthFieldErrors, AuthValidator } from './authValidation'
 import type { AuthFeedbackState } from './AuthFeedback'
@@ -12,28 +12,8 @@ export type AuthRequestCompletion = (session: SessionState) => {
   redirectTo?: string
 } | void
 
-function errorFeedback(error: unknown): AuthFeedbackState {
-  if (error instanceof ApiError) {
-    if (error.status === 0 || error.status >= 500) {
-      return { tone: 'unavailable', message: error.message }
-    }
-    if (error.status === 429) {
-      const retryAfterSeconds = error.retryAfter && /^\d+$/.test(error.retryAfter)
-        ? Number(error.retryAfter)
-        : null
-      return {
-        tone: 'error',
-        message: retryAfterSeconds
-          ? `Too many attempts. Try again in ${retryAfterSeconds} seconds.`
-          : 'Too many attempts. Please wait before trying again.',
-      }
-    }
-    return { tone: 'error', message: error.message }
-  }
-  return { tone: 'error', message: 'The request could not be completed. Please try again.' }
-}
-
 export function useAuthRequest(
+  operation: AuthOperation,
   validate: AuthValidator,
   request: AuthRequest,
   successMessage: string,
@@ -44,6 +24,8 @@ export function useAuthRequest(
   const [errors, setErrors] = useState<AuthFieldErrors>({})
   const [feedback, setFeedback] = useState<AuthFeedbackState | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [completed, setCompleted] = useState(false)
+  const completedRef = useRef(false)
   const requestInProgress = useRef(false)
   const mounted = useRef(false)
   const controllerRef = useRef<AbortController | null>(null)
@@ -58,7 +40,7 @@ export function useAuthRequest(
 
   const onSubmit: FormEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault()
-    if (requestInProgress.current) return
+    if (requestInProgress.current || completedRef.current) return
 
     const values: Record<string, string> = {}
     new FormData(event.currentTarget).forEach((value, key) => {
@@ -79,8 +61,20 @@ export function useAuthRequest(
     setIsSubmitting(true)
     setFeedback({ tone: 'loading', message: 'Contacting CodeVerdict securely…' })
     try {
-      const session = await runAuthRequestAndRefresh(() => request(values, controller.signal), refresh)
-      const completion = onComplete?.(session)
+      let completion: ReturnType<AuthRequestCompletion> = undefined
+      if (onComplete) {
+        const session = await runAuthRequestAndRefresh(() => request(values, controller.signal), refresh)
+        if (!mounted.current) return
+        completion = onComplete(session)
+      } else {
+        await request(values, controller.signal)
+      }
+      if (!mounted.current) return
+      if (authSubmissionState(operation, true) === 'complete') {
+        completedRef.current = true
+        setCompleted(true)
+        void refresh()
+      }
       if (completion?.redirectTo) {
         navigate(completion.redirectTo, { replace: true })
         return
@@ -88,7 +82,7 @@ export function useAuthRequest(
       setFeedback({ tone: 'success', message: completion?.message ?? successMessage })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      if (mounted.current) setFeedback(errorFeedback(error))
+      if (mounted.current) setFeedback(authErrorFeedback(error, operation))
     } finally {
       requestInProgress.current = false
       controllerRef.current = null
@@ -97,8 +91,8 @@ export function useAuthRequest(
   }
 
   const clearFeedback = () => {
-    if (!requestInProgress.current) setFeedback(null)
+    if (!requestInProgress.current && !completedRef.current) setFeedback(null)
   }
 
-  return { errors, feedback, isSubmitting, onSubmit, clearFeedback }
+  return { completed, errors, feedback, isSubmitting, onSubmit, clearFeedback }
 }

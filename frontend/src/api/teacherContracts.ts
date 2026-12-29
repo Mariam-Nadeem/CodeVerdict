@@ -32,6 +32,8 @@ export type TeacherProblemDetail = Omit<TeacherProblemSummary, 'status'> & { sta
   timeMs: number; memoryMiB: number; marks: number
   reference: { id: string; language: string; source: string } | null
   countPublic: boolean
+  starters: Record<string, string>; markingNotes: string; comparison: { mode: 'exact' | 'tokens' | 'trimTrailing' | 'float'; absTol?: number; relTol?: number }
+  stopOnFailure: boolean; executionPercent: number; aiPercent: number
 }
 export function parseTeacherProblemDetail(value: unknown): TeacherProblemDetail {
   const row = object(value)
@@ -46,17 +48,21 @@ export function parseTeacherProblemDetail(value: unknown): TeacherProblemDetail 
     reference = { id: text(item.id), language: text(item.language), source: text(item.source) }
   }
   if (typeof row.countPublic !== 'boolean') throw new Error('The problem scoring response is unsupported.')
-  return { ...summary, statementMarkdown: row.statementMarkdown, inputFormat: row.inputFormat, outputFormat: row.outputFormat, constraints: row.constraints, timeMs: row.timeMs, memoryMiB: row.memoryMiB, marks: row.marks, reference, countPublic: row.countPublic }
+  const starters = object(row.starters), comparison = object(row.comparison)
+  if (Object.entries(starters).some(([key, value]) => !['python', 'cpp', 'javascript'].includes(key) || typeof value !== 'string') || !['exact', 'tokens', 'trimTrailing', 'float'].includes(String(comparison.mode)) || typeof row.stopOnFailure !== 'boolean' || typeof row.executionPercent !== 'number' || typeof row.aiPercent !== 'number' || !Number.isFinite(row.executionPercent) || !Number.isFinite(row.aiPercent) || row.executionPercent < 0 || row.aiPercent < 0 || row.executionPercent + row.aiPercent !== 100) throw new Error('The problem evaluation configuration is unsupported.')
+  if (comparison.mode === 'float' && (![comparison.absTol, comparison.relTol].every((value) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1) || Number(comparison.absTol) + Number(comparison.relTol) === 0)) throw new Error('The problem tolerances are unsupported.')
+  return { ...summary, starters: starters as Record<string, string>, markingNotes: text(row.markingNotes), comparison: comparison as TeacherProblemDetail['comparison'], stopOnFailure: row.stopOnFailure, executionPercent: row.executionPercent, aiPercent: row.aiPercent, statementMarkdown: row.statementMarkdown, inputFormat: row.inputFormat, outputFormat: row.outputFormat, constraints: row.constraints, timeMs: row.timeMs, memoryMiB: row.memoryMiB, marks: row.marks, reference, countPublic: row.countPublic }
 }
 
 export type TeacherTestRecord = {
-  id: string; version: number; title: string; status: 'Draft'; opensAt: string; closesAt: string
+  id: string; version: number; title: string; status: 'Draft' | 'Published' | 'Results released'; opensAt: string; closesAt: string
   joinMode: 'Assigned' | 'Code' | 'Both'; resultsReleased: boolean; standingsReleased: boolean
 }
 export function parseTeacherTestSummary(value: unknown): Omit<TeacherTestRecord, 'joinMode' | 'resultsReleased' | 'standingsReleased'> {
   const row = object(value)
-  if (row.status !== 'draft') throw new Error('The service returned an unsupported test lifecycle state.')
-  return { id: text(row.id), version: count(row.version), title: text(row.title), status: 'Draft', opensAt: text(row.opensAt), closesAt: text(row.closesAt) }
+  const statuses = { draft: 'Draft', published: 'Published', resultsReleased: 'Results released' } as const
+  if (typeof row.status !== 'string' || !(row.status in statuses)) throw new Error('The service returned an unsupported test lifecycle state.')
+  return { id: text(row.id), version: count(row.version), title: text(row.title), status: statuses[row.status as keyof typeof statuses], opensAt: text(row.opensAt), closesAt: text(row.closesAt) }
 }
 
 export function parseTeacherTestDetail(value: unknown): TeacherTestRecord {

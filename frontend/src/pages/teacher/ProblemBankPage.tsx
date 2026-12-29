@@ -126,6 +126,7 @@ export function ProblemBankPage() {
             ) : null}
           </div> : null
         )}
+        {cursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor('')} type="button">First page</button> : null}
         {problemPage.state.status === 'loaded' && problemPage.state.data.nextCursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor(problemPage.state.status === 'loaded' ? problemPage.state.data.nextCursor ?? '' : '')} type="button">Next page</button> : null}
       </Card>
     </div>

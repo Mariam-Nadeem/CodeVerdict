@@ -344,6 +344,14 @@
   font-weight: 650;
 }
 
+.problem-table__title small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
 .problem-status {
   display: inline-flex;
   align-items: center;
@@ -562,6 +570,27 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+.submission-rejudge-action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.submission-rejudge-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+.submission-override-placeholder .submission-rejudge-confirm input {
+  width: 1rem;
+  min-height: 1rem;
+  margin-top: 0.15rem;
+  accent-color: var(--color-accent-strong);
 }
 
 .submission-actions-card .ui-button:disabled {
@@ -948,6 +977,18 @@
   border-radius: 50%;
   background: var(--color-accent-strong);
   box-shadow: 0 0 0 0.22rem var(--color-surface-muted);
+}
+
+.admin-health-indicator--ok {
+  background: var(--lavender-dusk-violet);
+}
+
+.admin-health-indicator--degraded {
+  background: var(--lavender-dusk-lilac);
+}
+
+.admin-health-indicator--unavailable {
+  background: var(--lavender-dusk-ink);
 }
 
 .admin-overview-metrics {

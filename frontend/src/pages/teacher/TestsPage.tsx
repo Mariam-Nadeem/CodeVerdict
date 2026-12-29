@@ -37,7 +37,7 @@ export function TestsPage() {
       />
 
       <Card className="teacher-tests-card">
-        <div className="teacher-integration-notice" role="status">Test summaries and settings are loaded from the authenticated Teacher APIs. This backend currently exposes drafts only; publication is blocked until verified execution is available.</div>
+        <div className="teacher-integration-notice" role="status">Test summaries and settings are loaded from the authenticated Teacher APIs. Lifecycle and release states are reported by the service; publication remains server-validated. Filters apply to the current page.</div>
         <div className="teacher-tests-toolbar">
           <div className="problem-bank-toolbar__heading">
             <h2>Test list</h2>
@@ -94,7 +94,7 @@ export function TestsPage() {
               ))}</tbody>
             </table>
           </div>
-        ) : (
+        ) : testPage.state.status === 'loaded' ? (
           <div className="problem-bank-empty" role="status">
             <span aria-hidden="true" className="problem-bank-empty__mark">CV</span>
             <h3>{hasFilters ? 'No matching tests' : 'Your test list is ready'}</h3>
@@ -103,7 +103,8 @@ export function TestsPage() {
               : 'The backend returned no test summaries for this account. No sample tests or statistics are shown.'}</p>
             {!hasFilters ? <Link className="text-link" to="/teacher/tests/new">Configure a test</Link> : null}
           </div>
-        )}
+        ) : null}
+        {cursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor('')} type="button">First page</button> : null}
         {testPage.state.status === 'loaded' && testPage.state.data.nextCursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor(testPage.state.status === 'loaded' ? testPage.state.data.nextCursor ?? '' : '')} type="button">Next page</button> : null}
       </Card>
     </div>

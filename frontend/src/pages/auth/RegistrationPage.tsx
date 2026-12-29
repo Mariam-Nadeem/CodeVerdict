@@ -8,6 +8,7 @@ import { emailError, matchingPasswordError, newPasswordError } from '../../compo
 
 export function RegistrationPage() {
   const form = useAuthRequest(
+    'register',
     (values) => ({
       email: emailError(values.email),
       password: newPasswordError(values.password),

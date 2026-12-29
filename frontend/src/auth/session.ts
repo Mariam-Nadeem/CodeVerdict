@@ -19,6 +19,10 @@ export async function runAuthRequestAndRefresh(
   return refresh()
 }
 
+export function signInPath(role: UserRole) {
+  return role === 'Admin' ? '/auth/admin-login' : '/auth/login'
+}
+
 export function dashboardHomePath(role: UserRole) {
   if (role === 'Admin') return '/admin/overview'
   if (role === 'Teacher') return '/teacher/problems'

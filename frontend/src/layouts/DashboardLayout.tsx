@@ -2,8 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router-dom'
 import { NavigationItem } from '../components/common/NavigationItem'
 import type { NavigationLink } from '../routes/navigation'
-import { useSession } from '../auth/session'
+import { signInPath, useSession } from '../auth/session'
 import { ApiError } from '../api/client'
+import { authErrorFeedback } from '../components/auth/authFeedbackModel'
 import { endSession } from '../api/authRequests'
 import { Button } from '../components/ui/Button'
 
@@ -34,7 +35,7 @@ export function DashboardLayout({
       await endSession()
       const session = await refresh()
       if (session.status === 'signedOut') {
-        navigate('/auth/login', { replace: true })
+        navigate(signInPath(role), { replace: true })
       } else if (session.status === 'authenticated') {
         setSignOutError('The server still reports an active session. Sign out could not be confirmed.')
       } else {
@@ -46,11 +47,11 @@ export function DashboardLayout({
       if (error instanceof ApiError && error.status === 401) {
         const session = await refresh()
         if (session.status === 'signedOut') {
-          navigate('/auth/login', { replace: true })
+          navigate(signInPath(role), { replace: true })
           return
         }
       }
-      setSignOutError(error instanceof ApiError ? error.message : 'Sign out could not be completed. Try again.')
+      setSignOutError(authErrorFeedback(error, 'logout').message)
     } finally {
       setIsSigningOut(false)
     }

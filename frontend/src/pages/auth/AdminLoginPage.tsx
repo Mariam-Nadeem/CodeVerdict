@@ -10,6 +10,7 @@ import { emailError, loginPasswordError } from '../../components/auth/authValida
 
 export function AdminLoginPage() {
   const form = useAuthRequest(
+    'adminLogin',
     (values) => ({ email: emailError(values.email), password: loginPasswordError(values.password) }),
     (values, signal) => createAdminSession({ email: values.email.trim(), password: values.password }, signal),
     '',

@@ -1,22 +1,21 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, apiDeleteWithBody, apiPatch, apiPost, apiPostForm } from '../../api/client'
 import { adminInvitationFailureMessage, createAdminInvitation, validateAdminInvitation } from '../../api/adminInvitations'
-import { parseAdminOverview, parseJudgingDiagnostics, parseServiceHealth } from '../../api/adminOverview'
-import { parseAuditEntry, parseManagedAccount, parseManagedProblem, parseMailRecord, parsePaged, parsePlatformSettings, type ManagedAccount, type PlatformSettings } from '../../api/adminContracts'
-import { useRemoteResource, type RemoteResource } from '../../api/useRemoteResource'
+import { loadServiceHealth, parseAdminOverview, parseJudgingDiagnostics, type JudgingDiagnostics, type ServiceHealthSnapshot } from '../../api/adminOverview'
+import { parseAdminSubmission, parseAdminTest, parseAuditEntry, parseManagedAccount, parseManagedProblem, parseMailRecord, parsePaged, parsePlatformSettings, type ManagedAccount, type PlatformSettings } from '../../api/adminContracts'
+import { useRemoteLoader, useRemoteResource, type RemoteResource } from '../../api/useRemoteResource'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 
-const emptyStateText = 'No authorized records are loaded. Backend integration is pending; no sample records or statistics are shown.'
 const parseAccountPage = (value: unknown) => parsePaged(value, parseManagedAccount)
 const parseProblemPage = (value: unknown) => parsePaged(value, parseManagedProblem)
 const parseAuditPage = (value: unknown) => parsePaged(value, parseAuditEntry)
 const parseMailPage = (value: unknown) => parsePaged(value, parseMailRecord)
 
 export function AdminOverviewPage() {
-  const { state: health } = useRemoteResource('/health', parseServiceHealth)
+  const { state: health } = useRemoteLoader('health', loadServiceHealth)
   const { state: summary } = useRemoteResource('/admin/dashboard', parseAdminOverview)
   const { state: judging } = useRemoteResource('/admin/judging', parseJudgingDiagnostics)
   return (
@@ -26,7 +25,7 @@ export function AdminOverviewPage() {
         <Card className="admin-card admin-overview-card">
           <div className="admin-section-heading"><h2>Application health</h2><p>GET /api/v1/health reports application availability.</p></div>
           <AdminResourceState state={health} />
-          {health.status === 'loaded' ? <p className="admin-health-value"><span aria-hidden="true" className="admin-health-indicator" />Application available</p> : null}
+          {health.status === 'loaded' ? <AdminHealthDetails snapshot={health.data} /> : null}
         </Card>
         <Card className="admin-card admin-overview-card">
           <div className="admin-section-heading"><h2>Platform summary</h2><p>Counts returned by the authenticated Admin dashboard API.</p></div>
@@ -35,19 +34,13 @@ export function AdminOverviewPage() {
             <div><dt>Accounts</dt><dd>{summary.data.accountCount}</dd></div>
             <div><dt>Mail records</dt><dd>{summary.data.mailCount}</dd></div>
             <div><dt>Problems</dt><dd>{summary.data.problemCount}</dd></div>
+            <div><dt>Judging</dt><dd>{summary.data.judgingStatus}</dd></div>
           </dl> : null}
         </Card>
         <Card className="admin-card admin-overview-card admin-overview-wide">
           <div className="admin-section-heading"><h2>Judging services</h2><p>Service checks available from the Admin monitoring API.</p></div>
           <AdminResourceState state={judging} />
-          {judging.status === 'loaded' ? <>
-            <p className="admin-integration-notice" role="status">Judging is currently reported as unavailable by the backend. The API does not return queue, worker or runner health results.</p>
-            <dl className="admin-overview-services">
-              <div><dt>Queue</dt><dd>Not available</dd></div>
-              <div><dt>Workers</dt><dd>Not available</dd></div>
-              <div><dt>Runner</dt><dd>Not available</dd></div>
-            </dl>
-          </> : null}
+          {judging.status === 'loaded' ? <AdminJudgingDetails diagnostics={judging.data} /> : null}
         </Card>
       </div>
     </div>
@@ -59,6 +52,32 @@ function AdminResourceState<T>({ state }: { state: RemoteResource<T> }) {
   if (state.status === 'unavailable') return <p className="admin-resource-state" role="status">Service unavailable: {state.message}</p>
   if (state.status === 'error') return <p className="admin-resource-state" role="alert">Unable to load service data: {state.message}</p>
   return null
+}
+
+function AdminHealthDetails({ snapshot }: { snapshot: ServiceHealthSnapshot }) {
+  const { health } = snapshot
+  return <>
+    <p className="admin-health-value"><span aria-hidden="true" className={`admin-health-indicator admin-health-indicator--${health.status}`} />Application status: {health.status}{snapshot.httpStatus === 503 ? ' · HTTP 503; service unavailable' : ''}</p>
+    <dl className="admin-overview-services">
+      <div><dt>Database</dt><dd>{health.database}</dd></div>
+      <div><dt>Queue</dt><dd>{health.queue}</dd></div>
+      <div><dt>Runner</dt><dd>{health.runner}</dd></div>
+    </dl>
+  </>
+}
+
+function AdminJudgingDetails({ diagnostics }: { diagnostics: JudgingDiagnostics }) {
+  const queue = diagnostics.queue
+  const submissions = queue?.submissions
+  return <>
+    <p className="admin-integration-notice" role="status">Judging status: {diagnostics.status}.</p>
+    <dl className="admin-overview-services">
+      <div><dt>Queue</dt><dd>{queue ? `${queue.status} · ${queue.queued} queued, ${queue.running} running, ${queue.failed} failed, ${queue.succeeded} succeeded` : 'Not reported'}</dd></div>
+      <div><dt>Submission jobs</dt><dd>{submissions ? `${submissions.queued} queued, ${submissions.running} running, ${submissions.failed} failed, ${submissions.succeeded} succeeded` : 'Not reported'}</dd></div>
+      <div><dt>Workers</dt><dd>{diagnostics.workers ? `${diagnostics.workers.ready} ready of ${diagnostics.workers.expected}` : 'Not reported'}</dd></div>
+      <div><dt>Runner</dt><dd>{diagnostics.runner ? `${diagnostics.runner.status}${diagnostics.runner.checkedAt ? ` · checked ${diagnostics.runner.checkedAt}` : ''}` : 'Not reported'}</dd></div>
+    </dl>
+  </>
 }
 
 export function AdminUsersPage() {
@@ -268,7 +287,7 @@ function AdminSettingsEditor({ current, onSaved }: { current: PlatformSettings; 
     } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
   }
   return <form className="admin-card" onSubmit={(event) => void save(event)}>
-    <div className="admin-integration-notice" role="status">Editing policy version {current.version}. The service rejects stale updates. SMTP credentials are never requested. AI response generation is not available even when enabled.</div>
+    <div className="admin-integration-notice" role="status">Editing policy version {current.version}. The service rejects stale updates. SMTP credentials are never requested. AI scoring follows the policy above; this demonstration uses deterministic mock AI where configured. Live provider availability is not implied.</div>
     <fieldset className="test-form-subsection"><legend>Enabled languages</legend><div className="test-choice-grid">{['python', 'cpp', 'javascript'].map((language) => <label className="test-choice" key={language}><input checked={languages.includes(language)} onChange={() => toggleLanguage(language)} type="checkbox" value={language} /><span>{language}</span></label>)}</div></fieldset>
     <div className="admin-filter-grid"><FormField id="admin-max-time" label="Maximum time (ms)"><input id="admin-max-time" max="60000" min="1" onChange={(event) => setMaxTimeMs(event.currentTarget.value)} required type="number" value={maxTimeMs} /></FormField><FormField id="admin-max-memory" label="Maximum memory (MiB)"><input id="admin-max-memory" max="4096" min="1" onChange={(event) => setMaxMemoryMiB(event.currentTarget.value)} required type="number" value={maxMemoryMiB} /></FormField></div>
     <div className="admin-filter-grid"><FormField id="admin-ai-switch" label="AI features"><select id="admin-ai-switch" onChange={(event) => setAiEnabled(event.currentTarget.value === 'enabled')} value={aiEnabled ? 'enabled' : 'disabled'}><option value="disabled">Disabled</option><option value="enabled">Enabled</option></select></FormField><FormField id="admin-welcome-mail" label="Welcome emails"><select id="admin-welcome-mail" onChange={(event) => setWelcome(event.currentTarget.value === 'enabled')} value={welcome ? 'enabled' : 'disabled'}><option value="enabled">Enabled</option><option value="disabled">Disabled</option></select></FormField></div>
@@ -283,7 +302,7 @@ export function AdminJudgingPage() {
       <PageHeading description="Review the availability currently reported by the backend." eyebrow="Admin operations" title="Judging operations" />
       <Card className="admin-card">
         <AdminResourceState state={judging.state} />
-        {judging.state.status === 'loaded' ? <><AdminEmptyState title="Judging unavailable" message="The API currently reports status unavailable. Queue, worker and runner values are null, so no health conclusions can be displayed." /><dl className="admin-overview-services"><div><dt>Queue</dt><dd>Not available</dd></div><div><dt>Workers</dt><dd>Not available</dd></div><div><dt>Runner</dt><dd>Not available</dd></div></dl></> : null}
+        {judging.state.status === 'loaded' ? <AdminJudgingDetails diagnostics={judging.state.data} /> : null}
       </Card>
     </div>
   )
@@ -304,11 +323,17 @@ export function AdminProblemsPage() {
 }
 
 export function AdminTestsPage() {
-  return <AdminResourcePage title="Tests" description="Platform-wide tests and participation records." fields={['Test ID', 'Owner', 'Title', 'Lifecycle state']} />
+  const [owner, setOwner] = useState(''); const [state, setState] = useState(''); const [cursor, setCursor] = useState('')
+  const query = new URLSearchParams({ limit: '25' }); if (owner.trim()) query.set('owner', owner.trim()); if (state) query.set('state', state); if (cursor) query.set('cursor', cursor)
+  const records = useRemoteResource(`/admin/tests?${query}`, (value) => parsePaged(value, parseAdminTest))
+  return <div className="page-stack admin-page"><PageHeading title="Tests" eyebrow="Admin oversight" description="Review platform tests using authorized lifecycle summaries." /><Card className="admin-card"><div className="admin-filter-grid"><FormField id="admin-test-owner" label="Owner account ID"><input id="admin-test-owner" onChange={(event) => { setOwner(event.currentTarget.value); setCursor('') }} value={owner} /></FormField><FormField id="admin-test-state" label="Lifecycle state"><select id="admin-test-state" onChange={(event) => { setState(event.currentTarget.value); setCursor('') }} value={state}><option value="">All states</option><option value="draft">Draft</option><option value="published">Published</option><option value="resultsReleased">Results released</option></select></FormField></div><AdminResourceState state={records.state} />{records.state.status === 'loaded' && !records.state.data.items.length ? <AdminEmptyState title="No tests found" message="The service returned no test records for these filters." /> : null}{records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Admin tests" tabIndex={0}><table className="problem-table"><thead><tr><th>Test</th><th>Owner</th><th>Window</th><th>State</th></tr></thead><tbody>{records.state.data.items.map((test) => <tr key={test.id}><th className="problem-table__title" scope="row">{test.title}<small>{test.id}</small></th><td>{test.owner}</td><td><time dateTime={test.opensAt}>{test.opensAt}</time> — <time dateTime={test.closesAt}>{test.closesAt}</time></td><td>{test.status}</td></tr>)}</tbody></table></div> : null}{records.state.status === 'loaded' && records.state.data.nextCursor ? <Button onClick={() => setCursor(records.state.status === 'loaded' ? records.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}</Card></div>
 }
 
 export function AdminSubmissionsPage() {
-  return <AdminResourcePage title="Submissions" description="Platform-wide submission and judging records." fields={['Submission ID', 'Owner', 'Problem/test', 'Execution verdict', 'State']} />
+  const [owner, setOwner] = useState(''); const [state, setState] = useState(''); const [verdict, setVerdict] = useState(''); const [cursor, setCursor] = useState('')
+  const query = new URLSearchParams({ limit: '25' }); if (owner.trim()) query.set('owner', owner.trim()); if (state) query.set('state', state); if (verdict) query.set('verdict', verdict); if (cursor) query.set('cursor', cursor)
+  const records = useRemoteResource(`/admin/submissions?${query}`, (value) => parsePaged(value, parseAdminSubmission))
+  return <div className="page-stack admin-page"><PageHeading title="Submissions" eyebrow="Admin oversight" description="Review safe platform submission and judging summaries." /><Card className="admin-card"><div className="admin-filter-grid"><FormField id="admin-submission-owner" label="Owner account ID"><input id="admin-submission-owner" onChange={(event) => { setOwner(event.currentTarget.value); setCursor('') }} value={owner} /></FormField><FormField id="admin-submission-state" label="State"><input id="admin-submission-state" onChange={(event) => { setState(event.currentTarget.value); setCursor('') }} value={state} /></FormField><FormField id="admin-submission-verdict" label="Verdict"><input id="admin-submission-verdict" onChange={(event) => { setVerdict(event.currentTarget.value); setCursor('') }} value={verdict} /></FormField></div><AdminResourceState state={records.state} />{records.state.status === 'loaded' && !records.state.data.items.length ? <AdminEmptyState title="No submissions found" message="The service returned no submission records for these filters." /> : null}{records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Admin submissions" tabIndex={0}><table className="problem-table"><thead><tr><th>Submission</th><th>Owner / Student</th><th>Test / Problem</th><th>Submitted</th><th>Score</th><th>Verdict</th><th>State</th></tr></thead><tbody>{records.state.data.items.map((row) => <tr key={row.id}><th className="problem-table__title" scope="row">{row.id}</th><td>{row.owner}<small>{row.studentId}</small></td><td>{row.testId}<small>{row.problemId}</small></td><td><time dateTime={row.submittedAt}>{row.submittedAt}</time></td><td>{row.score ?? '—'}</td><td>{row.verdict ?? 'Pending'}</td><td>{row.state}</td></tr>)}</tbody></table></div> : null}{records.state.status === 'loaded' && records.state.data.nextCursor ? <Button onClick={() => setCursor(records.state.status === 'loaded' ? records.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}</Card></div>
 }
 
 export function AdminAuditPage() {
@@ -353,15 +378,6 @@ export function AdminMailPage() {
         {records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Mail records" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Created</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Attempts</th></tr></thead><tbody>{records.state.data.items.map((row) => <tr key={row.id}><td><time dateTime={row.createdAt}>{row.createdAt}</time></td><td>{row.type}</td><td>{row.status}</td><td>{row.attempts}</td></tr>)}</tbody></table></div> : null}
         {records.state.status === 'loaded' && records.state.data.nextCursor ? <Button onClick={() => setCursor(records.state.status === 'loaded' ? records.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}
       </Card>
-    </div>
-  )
-}
-
-function AdminResourcePage({ title, description, fields }: { title: string; description: string; fields: string[] }) {
-  return (
-    <div className="page-stack admin-page">
-      <PageHeading description={description} eyebrow="Admin oversight" title={title} />
-      <Card className="admin-card"><AdminEmptyState title={`No ${title.toLocaleLowerCase()} records loaded`} message={emptyStateText} /><ul className="admin-field-list">{fields.map((field) => <li key={field}>{field}</li>)}</ul></Card>
     </div>
   )
 }
