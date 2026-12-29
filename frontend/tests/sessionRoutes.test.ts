@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { dashboardHomePath, runAuthRequestAndRefresh, type SessionState } from '../src/auth/session.ts'
+import { dashboardHomePath, signInPath, runAuthRequestAndRefresh, type SessionState } from '../src/auth/session.ts'
 
 describe('session role redirects', () => {
+  it('uses the Admin portal for signed-out Admin routes and Admin logout', () => {
+    assert.equal(signInPath('Admin'), '/auth/admin-login')
+    assert.equal(signInPath('Teacher'), '/auth/login')
+    assert.equal(signInPath('Student'), '/auth/login')
+  })
   it('routes each authenticated role to its own dashboard home', () => {
     assert.equal(dashboardHomePath('Admin'), '/admin/overview')
     assert.equal(dashboardHomePath('Teacher'), '/teacher/problems')

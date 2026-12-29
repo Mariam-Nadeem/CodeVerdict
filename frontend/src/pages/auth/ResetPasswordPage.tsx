@@ -9,8 +9,13 @@ import { matchingPasswordError, newPasswordError, tokenError } from '../../compo
 import { useUrlFragmentToken } from '../../components/auth/useUrlFragmentToken'
 
 export function ResetPasswordPage() {
-  const token = useUrlFragmentToken()
+  const { token, revision } = useUrlFragmentToken()
+  return <ResetPasswordForm key={revision} token={token} />
+}
+
+function ResetPasswordForm({ token }: { token: string }) {
   const form = useAuthRequest(
+    'reset',
     (values) => ({
       token: tokenError(values.token),
       password: newPasswordError(values.password),
@@ -21,15 +26,16 @@ export function ResetPasswordPage() {
   )
   const validToken = !tokenError(token)
   return <AuthPage title="Choose a new password" description="Enter and confirm a new password for your account." feedback={form.feedback}>
-    {validToken ? <form className="auth-form" noValidate onSubmit={form.onSubmit} onInput={form.clearFeedback}>
+    {form.completed ? null : validToken ? <form className="auth-form" noValidate onSubmit={form.onSubmit} onInput={form.clearFeedback}>
       <input type="hidden" name="token" value={token} readOnly />
       <AuthField label="New password" name="password" type="password" autoComplete="new-password" required hint="Use 15–128 characters, including at least one non-whitespace character." error={form.errors.password} />
       <AuthField label="Confirm new password" name="confirmPassword" type="password" autoComplete="new-password" required error={form.errors.confirmPassword} />
       <AuthSubmitButton loading={form.isSubmitting}>Reset password</AuthSubmitButton>
     </form> : <AuthFeedback feedback={{ tone: 'error', message: 'This reset link is missing or invalid. Request a new password reset link.' }} />}
     <nav className="auth-links" aria-label="Other account options">
-      <Link className="text-link" to="/auth/forgot-password">Request another reset link</Link>
-      <Link className="text-link" to="/auth/login">Back to sign in</Link>
+      {!form.completed ? <Link className="text-link" to="/auth/forgot-password">Request another reset link</Link> : null}
+      <Link className="text-link" to="/auth/login">Teacher / Student sign in</Link>
+      <Link className="text-link" to="/auth/admin-login">Admin sign in</Link>
     </nav>
   </AuthPage>
 }

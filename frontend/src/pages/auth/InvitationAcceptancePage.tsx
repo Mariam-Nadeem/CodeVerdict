@@ -9,8 +9,13 @@ import { matchingPasswordError, newPasswordError, tokenError } from '../../compo
 import { useUrlFragmentToken } from '../../components/auth/useUrlFragmentToken'
 
 export function InvitationAcceptancePage() {
-  const token = useUrlFragmentToken()
+  const { token, revision } = useUrlFragmentToken()
+  return <InvitationAcceptanceForm key={revision} token={token} />
+}
+
+function InvitationAcceptanceForm({ token }: { token: string }) {
   const form = useAuthRequest(
+    'invite',
     (values) => ({
       token: tokenError(values.token),
       password: newPasswordError(values.password),
@@ -21,7 +26,7 @@ export function InvitationAcceptancePage() {
   )
   const validToken = !tokenError(token)
   return <AuthPage title="Accept your invitation" description="Set a password to activate the account associated with your invitation." feedback={form.feedback}>
-    {validToken ? <form className="auth-form" noValidate onSubmit={form.onSubmit} onInput={form.clearFeedback}>
+    {form.completed ? null : validToken ? <form className="auth-form" noValidate onSubmit={form.onSubmit} onInput={form.clearFeedback}>
       <input type="hidden" name="token" value={token} readOnly />
       <AuthField label="Password" name="password" type="password" autoComplete="new-password" required hint="Use 15–128 characters, including at least one non-whitespace character." error={form.errors.password} />
       <AuthField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" required error={form.errors.confirmPassword} />

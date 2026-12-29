@@ -1,10 +1,11 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import type { ReactElement } from 'react'
+import { Navigate, Route, Routes, type RouteObject } from 'react-router-dom'
 import { AdminLayout } from '../layouts/AdminLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
 import { StudentLayout } from '../layouts/StudentLayout'
 import { TeacherLayout } from '../layouts/TeacherLayout'
 import { NotFoundPage } from '../pages/errors/NotFoundPage'
-import { EMAIL_VERIFICATION_LINK_PATH, EMAIL_VERIFICATION_PATH } from './authPaths'
+import { emailAuthRoutes } from './authPaths'
 import { AdminLoginPage } from '../pages/auth/AdminLoginPage'
 import { EmailVerificationPage } from '../pages/auth/EmailVerificationPage'
 import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage'
@@ -43,6 +44,19 @@ import {
   AdminUsersPage,
 } from '../pages/admin/AdminPages'
 
+const emailRoutes = emailAuthRoutes({
+  layout: AuthLayout,
+  invitation: InvitationAcceptancePage,
+  verification: EmailVerificationPage,
+  reset: ResetPasswordPage,
+})
+
+function renderEmailRoute(route: RouteObject, key = route.path ?? 'index'): ReactElement {
+  return route.index
+    ? <Route key={key} index element={route.element} />
+    : <Route key={key} path={route.path} element={route.element}>{route.children?.map((child) => renderEmailRoute(child))}</Route>
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -53,15 +67,11 @@ export function AppRoutes() {
         <Route element={<LoginPage />} path="login" />
         <Route element={<AdminLoginPage />} path="admin-login" />
         <Route element={<RegistrationPage />} path="register" />
-        <Route element={<InvitationAcceptancePage />} path="accept-invitation" />
-        <Route element={<EmailVerificationPage />} path={EMAIL_VERIFICATION_PATH} />
         <Route element={<ForgotPasswordPage />} path="forgot-password" />
-        <Route element={<ResetPasswordPage />} path="reset-password" />
+        {emailRoutes.canonical.map((route) => renderEmailRoute(route))}
       </Route>
 
-      <Route element={<AuthLayout />} path={EMAIL_VERIFICATION_LINK_PATH}>
-        <Route element={<EmailVerificationPage />} index />
-      </Route>
+      {emailRoutes.aliases.map((route) => renderEmailRoute(route))}
 
       <Route element={<StudentLayout />} path="/student">
         <Route index element={<Navigate replace to="tests" />} />
@@ -73,6 +83,10 @@ export function AppRoutes() {
         <Route element={<StudentResultsPage />} path="results" />
       </Route>
 
+      <Route element={<StudentLayout />} path="/tests/:testId/results">
+        <Route element={<StudentResultsPage />} index />
+      </Route>
+
       <Route element={<TeacherLayout />} path="/teacher">
         <Route index element={<Navigate replace to="problems" />} />
         <Route element={<ProblemBankPage />} path="problems" />
@@ -82,6 +96,7 @@ export function AppRoutes() {
         <Route element={<ProblemReferencePage />} path="problems/:problemId/reference" />
         <Route element={<TestsPage />} path="tests" />
         <Route element={<CreateTestPage />} path="tests/new" />
+        <Route element={<CreateTestPage />} path="tests/:testId/edit" />
         <Route element={<TeacherTestOverviewPage />} path="tests/:testId" />
         <Route element={<TeacherParticipantsPage />} path="tests/:testId/participants" />
         <Route element={<DraftsPage />} path="drafts" />

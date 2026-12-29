@@ -10,6 +10,7 @@ import { emailError, loginPasswordError } from '../../components/auth/authValida
 
 export function LoginPage() {
   const form = useAuthRequest(
+    'login',
     (values) => ({ email: emailError(values.email), password: loginPasswordError(values.password) }),
     (values, signal) => createSession({ email: values.email.trim(), password: values.password }, signal),
     '',
