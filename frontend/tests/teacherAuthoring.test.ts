@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { ApiError, clearCsrfToken } from '../src/api/client.ts'
-import { assignTeacherStudents, buildProblemPayload, createTeacherProblem, decideTeacherAiInput, getTeacherAiInputs, loadTeacherProblemCoverage, parseTeacherAiInputJob, publishTeacherProblem, publishTeacherTest, releaseTeacherTestResults, requestTeacherAiInputs, requestTeacherRejudge, saveTeacherReference, verifyTeacherReference } from '../src/api/teacherAuthoring.ts'
+import { assignTeacherStudents, buildProblemPayload, createTeacherProblem, decideTeacherAiInput, getTeacherAiInputs, loadTeacherProblemCoverage, parseTeacherAiInputJob, publishTeacherProblem, publishTeacherTest, releaseTeacherTestResults, requestTeacherAiInputs, requestTeacherRejudge, saveTeacherReference, verifyTeacherReference, type TeacherSettings } from '../src/api/teacherAuthoring.ts'
 import { emptyProblemDetailsDraft } from '../src/pages/teacher/problemDetailsDraft.ts'
 import { emptyProblemEvaluationDraft, emptyProblemStarterDraft } from '../src/pages/teacher/problemConfiguration.ts'
 
@@ -17,6 +17,21 @@ function setup(reply: (path: string, method: string, init?: RequestInit) => Resp
     return reply(path, method, init)
   }) as typeof fetch
   return calls
+}
+
+function validProblemPayloadInputs() {
+  return {
+    details: { ...emptyProblemDetailsDraft, title: 'Pair sum', difficulty: 'Easy' as const, tags: ['math'], statementMarkdown: 'Add values.', inputFormat: 'Two integers', outputFormat: 'Their sum', constraints: 'Integers' },
+    evaluation: { ...emptyProblemEvaluationDraft, timeMs: '1000', memoryMiB: '64', marks: '5', executionPercent: '80', aiPercent: '20' },
+    starters: { ...emptyProblemStarterDraft, Python: 'print(0)', 'C++': 'int main() {}', JavaScript: 'console.log(0)' },
+  }
+}
+
+const restrictiveTeacherSettings: TeacherSettings = {
+  enabledLanguages: ['python', 'cpp'],
+  maxTimeMs: 1000,
+  maxMemoryMiB: 64,
+  aiEnabled: true,
 }
 
 describe('Teacher authoring integrations', () => {
@@ -67,7 +82,7 @@ describe('Teacher authoring integrations', () => {
     await assert.rejects(decideTeacherAiInput('problem-1', 'proposal-1', 'public'), (error: unknown) => error instanceof ApiError && error.code === 'INVALID_RESPONSE')
   })
 
-  it('maps only the documented problem draft fields and refuses unsupported float tolerance', () => {
+  it('maps only the documented problem draft fields and requires explicit valid float tolerances', () => {
     const details = { ...emptyProblemDetailsDraft, title: 'Pair sum', difficulty: 'Easy' as const, tags: ['math'], statementMarkdown: 'Add values.', inputFormat: 'Two integers', outputFormat: 'Their sum', constraints: 'Integers' }
     const evaluation = { ...emptyProblemEvaluationDraft, timeMs: '1000', memoryMiB: '64', marks: '5', executionPercent: '100', aiPercent: '0' }
     const starters = { ...emptyProblemStarterDraft, Python: 'print(0)', 'C++': 'int main() {}', JavaScript: 'console.log(0)' }
@@ -78,8 +93,49 @@ describe('Teacher authoring integrations', () => {
       assert.equal(result.value.difficulty, 'easy')
       assert.equal(result.value.executionPercent, 100)
     }
-    assert.match(buildProblemPayload(details, { ...evaluation, comparison: 'float' }, starters).error ?? '', /tolerance fields/i)
+    assert.match(buildProblemPayload(details, { ...evaluation, comparison: 'float' }, starters).error ?? '', /tolerances/i)
     assert.match(buildProblemPayload({ ...details, title: '' }, evaluation, starters).error ?? '', /complete the title/i)
+  })
+
+  it('rejects time limits above the Teacher settings maximum', () => {
+    const { details, evaluation, starters } = validProblemPayloadInputs()
+    const result = buildProblemPayload(details, { ...evaluation, timeMs: '1001' }, starters, restrictiveTeacherSettings)
+    assert.match('error' in result ? result.error : '', /maximums: 1000 ms and 64 mib/i)
+  })
+
+  it('rejects memory limits above the Teacher settings maximum', () => {
+    const { details, evaluation, starters } = validProblemPayloadInputs()
+    const result = buildProblemPayload(details, { ...evaluation, memoryMiB: '65' }, starters, restrictiveTeacherSettings)
+    assert.match('error' in result ? result.error : '', /maximums: 1000 ms and 64 mib/i)
+  })
+
+  it('omits starter code for languages disabled by Teacher settings', () => {
+    const { details, evaluation, starters } = validProblemPayloadInputs()
+    const settings = { ...restrictiveTeacherSettings, enabledLanguages: ['cpp'] as TeacherSettings['enabledLanguages'] }
+    const result = buildProblemPayload(details, evaluation, starters, settings)
+    assert.ok('value' in result)
+    if ('value' in result) assert.deepEqual(result.value.starters, { cpp: 'int main() {}' })
+  })
+
+  it('forces execution 100% and AI 0% when AI is disabled', () => {
+    const { details, evaluation, starters } = validProblemPayloadInputs()
+    const result = buildProblemPayload(details, { ...evaluation, executionPercent: '5', aiPercent: '95' }, starters, { ...restrictiveTeacherSettings, aiEnabled: false })
+    assert.ok('value' in result)
+    if ('value' in result) {
+      assert.equal(result.value.executionPercent, 100)
+      assert.equal(result.value.aiPercent, 0)
+    }
+  })
+
+  it('preserves default language and entered scoring behavior when settings are omitted', () => {
+    const { details, evaluation, starters } = validProblemPayloadInputs()
+    const result = buildProblemPayload(details, evaluation, starters)
+    assert.ok('value' in result)
+    if ('value' in result) {
+      assert.deepEqual(result.value.starters, { python: 'print(0)', cpp: 'int main() {}', javascript: 'console.log(0)' })
+      assert.equal(result.value.executionPercent, 80)
+      assert.equal(result.value.aiPercent, 20)
+    }
   })
 
   it('submits reference verification/publication and test publication/release through documented routes', async () => {
