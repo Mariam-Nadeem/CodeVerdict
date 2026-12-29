@@ -55,13 +55,14 @@ export function parseTeacherProblemDetail(value: unknown): TeacherProblemDetail 
 }
 
 export type TeacherTestRecord = {
-  id: string; version: number; title: string; status: 'Draft'; opensAt: string; closesAt: string
+  id: string; version: number; title: string; status: 'Draft' | 'Published' | 'Results released'; opensAt: string; closesAt: string
   joinMode: 'Assigned' | 'Code' | 'Both'; resultsReleased: boolean; standingsReleased: boolean
 }
 export function parseTeacherTestSummary(value: unknown): Omit<TeacherTestRecord, 'joinMode' | 'resultsReleased' | 'standingsReleased'> {
   const row = object(value)
-  if (row.status !== 'draft') throw new Error('The service returned an unsupported test lifecycle state.')
-  return { id: text(row.id), version: count(row.version), title: text(row.title), status: 'Draft', opensAt: text(row.opensAt), closesAt: text(row.closesAt) }
+  const statuses = { draft: 'Draft', published: 'Published', resultsReleased: 'Results released' } as const
+  if (typeof row.status !== 'string' || !(row.status in statuses)) throw new Error('The service returned an unsupported test lifecycle state.')
+  return { id: text(row.id), version: count(row.version), title: text(row.title), status: statuses[row.status as keyof typeof statuses], opensAt: text(row.opensAt), closesAt: text(row.closesAt) }
 }
 
 export function parseTeacherTestDetail(value: unknown): TeacherTestRecord {

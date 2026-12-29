@@ -1,14 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { PageHeading } from '../../components/common/PageHeading'
 import { Card } from '../../components/ui/Card'
 import { filterTeacherDrafts, type TeacherDraftSummary } from './draftsModel'
-
-// The draft endpoint is test-scoped; this route has no test context and no global records are fabricated.
-const drafts: TeacherDraftSummary[] = []
+import { loadTeacherDrafts } from '../../api/teacherReview'
+import { loadTeacherTestPage } from '../../api/teacherContracts'
+import { useRemoteLoader } from '../../api/useRemoteResource'
 
 export function DraftsPage() {
   const [query, setQuery] = useState('')
-  const filteredDrafts = useMemo(() => filterTeacherDrafts(drafts, query), [query])
+  const [testId, setTestId] = useState('')
+  const [cursor, setCursor] = useState('')
+  const [studentId, setStudentId] = useState('')
+  const [problemId, setProblemId] = useState('')
+  const tests = useRemoteLoader('teacher-draft-tests', loadTeacherTestPage)
+  const loadDrafts = useCallback(async (_key: string, signal: AbortSignal) => testId ? loadTeacherDrafts(testId, { cursor, studentId, problemId }, signal) : ({ items: [], nextCursor: null }), [testId, cursor, studentId, problemId])
+  const drafts = useRemoteLoader(`${testId}|${cursor}|${studentId}|${problemId}`, loadDrafts)
+  const filteredDrafts = useMemo(() => filterTeacherDrafts(drafts.state.status === 'loaded' ? drafts.state.data.items : [] as TeacherDraftSummary[], query), [drafts.state, query])
   const hasSearch = Boolean(query.trim())
 
   return (
@@ -19,9 +26,7 @@ export function DraftsPage() {
         title="Student drafts"
       />
 
-      <div className="drafts-integration-notice" role="status">
-        <strong>Read-only listing · integration pending.</strong> The documented drafts endpoint requires a test ID; this route has no test context. Records will appear after an authorized, test-scoped backend connection is available.
-      </div>
+      <div className="drafts-integration-notice" role="status">Drafts are loaded read-only for one authorized test at a time. Source is shown only when returned by the Teacher service.</div>
 
       <Card className="drafts-card">
         <div className="drafts-toolbar">
@@ -29,6 +34,9 @@ export function DraftsPage() {
             <h2>Unsubmitted drafts</h2>
             <p>Search the documented student and problem identifiers.</p>
           </div>
+          <label className="problem-bank-filter" htmlFor="teacher-drafts-test"><span>Test</span><select id="teacher-drafts-test" onChange={(event) => { setTestId(event.currentTarget.value); setCursor('') }} value={testId}><option value="">Select a test</option>{tests.state.status === 'loaded' ? tests.state.data.items.map((test) => <option key={test.id} value={test.id}>{test.title}</option>) : null}</select></label>
+          <label className="problem-bank-filter" htmlFor="teacher-drafts-student"><span>Student ID</span><input id="teacher-drafts-student" onChange={(event) => { setStudentId(event.currentTarget.value); setCursor('') }} value={studentId} /></label>
+          <label className="problem-bank-filter" htmlFor="teacher-drafts-problem"><span>Problem ID</span><input id="teacher-drafts-problem" onChange={(event) => { setProblemId(event.currentTarget.value); setCursor('') }} value={problemId} /></label>
           <label className="problem-bank-filter drafts-search" htmlFor="teacher-drafts-search">
             <span>Search by student ID or problem ID</span>
             <input
@@ -42,7 +50,9 @@ export function DraftsPage() {
           </label>
         </div>
 
-        {filteredDrafts.length > 0 ? (
+        {drafts.state.status === 'loading' ? <p className="teacher-integration-notice" role="status">Loading drafts…</p> : null}
+        {drafts.state.status === 'error' || drafts.state.status === 'unavailable' ? <p className="admin-error-notice" role="alert">{drafts.state.message}</p> : null}
+        {testId && drafts.state.status === 'loaded' && filteredDrafts.length > 0 ? (
           <div aria-label="Unsubmitted student drafts" className="problem-table-scroll" role="region" tabIndex={0}>
             <table className="problem-table drafts-table">
               <caption className="visually-hidden">Student and problem identifiers, language and last saved time for unsubmitted drafts</caption>
@@ -72,9 +82,10 @@ export function DraftsPage() {
             <h3>{hasSearch ? 'No matching drafts' : 'No draft records loaded'}</h3>
             <p>{hasSearch
               ? 'No loaded draft records match this student or problem ID.'
-              : 'Draft records are unavailable until a test-scoped, staff-authorized data source is connected. No sample drafts or statistics are displayed.'}</p>
+              : testId ? 'No unsubmitted drafts were returned for this test.' : 'Select an authorized test to load its drafts.'}</p>
           </div>
         )}
+        {drafts.state.status === 'loaded' && drafts.state.data.nextCursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor(drafts.state.status === 'loaded' ? drafts.state.data.nextCursor ?? '' : '')} type="button">Next page</button> : null}
       </Card>
 
       <p className="drafts-policy-note">

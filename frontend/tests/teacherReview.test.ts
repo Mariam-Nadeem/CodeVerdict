@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createSingleFlightCsvDownload, downloadTeacherResultsCsv, isTeacherProblemRejudgeComplete, parseTeacherCasePage, parseTeacherProblemRejudgeProgress, parseTeacherSubmission, parseTeacherSubmissionDetail, pollTeacherProblemRejudgeProgress, requestTeacherProblemRejudge, teacherProblemRejudgeErrorMessage, teacherResultsCsvErrorMessage } from '../src/api/teacherReview.ts'
+import { createSingleFlightCsvDownload, downloadTeacherResultsCsv, isTeacherProblemRejudgeComplete, parseTeacherAnalytics, parseTeacherCasePage, parseTeacherDraft, parseTeacherProblemRejudgeProgress, parseTeacherStandings, parseTeacherSubmission, parseTeacherSubmissionDetail, pollTeacherProblemRejudgeProgress, requestTeacherProblemRejudge, teacherProblemRejudgeErrorMessage, teacherResultsCsvErrorMessage } from '../src/api/teacherReview.ts'
 import { ApiError, clearCsrfToken } from '../src/api/client.ts'
 
 test('teacher review listing parses API fields and ignores absent flag/identity fields', () => {
@@ -16,6 +16,13 @@ test('teacher detail allowlists AI assessment fields and excludes private evalua
   assert.deepEqual(detail.ai, { state: 'assessed', mock: true, model: 'mock-pairs-v1', assessment: 'likely correct', score: 92, confidence: 0.8, reasoning: 'Readable solution.', quality: 'Clear', time: 'O(n)', space: 'O(1)', issues: [], review: false })
   assert.deepEqual(detail.rejudge, { id: 'r1', state: 'succeeded', verdict: 'Accepted' })
   assert.equal('cases' in detail, false)
+})
+
+test('teacher operations parsers preserve safe drafts, server ranks and analytics', () => {
+  assert.equal(parseTeacherDraft({ studentId: 's1', problemId: 'p1', language: 'Python', source: 'print(1)', savedAt: '2026-12-20T10:00:00Z' }).language, 'Python')
+  assert.deepEqual(parseTeacherStandings({ enabled: true, releasedAt: '2026-12-20T11:00:00Z', items: [{ rank: 1, studentId: 's1', total: 10 }], nextCursor: null }).items[0], { rank: 1, studentId: 's1', total: 10 })
+  assert.deepEqual(parseTeacherAnalytics({ items: [{ problemId: 'p1', acceptanceRate: 0.5, averageScore: 6, scoreDistribution: [{ score: 10, count: 1 }], verdictCounts: [{ verdict: 'Accepted', count: 1 }] }] })[0].verdictCounts[0], { verdict: 'Accepted', count: 1 })
+  assert.throws(() => parseTeacherStandings({ enabled: true, releasedAt: null, items: [{ rank: 0, studentId: 's1', total: 1 }], nextCursor: null }))
 })
 
 test('teacher case parser preserves staff case data and version without accepting malformed records', () => {

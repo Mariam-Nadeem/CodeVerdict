@@ -37,7 +37,7 @@ export function TestsPage() {
       />
 
       <Card className="teacher-tests-card">
-        <div className="teacher-integration-notice" role="status">Test summaries and settings are loaded from the authenticated Teacher APIs. The current Teacher API labels all configurations as draft, including published tests; actual publication eligibility is checked by the service. Filters apply to the current page.</div>
+        <div className="teacher-integration-notice" role="status">Test summaries and settings are loaded from the authenticated Teacher APIs. Lifecycle and release states are reported by the service; publication remains server-validated. Filters apply to the current page.</div>
         <div className="teacher-tests-toolbar">
           <div className="problem-bank-toolbar__heading">
             <h2>Test list</h2>

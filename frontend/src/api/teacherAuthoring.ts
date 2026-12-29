@@ -222,7 +222,29 @@ export async function saveTeacherReference(problemId: string, input: { version: 
 export async function verifyTeacherReference(problemId: string, input: { version: number; referenceId: string }) {
   const row = object(await apiPost(`/problems/${encodeURIComponent(problemId)}/verify`, input))
   if (typeof row.id !== 'string' || typeof row.state !== 'string' || !(row.verdict === null || typeof row.verdict === 'string')) throw new ApiError('The service returned an unsupported verification status.', 502, 'INVALID_RESPONSE')
-  return { id: row.id, state: row.state, verdict: row.verdict as string | null }
+  const parsed = parseTeacherReferenceVerification({ referenceId: input.referenceId, version: input.version, id: row.id, state: row.state, verdict: row.verdict }, input)
+  return { id: parsed.id as string, state: parsed.state, verdict: parsed.verdict }
+}
+
+export type TeacherVerificationState = 'notRequested' | 'pending' | 'retry' | 'leased' | 'succeeded' | 'exhausted'
+export type TeacherReferenceVerification = { referenceId: string; version: number; id: string | null; state: TeacherVerificationState; verdict: string | null }
+export function parseTeacherReferenceVerification(value: unknown, expected: { referenceId: string; version: number }): TeacherReferenceVerification {
+  const row = object(value)
+  const states: TeacherVerificationState[] = ['notRequested', 'pending', 'retry', 'leased', 'succeeded', 'exhausted']
+  if (row.referenceId !== expected.referenceId || row.version !== expected.version || typeof row.state !== 'string' || !states.includes(row.state as TeacherVerificationState) || !(row.id === null || typeof row.id === 'string') || !(row.verdict === null || typeof row.verdict === 'string')) throw new ApiError('The service returned an unsupported verification status.', 502, 'INVALID_RESPONSE')
+  if (row.state === 'notRequested' && (row.id !== null || row.verdict !== null)) throw new ApiError('The service returned an inconsistent verification status.', 502, 'INVALID_RESPONSE')
+  return { referenceId: expected.referenceId, version: expected.version, id: row.id as string | null, state: row.state as TeacherVerificationState, verdict: row.verdict as string | null }
+}
+export async function loadTeacherReferenceVerification(problemId: string, referenceId: string, version: number, signal?: AbortSignal) {
+  const value = await apiGet(`/problems/${encodeURIComponent(problemId)}/references/${encodeURIComponent(referenceId)}/verification`, signal)
+  return parseTeacherReferenceVerification(value, { referenceId, version })
+}
+
+export function formatTeacherVerificationStatus(state: string, verdict: string | null) {
+  if (state === 'succeeded') return verdict === 'Accepted' ? 'Verification succeeded · Accepted.' : `Verification completed with verdict ${verdict ?? 'Unavailable'}.`
+  if (state === 'pending' || state === 'leased' || state === 'retry') return `Verification job is ${state}; the service has not returned a terminal verdict yet.`
+  if (state === 'exhausted') return `Verification could not complete${verdict ? ` · ${verdict}` : ''}.`
+  return `Verification status: ${state}${verdict ? ` · ${verdict}` : ''}.`
 }
 
 export async function publishTeacherProblem(problemId: string, input: { version: number; coverageConfirmed: true }) {
@@ -253,10 +275,12 @@ export async function requestTeacherRejudge(submissionId: string, input: { reaso
   return { id: row.id, state: row.state }
 }
 
-export async function releaseTeacherTestResults(testId: string, version: number) {
-  const row = object(await apiPost(`/teacher/tests/${encodeURIComponent(testId)}/release`, { version, results: true }))
-  if (typeof row.releasedAt !== 'string' || !Number.isFinite(Date.parse(row.releasedAt))) throw new ApiError('The service returned an unsupported release receipt.', 502, 'INVALID_RESPONSE')
-  return { releasedAt: row.releasedAt }
+export async function releaseTeacherTestResults(testId: string, version: number, options: { results?: boolean; standings?: boolean } = {}) {
+  const results = options.results ?? true, standings = options.standings ?? false
+  const row = object(await apiPost(`/teacher/tests/${encodeURIComponent(testId)}/release`, { version, results, standings }))
+  const releasedAt = row.releasedAt === null || row.releasedAt === undefined ? null : (typeof row.releasedAt === 'string' && Number.isFinite(Date.parse(row.releasedAt)) ? row.releasedAt : (() => { throw new ApiError('The service returned an unsupported release receipt.', 502, 'INVALID_RESPONSE') })())
+  const standingsReleasedAt = row.standingsReleasedAt === null || row.standingsReleasedAt === undefined ? null : (typeof row.standingsReleasedAt === 'string' && Number.isFinite(Date.parse(row.standingsReleasedAt)) ? row.standingsReleasedAt : (() => { throw new ApiError('The service returned an unsupported release receipt.', 502, 'INVALID_RESPONSE') })())
+  return options.results === undefined && options.standings === undefined ? { releasedAt } : { releasedAt, standingsReleasedAt }
 }
 
 export async function loadTeacherProblemCoverage(problemId: string, signal?: AbortSignal) {

@@ -154,6 +154,28 @@ export function teacherProblemRejudgeErrorMessage(error: unknown) {
   return 'The problem rejudge request could not be completed. Try again.'
 }
 
+export type TeacherDraftRecord = { studentId: string; problemId: string; language: string; source: string; savedAt: string }
+export function parseTeacherDraft(value: unknown): TeacherDraftRecord {
+  const row = object(value)
+  return { studentId: string(row.studentId), problemId: string(row.problemId), language: string(row.language), source: string(row.source), savedAt: string(row.savedAt) }
+}
+export type TeacherStanding = { rank: number; studentId: string; total: number }
+export type TeacherStandingsPage = { enabled: boolean; releasedAt: string | null; items: TeacherStanding[]; nextCursor: string | null }
+export function parseTeacherStandings(value: unknown): TeacherStandingsPage {
+  const row = object(value)
+  if (typeof row.enabled !== 'boolean' || (row.releasedAt !== null && typeof row.releasedAt !== 'string') || !Array.isArray(row.items) || (row.nextCursor !== null && typeof row.nextCursor !== 'string')) throw new Error('The standings response is unsupported.')
+  const items = row.items.map((item) => { const entry = object(item); if (typeof entry.rank !== 'number' || !Number.isSafeInteger(entry.rank) || entry.rank < 1) throw new Error('The standings response is unsupported.'); return { rank: entry.rank, studentId: string(entry.studentId), total: nullableNumber(entry.total) ?? (() => { throw new Error('The standings response is unsupported.') })() } })
+  return { enabled: row.enabled, releasedAt: row.releasedAt as string | null, items, nextCursor: row.nextCursor as string | null }
+}
+export type TeacherAnalytics = { problemId: string; acceptanceRate: number; averageScore: number; scoreDistribution: Array<{ score: number; count: number }>; verdictCounts: Array<{ verdict: string; count: number }> }
+export function parseTeacherAnalytics(value: unknown): TeacherAnalytics[] {
+  const row = object(value); if (!Array.isArray(row.items)) throw new Error('The analytics response is unsupported.')
+  return row.items.map((item): TeacherAnalytics => { const entry = object(item); if (typeof entry.problemId !== 'string' || typeof entry.acceptanceRate !== 'number' || !Number.isFinite(entry.acceptanceRate) || typeof entry.averageScore !== 'number' || !Number.isFinite(entry.averageScore)) throw new Error('The analytics response is unsupported.'); if (!Array.isArray(entry.scoreDistribution) || !Array.isArray(entry.verdictCounts)) throw new Error('The analytics response is unsupported.'); const scoreDistribution = entry.scoreDistribution.map((raw) => { const pair = object(raw); if (typeof pair.score !== 'number' || !Number.isFinite(pair.score) || typeof pair.count !== 'number' || !Number.isSafeInteger(pair.count) || pair.count < 0) throw new Error('The analytics response is unsupported.'); return { score: pair.score, count: pair.count } }); const verdictCounts = entry.verdictCounts.map((raw) => { const pair = object(raw); if (typeof pair.verdict !== 'string' || typeof pair.count !== 'number' || !Number.isSafeInteger(pair.count) || pair.count < 0) throw new Error('The analytics response is unsupported.'); return { verdict: pair.verdict, count: pair.count } }); return { problemId: entry.problemId, acceptanceRate: entry.acceptanceRate, averageScore: entry.averageScore, scoreDistribution, verdictCounts } })
+}
+export async function loadTeacherDrafts(testId: string, query: { cursor?: string; studentId?: string; problemId?: string }, signal: AbortSignal) { const params = new URLSearchParams({ limit: '25' }); for (const key of ['cursor', 'studentId', 'problemId'] as const) if (query[key]) params.set(key, query[key] as string); const page = parsePage(await apiGet(`/teacher/tests/${encodeURIComponent(testId)}/drafts?${params}`, signal), parseTeacherDraft); return page }
+export async function loadTeacherStandings(testId: string, cursor: string, signal: AbortSignal) { const params = new URLSearchParams({ limit: '25' }); if (cursor) params.set('cursor', cursor); return parseTeacherStandings(await apiGet(`/teacher/tests/${encodeURIComponent(testId)}/standings?${params}`, signal)) }
+export async function loadTeacherAnalytics(testId: string, problemId: string, signal: AbortSignal) { const params = problemId ? `?problemId=${encodeURIComponent(problemId)}` : ''; return parseTeacherAnalytics(await apiGet(`/teacher/tests/${encodeURIComponent(testId)}/analytics${params}`, signal)) }
+
 export type TeacherSubmissionDetail = {
   id: string; student: string; problemId: string; source: string; score: number | null; submittedAt: string
   publishedVersionId: string

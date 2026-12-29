@@ -344,6 +344,14 @@
   font-weight: 650;
 }
 
+.problem-table__title small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
 .problem-status {
   display: inline-flex;
   align-items: center;

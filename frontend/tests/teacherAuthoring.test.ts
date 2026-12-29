@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { ApiError, clearCsrfToken } from '../src/api/client.ts'
-import { assignTeacherStudents, buildProblemPayload, createTeacherProblem, decideTeacherAiInput, getTeacherAiInputs, loadTeacherProblemCoverage, parseTeacherAiInputJob, publishTeacherProblem, publishTeacherTest, releaseTeacherTestResults, requestTeacherAiInputs, requestTeacherRejudge, saveTeacherReference, verifyTeacherReference, type TeacherSettings } from '../src/api/teacherAuthoring.ts'
+import { assignTeacherStudents, buildProblemPayload, createTeacherProblem, decideTeacherAiInput, formatTeacherVerificationStatus, getTeacherAiInputs, loadTeacherProblemCoverage, loadTeacherReferenceVerification, parseTeacherAiInputJob, parseTeacherReferenceVerification, publishTeacherProblem, publishTeacherTest, releaseTeacherTestResults, requestTeacherAiInputs, requestTeacherRejudge, saveTeacherReference, verifyTeacherReference, type TeacherSettings } from '../src/api/teacherAuthoring.ts'
 import { emptyProblemDetailsDraft } from '../src/pages/teacher/problemDetailsDraft.ts'
 import { emptyProblemEvaluationDraft, emptyProblemStarterDraft } from '../src/pages/teacher/problemConfiguration.ts'
+import { validateProblemWizardStep } from '../src/pages/teacher/problemWizardValidation.ts'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch; clearCsrfToken() })
@@ -35,6 +36,40 @@ const restrictiveTeacherSettings: TeacherSettings = {
 }
 
 describe('Teacher authoring integrations', () => {
+  it('distinguishes accepted, pending, and non-accepted verification outcomes', () => {
+    assert.equal(formatTeacherVerificationStatus('succeeded', 'Accepted'), 'Verification succeeded · Accepted.')
+    assert.equal(formatTeacherVerificationStatus('succeeded', 'Wrong Answer'), 'Verification completed with verdict Wrong Answer.')
+    assert.equal(formatTeacherVerificationStatus('pending', null), 'Verification job is pending; the service has not returned a terminal verdict yet.')
+  })
+
+  it('parses persisted verification states and rejects stale or inconsistent records', () => {
+    const expected = { referenceId: 'reference-1', version: 2 }
+    assert.equal(parseTeacherReferenceVerification({ ...expected, id: null, state: 'notRequested', verdict: null }, expected).state, 'notRequested')
+    assert.equal(parseTeacherReferenceVerification({ ...expected, id: 'job-1', state: 'leased', verdict: null }, expected).state, 'leased')
+    assert.equal(parseTeacherReferenceVerification({ ...expected, id: 'job-1', state: 'succeeded', verdict: 'Accepted' }, expected).verdict, 'Accepted')
+    assert.throws(() => parseTeacherReferenceVerification({ ...expected, id: null, state: 'notRequested', verdict: 'Accepted' }, expected))
+    assert.throws(() => parseTeacherReferenceVerification({ referenceId: 'other', version: 2, id: 'job-1', state: 'succeeded', verdict: 'Wrong Answer' }, expected))
+  })
+
+  it('loads persisted verification through GET without enqueueing another POST', async () => {
+    const calls = setup((path, method) => {
+      if (path === '/api/v1/me') return new Response(null, { status: 401, headers: { 'X-CSRF-Token': 'authoring-csrf' } })
+      assert.equal(method, 'GET')
+      assert.equal(path, '/api/v1/problems/problem-1/references/reference-1/verification')
+      return new Response(JSON.stringify({ referenceId: 'reference-1', version: 2, id: 'job-1', state: 'succeeded', verdict: 'Accepted' }), { headers: { 'Content-Type': 'application/json' }, status: 200 })
+    })
+    const result = await loadTeacherReferenceVerification('problem-1', 'reference-1', 2)
+    assert.equal(result.state, 'succeeded')
+    assert.equal(calls.filter((call) => call.method === 'POST').length, 0)
+  })
+  it('blocks invalid wizard steps and accepts valid platform-limited settings', () => {
+    const inputs = validProblemPayloadInputs()
+    const empty = { ...inputs, details: { ...emptyProblemDetailsDraft } }
+    assert.equal(validateProblemWizardStep(0, empty.details, empty.evaluation, empty.starters, restrictiveTeacherSettings, false).title, 'Enter a problem title.')
+    assert.equal(validateProblemWizardStep(1, inputs.details, { ...inputs.evaluation, timeMs: '1001' }, inputs.starters, restrictiveTeacherSettings, false).timeMs, 'The limit cannot exceed 1000 ms.')
+    assert.deepEqual(validateProblemWizardStep(1, inputs.details, { ...inputs.evaluation, countPublic: 'yes', stopOnFailure: 'yes' }, inputs.starters, restrictiveTeacherSettings, false), {})
+    assert.equal(validateProblemWizardStep(1, inputs.details, inputs.evaluation, inputs.starters, null, false).settings, 'Platform settings are unavailable. Reload the page before continuing.')
+  })
   it('parses suggested-input jobs and rejects malformed states, decisions, and provider markers', () => {
     assert.deepEqual(parseTeacherAiInputJob({ version: 4, state: 'proposed', mock: true, inputs: [
       { id: 'proposal-1', decision: null, input: '2 3' },

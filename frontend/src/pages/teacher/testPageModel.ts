@@ -1,4 +1,4 @@
-export const testLifecycleStatuses = ['Draft', 'Upcoming', 'Active', 'Finished', 'Closed'] as const
+export const testLifecycleStatuses = ['Draft', 'Published', 'Results released'] as const
 export const testJoinModes = ['Assigned', 'Code', 'Both'] as const
 
 export type TestLifecycleStatus = (typeof testLifecycleStatuses)[number]

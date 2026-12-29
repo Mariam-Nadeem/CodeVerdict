@@ -27,6 +27,7 @@ import {
   type ProblemEvaluationDraft,
   type ProblemStarterDraft,
 } from './problemConfiguration'
+import { validateProblemWizardStep, type ProblemWizardErrors } from './problemWizardValidation'
 
 const wizardSteps = [
   { title: 'Problem Details', description: 'Add the core description and input/output details for your problem.' },
@@ -67,6 +68,7 @@ export function CreateProblemPage() {
   const [settings, setSettings] = useState<TeacherSettings | null>(null)
   const [settingsLoading, setSettingsLoading] = useState(true)
   const [settingsError, setSettingsError] = useState('')
+  const [wizardErrors, setWizardErrors] = useState<ProblemWizardErrors>({})
 
   useEffect(() => {
     const controller = new AbortController()
@@ -206,7 +208,7 @@ export function CreateProblemPage() {
 
               <div className="problem-details-grid">
               <div className="problem-details-grid__pair">
-                <FormField id="problem-title" label="Problem title">
+                <FormField error={wizardErrors.title} id="problem-title" label="Problem title">
                   <input
                     autoComplete="off"
                     id="problem-title"
@@ -218,7 +220,7 @@ export function CreateProblemPage() {
                   />
                 </FormField>
 
-                <FormField id="problem-difficulty" label="Difficulty">
+                <FormField error={wizardErrors.difficulty} id="problem-difficulty" label="Difficulty">
                   <select
                     id="problem-difficulty"
                     name="difficulty"
@@ -300,9 +302,7 @@ export function CreateProblemPage() {
                     </Button>
                   </div>
                 </div>
-                <p className="form-field__message" id="problem-statement-description">
-                  Write Markdown directly. Preview renders the formatted statement.
-                </p>
+                <p className={`form-field__message${wizardErrors.statement ? ' form-field__message--error' : ''}`} id="problem-statement-description" role={wizardErrors.statement ? 'alert' : undefined}>{wizardErrors.statement ?? 'Write Markdown directly. Preview renders the formatted statement.'}</p>
                 {statementViewModel.mode === 'write' ? (
                   <textarea
                     aria-describedby="problem-statement-description"
@@ -330,7 +330,7 @@ export function CreateProblemPage() {
               </div>
 
               <div className="problem-details-grid__pair">
-                <FormField id="problem-input-format" label="Input format" hint="Describe how input is provided to the program.">
+                <FormField error={wizardErrors.inputFormat} id="problem-input-format" label="Input format" hint="Describe how input is provided to the program.">
                   <textarea
                     aria-describedby="problem-input-format-description"
                     id="problem-input-format"
@@ -342,7 +342,7 @@ export function CreateProblemPage() {
                   />
                 </FormField>
 
-                <FormField id="problem-output-format" label="Output format" hint="Describe what the program should output.">
+                <FormField error={wizardErrors.outputFormat} id="problem-output-format" label="Output format" hint="Describe what the program should output.">
                   <textarea
                     aria-describedby="problem-output-format-description"
                     id="problem-output-format"
@@ -355,7 +355,7 @@ export function CreateProblemPage() {
                 </FormField>
               </div>
 
-              <FormField id="problem-constraints" label="Constraints" hint="List the input bounds or conditions that apply.">
+              <FormField error={wizardErrors.constraints} id="problem-constraints" label="Constraints" hint="List the input bounds or conditions that apply.">
                 <textarea
                   aria-describedby="problem-constraints-description"
                   id="problem-constraints"
@@ -373,16 +373,17 @@ export function CreateProblemPage() {
             <div className="problem-configuration-content">
               <PlatformSettingsNotice error={settingsError} loading={settingsLoading} settings={settings} />
               <p className="form-field__message">Time and memory limits are checked against the displayed platform maximums when you save. Marks and scoring weights are validated before submission.</p>
+              {wizardErrors.settings ? <p className="form-field__message form-field__message--error" role="alert">{wizardErrors.settings}</p> : null}
               <div className="problem-details-grid__pair">
-                <FormField id="problem-time-ms" label="Time limit (ms)">
+                <FormField error={wizardErrors.timeMs} id="problem-time-ms" label="Time limit (ms)">
                   <input id="problem-time-ms" max={settings?.maxTimeMs} min="1" onChange={(event) => updateEvaluation('timeMs', event.currentTarget.value)} type="number" value={evaluation.timeMs} />
                 </FormField>
-                <FormField id="problem-memory-mib" label="Memory limit (MiB)">
+                <FormField error={wizardErrors.memoryMiB} id="problem-memory-mib" label="Memory limit (MiB)">
                   <input id="problem-memory-mib" max={settings?.maxMemoryMiB} min="1" onChange={(event) => updateEvaluation('memoryMiB', event.currentTarget.value)} type="number" value={evaluation.memoryMiB} />
                 </FormField>
               </div>
               <div className="problem-details-grid__pair">
-                <FormField id="problem-marks" label="Marks">
+                <FormField error={wizardErrors.marks} id="problem-marks" label="Marks">
                   <input id="problem-marks" min="0" onChange={(event) => updateEvaluation('marks', event.currentTarget.value)} type="number" value={evaluation.marks} />
                 </FormField>
                 <FormField id="problem-comparison" label="Output comparison">
@@ -398,17 +399,17 @@ export function CreateProblemPage() {
                   </select>
                 </FormField>
               </div>
-              {evaluation.comparison === 'float' ? <div className="problem-details-grid__pair"><FormField id="absolute-tolerance" label="Absolute tolerance"><input id="absolute-tolerance" type="number" min="0" max="1" step="any" value={evaluation.absTol ?? ''} onChange={(event) => updateEvaluation('absTol', event.currentTarget.value)} /></FormField><FormField id="relative-tolerance" label="Relative tolerance"><input id="relative-tolerance" type="number" min="0" max="1" step="any" value={evaluation.relTol ?? ''} onChange={(event) => updateEvaluation('relTol', event.currentTarget.value)} /></FormField></div> : null}
+              {evaluation.comparison === 'float' ? <div className="problem-details-grid__pair"><FormField error={wizardErrors.tolerance} id="absolute-tolerance" label="Absolute tolerance"><input id="absolute-tolerance" type="number" min="0" max="1" step="any" value={evaluation.absTol ?? ''} onChange={(event) => updateEvaluation('absTol', event.currentTarget.value)} /></FormField><FormField id="relative-tolerance" label="Relative tolerance"><input id="relative-tolerance" type="number" min="0" max="1" step="any" value={evaluation.relTol ?? ''} onChange={(event) => updateEvaluation('relTol', event.currentTarget.value)} /></FormField></div> : null}
               <FormField id="problem-marking-notes" label="Marking notes">
                 <textarea id="problem-marking-notes" onChange={(event) => updateEvaluation('markingNotes', event.currentTarget.value)} rows={4} value={evaluation.markingNotes} />
               </FormField>
               <div className="problem-details-grid__pair">
-                <FormField id="problem-count-public" label="Count public cases in scoring">
+                <FormField error={wizardErrors.countPublic} id="problem-count-public" label="Count public cases in scoring">
                   <select id="problem-count-public" onChange={(event) => updateEvaluation('countPublic', event.currentTarget.value as ProblemEvaluationDraft['countPublic'])} value={evaluation.countPublic}>
                     <option value="">Choose an option</option><option value="yes">Yes</option><option value="no">No</option>
                   </select>
                 </FormField>
-                <FormField id="problem-stop-on-failure" label="Stop evaluation on first failure">
+                <FormField error={wizardErrors.stopOnFailure} id="problem-stop-on-failure" label="Stop evaluation on first failure">
                   <select id="problem-stop-on-failure" onChange={(event) => updateEvaluation('stopOnFailure', event.currentTarget.value as ProblemEvaluationDraft['stopOnFailure'])} value={evaluation.stopOnFailure}>
                     <option value="">Choose an option</option><option value="yes">Yes</option><option value="no">No</option>
                   </select>
@@ -416,10 +417,10 @@ export function CreateProblemPage() {
               </div>
               {settings?.aiEnabled ? <>
                 <div className="problem-details-grid__pair">
-                  <FormField id="problem-execution-percent" label="Execution score weight (%)">
+                  <FormField error={wizardErrors.executionPercent} id="problem-execution-percent" label="Execution score weight (%)">
                     <input id="problem-execution-percent" max="100" min="0" onChange={(event) => updateEvaluation('executionPercent', event.currentTarget.value)} type="number" value={evaluation.executionPercent} />
                   </FormField>
-                  <FormField id="problem-ai-percent" label="AI score weight (%)">
+                  <FormField error={wizardErrors.aiPercent} id="problem-ai-percent" label="AI score weight (%)">
                     <input id="problem-ai-percent" max="100" min="0" onChange={(event) => updateEvaluation('aiPercent', event.currentTarget.value)} type="number" value={evaluation.aiPercent} />
                   </FormField>
                 </div>
@@ -468,6 +469,7 @@ export function CreateProblemPage() {
                 <ReviewValue label="Enabled starter-code languages" value={enabledStarterLanguages.join(', ')} />
                 <ReviewValue label="AI scoring" value={settings.aiEnabled ? 'Enabled' : 'Disabled'} />
               </ReviewSection> : null}
+              {wizardErrors.form ? <p className="form-field__message form-field__message--error" role="alert">{wizardErrors.form}</p> : null}
               {payloadPreview && 'error' in payloadPreview ? <p className="form-field__message" role="status">The current form values do not yet produce a valid draft payload: {payloadPreview.error}</p> : null}
               <ReviewSection title="Problem details">
                 <ReviewValue label="Title" value={problemDetails.title} />
@@ -503,7 +505,7 @@ export function CreateProblemPage() {
         <div className="wizard-actions">
           <Button
             disabled={isFirstStep}
-            onClick={() => setCurrentStepIndex((step) => Math.max(0, step - 1))}
+            onClick={() => { setWizardErrors({}); setCurrentStepIndex((step) => Math.max(0, step - 1)) }}
             variant="secondary"
           >
             Back
@@ -511,7 +513,11 @@ export function CreateProblemPage() {
           <div className="wizard-actions__right">
             <Button
               disabled={isLastStep}
-              onClick={() => setCurrentStepIndex((step) => Math.min(wizardSteps.length - 1, step + 1))}
+              onClick={() => {
+                const errors = validateProblemWizardStep(currentStepIndex as 0 | 1 | 2 | 3, problemDetails, evaluation, starters, settings, settingsLoading)
+                setWizardErrors(errors)
+                if (Object.keys(errors).length === 0) setCurrentStepIndex((step) => Math.min(wizardSteps.length - 1, step + 1))
+              }}
             >
               Next
             </Button>

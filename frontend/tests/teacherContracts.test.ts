@@ -17,6 +17,11 @@ describe('Teacher API response contracts', () => {
     assert.deepEqual(parsePage({ items: [], nextCursor: null }, (value) => value), { items: [], nextCursor: null })
   })
 
+  it('parses authoritative published and results-released lifecycle states', () => {
+    assert.equal(parseTeacherTestPage({ items: [{ id: 't1', version: 2, title: 'Test', status: 'published', opensAt: '2026-12-18T09:00:00.000Z', closesAt: '2026-12-18T10:00:00.000Z' }, { id: 't2', version: 3, title: 'Closed', status: 'resultsReleased', opensAt: '2026-12-18T09:00:00.000Z', closesAt: '2026-12-18T10:00:00.000Z' }], nextCursor: null }).items.map((item) => item.status).join(','), 'Published,Results released')
+    assert.throws(() => parseTeacherTestPage({ items: [{ id: 't1', version: 1, title: 'Test', status: 'active', opensAt: '', closesAt: '' }], nextCursor: null }))
+  })
+
   it('parses test detail release flags without exposing private access codes', () => {
     const detail = parseTeacherTestDetail({ id: 't1', version: 2, title: 'Test', status: 'draft', opensAt: '2026-12-18T09:00:00.000Z', closesAt: '2026-12-18T10:00:00.000Z', joinMode: 'both', resultsReleased: false, standingsReleased: false, accessCode: 'secret-code' })
     assert.deepEqual(detail, { id: 't1', version: 2, title: 'Test', status: 'Draft', opensAt: '2026-12-18T09:00:00.000Z', closesAt: '2026-12-18T10:00:00.000Z', joinMode: 'Both', resultsReleased: false, standingsReleased: false })

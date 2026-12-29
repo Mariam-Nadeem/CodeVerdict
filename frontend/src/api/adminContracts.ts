@@ -62,5 +62,24 @@ export function parseAuditEntry(value: unknown): AuditEntry {
 export type MailRecord = { id: string; type: string; status: string; attempts: number; createdAt: string }
 export function parseMailRecord(value: unknown): MailRecord {
   const row = object(value)
-  return { id: string(row.id)!, type: string(row.type)!, status: string(row.status)!, attempts: positiveOrZero(row.attempts), createdAt: string(row.created_at)! }
+  // The mounted Admin mail route projects its timestamp as `time` (the
+  // contract's delivery record timestamp), while older fixtures used the
+  // database-style `created_at` spelling. Accept the documented response and
+  // retain the legacy spelling for compatibility with existing fixtures.
+  const timestamp = row.time ?? row.created_at
+  return { id: string(row.id)!, type: string(row.type)!, status: string(row.status)!, attempts: positiveOrZero(row.attempts), createdAt: string(timestamp)! }
+}
+
+export type AdminTestSummary = { id: string; owner: string; title: string; opensAt: string; closesAt: string; status: 'draft' | 'published' | 'resultsReleased' }
+export function parseAdminTest(value: unknown): AdminTestSummary {
+  const row = object(value)
+  if (row.status !== 'draft' && row.status !== 'published' && row.status !== 'resultsReleased') throw new Error('The service returned an unsupported test lifecycle state.')
+  return { id: string(row.id)!, owner: string(row.owner)!, title: string(row.title)!, opensAt: string(row.opensAt)!, closesAt: string(row.closesAt)!, status: row.status }
+}
+
+export type AdminSubmissionSummary = { id: string; owner: string; testId: string; studentId: string; problemId: string; submittedAt: string; score: number | null; state: string; verdict: string | null }
+export function parseAdminSubmission(value: unknown): AdminSubmissionSummary {
+  const row = object(value)
+  if (row.score !== null && (typeof row.score !== 'number' || !Number.isFinite(row.score))) throw new Error('The service returned an unsupported submission score.')
+  return { id: string(row.id)!, owner: string(row.owner)!, testId: string(row.testId)!, studentId: string(row.studentId)!, problemId: string(row.problemId)!, submittedAt: string(row.submittedAt)!, score: row.score as number | null, state: string(row.state)!, verdict: row.verdict === null ? null : string(row.verdict) }
 }
