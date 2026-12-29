@@ -12,10 +12,14 @@
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
     "@tailwindcss/vite": "^4.3.5",
+    "dompurify": "^3.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
     "tailwindcss": "^4.3.5"
+  },
+  "overrides": {
+    "dompurify": "$dompurify"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
