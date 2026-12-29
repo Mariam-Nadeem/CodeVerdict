@@ -61,18 +61,18 @@ Test fields are title, published problemVersionIds[], opensAt < closesAt, durati
 
 | Route | Input → output |
 |---|---|
-| GET or POST /teacher/tests | → test summaries or test fields → id,version |
-| GET or PATCH /teacher/tests/{id} | → test configuration, version and release states or permitted edits → version |
+| GET or POST /teacher/tests | → owner-scoped, paged test summaries or test fields → id,version |
+| GET or PATCH /teacher/tests/{id} | → owner-scoped configuration, lifecycle status (`draft`, `published`, `resultsReleased`), independent results/standings release states or permitted edits → version |
 | POST /teacher/tests/{id}/assignments | studentIds[] → assignment IDs and mail intents |
 | GET /teacher/tests/{id}/participants | → student IDs, join state, start and deadline |
-| GET /teacher/tests/{id}/drafts | studentId,problemId filters → unsubmitted sources by language and savedAt during/after test |
+| GET /teacher/tests/{id}/drafts | optional studentId,problemId filters and cursor/limit → studentId,problemId,language,source,savedAt rows during/after test; cursor is an opaque composite key |
 | GET /teacher/tests/{id}/submissions | student,problem,state,verdict,review filters → IDs, student, problem, status, verdict, score and flags for monitoring |
 | GET /teacher/submissions/{id} | → code, language, `publishedVersionId`, per-case staff details including hidden, execution verdict, validated AI-01 assessment, combined verdict, scoring breakdown, flags, feedback and history |
 | POST /teacher/submissions/{id}/rejudge or /teacher/tests/{id}/problems/{problemId}/rejudge | verified targetVersion,reason → single or whole-problem job |
 | PATCH /teacher/submissions/{id}/grade | version, optional score within marks, reason for override, feedback and review decision → effective grade, review state and audit ID |
-| GET /teacher/tests/{id}/standings | → ranked students and totals before or after release |
-| GET /teacher/tests/{id}/analytics | optional problemId → acceptance rate, average, distribution and common verdicts |
-| POST /teacher/tests/{id}/release | version, results and/or standings switches → independent release states and times, reject disabled standings, notify on results release |
+| GET /teacher/tests/{id}/standings | cursor/limit → enabled, releasedAt and ranked started students with totals; Teacher owner may inspect before release |
+| GET /teacher/tests/{id}/analytics | optional problemId → per-problem acceptance rate among selected completed submissions, average selected score, exact score distribution and selected verdict counts |
+| POST /teacher/tests/{id}/release | version and at least one of results:true or standings:true → independent releasedAt and standingsReleasedAt; reject disabled standings; results release queues notifications |
 | GET /teacher/tests/{id}/results.csv | → formula-safe grade CSV using the columns in the current Teacher operations contract |
 
 ## Student participation (STU-01, UI-01, RUN-01, SUB-01/02)
@@ -128,19 +128,21 @@ Teacher owner only. GET /teacher/tests/{id}/submissions returns paged id, studen
 
 ### Assignment 2 route inventory
 
-Based on router registrations at d684046 and the current Admin and Teacher operations below. No frontend acceptance is implied. Paths are relative to `/api/v1`. Follow [auth](auth-integration.md) for same-origin HTTPS, cookie bootstrap and CSRF and [staff examples](staff-integration.md) for bodies, uploads, revisions and pagination. Include Origin, cookies and the latest X-CSRF-Token on all writes including PUT. Render provider text as untrusted text.
+This inventory reflects registrations in `origin/main` plus the isolated backend changes described here; no frontend acceptance is implied. Paths are relative to `/api/v1`. Follow [auth](auth-integration.md) for same-origin HTTPS, cookie bootstrap and CSRF and [staff examples](staff-integration.md) for bodies, uploads, revisions and pagination. Include Origin, cookies and the latest X-CSRF-Token on all writes including PUT. Render provider text as untrusted text.
 
 | Scope | Registered methods and paths | Availability |
 |---|---|---|
 | Public and account | GET /health, GET /me, DELETE /sessions/current, POST /sessions, /admin/sessions, /registrations, /verifications, /verifications/confirm, /password-resets, /password-resets/confirm, /invitations/accept | GET /me issues a CSRF header even on unauthenticated bootstrap. Admin login is separate |
-| Admin | GET /admin/users, /admin/users/:id, /admin/settings, /admin/dashboard, /admin/mail, /admin/audit, /admin/judging. POST /admin/users, /admin/users/:id/invitations, /admin/students/import. PATCH /admin/users/:id, /admin/settings | Judging reports queue counts and worker and runner status. Deactivation uses active=false. DELETE /admin/users/:id and POST /admin/users/:id/restore follow provisional Q12 below |
+| Admin | GET /admin/users, /admin/users/:id, /admin/settings, /admin/dashboard, /admin/mail, /admin/audit, /admin/judging, /admin/tests, /admin/submissions. POST /admin/users, /admin/users/:id/invitations, /admin/students/import. PATCH /admin/users/:id, /admin/settings | Test inventory filters by owner and lifecycle state. Submission inventory filters by owner, execution state and verdict and returns metadata only (no source). Judging reports queue counts and worker and runner status. Deactivation uses active=false. DELETE /admin/users/:id and POST /admin/users/:id/restore follow provisional Q12 below |
 | Admin bank | GET /admin/problems, /admin/problems/:id, /admin/problems/:id/cases | Read only |
 | Teacher bank | GET /problems, /problems/:id, /problems/:id/cases, /teacher/published-problems. POST /problems, /problems/:id/archive, /problems/:id/references, /problems/:id/cases, /problems/:id/cases/import. PATCH or DELETE /problems/:id/cases/:caseId. PATCH /problems/:id | Own drafts; published-problems returns only this Teacher’s eligible published versions |
 | Teacher inputs | POST /problems/:id/ai-inputs, GET /problems/:id/ai-inputs/:job, PATCH /problems/:id/ai-inputs/:proposal | New provisional extension below |
-| Teacher exams | GET /teacher/tests, /teacher/tests/:id. POST /teacher/tests, /teacher/tests/:id/assignments. PATCH /teacher/tests/:id | Drafts. Problem pins require verified publications |
-| Teacher review | GET /teacher/tests/:id/submissions, /teacher/submissions/:id. PATCH /teacher/submissions/:id/grade. POST /teacher/tests/:id/release | Owner only. Requires real submissions for grades and a closed published exam for release |
+| Teacher exams | GET /teacher/tests, /teacher/tests/:id, /teacher/tests/:id/drafts, /teacher/tests/:id/standings, /teacher/tests/:id/analytics. POST /teacher/tests, /teacher/tests/:id/assignments. PATCH /teacher/tests/:id | Owner scoped and paged where applicable. Status and independent results/standings release state come from the server. Problem pins require verified publications |
+| Teacher review | GET /teacher/tests/:id/submissions, /teacher/submissions/:id. PATCH /teacher/submissions/:id/grade. POST /teacher/tests/:id/release | Owner only. Requires real submissions for grades and a closed published exam for release; results and standings release independently |
 | Student | GET /runs/:id, /tests, /tests/:id, /tests/:id/problems/:problemId, /tests/:id/results, /tests/:id/submissions, /submissions/:id. POST /tests/join, /tests/:id/start. GET or PUT /tests/:id/drafts/:problemId/:language | Listings can be empty. Participation requires publication. Draft PUT schedules expiry and records the last saved language. No browser expiry POST |
 | Execution gates | POST /problems/:id/verify, /problems/:id/publish, /teacher/tests/:id/publish, /teacher/submissions/:id/rejudge, /runs, /submissions | Regular integration blocks these with 409 or 503 after admission checks. See the academic exercise for enabled behavior |
+
+Implementation review for the added Admin inventory and Teacher draft, status, standings, release and analytics routes is source-level and focused-test verified. Applying the new standings-release migration to a database remains pending. PR #6's current Teacher test parser accepts only `draft` while the backend lifecycle response also returns `published` and `resultsReleased`; frontend contract alignment is pending integration review.
 
 AI-01–05. Owner posts `{"version":6}` against a current draft with a reference and enabled AI. A 202 response contains a job id. Poll the job for `{version,state,inputs:[{id,input,decision}]}`. Stop on proposed, unavailable or disabled. PATCH the individual input ID with `{"choice":"hidden"}`, public or reject. A decision is single-use. Refresh on 409. In academic mode the final decision triggers processing of accepted inputs. Reverify the new revision before publication. No external provider is enabled locally.
 

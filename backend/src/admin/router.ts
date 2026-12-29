@@ -228,6 +228,107 @@ export function adminRouter(auth: Auth, protect: RequestHandler) {
       judging: (await judging()).status,
     });
   });
+  r.get('/tests', async (req, res) => {
+    const { take, after } = page(req, ['owner', 'state']);
+    const owner =
+      req.query.owner === undefined ? undefined : id(req.query.owner);
+    const state =
+      req.query.state === undefined ? undefined : str(req.query.state, 16);
+    check(
+      state === undefined ||
+        ['draft', 'published', 'resultsReleased'].includes(state),
+    );
+    const rows = await db.exam.findMany({
+      where: {
+        id: { gt: after },
+        owner,
+        published_at:
+          state === 'draft'
+            ? null
+            : ['published', 'resultsReleased'].includes(state ?? '')
+              ? { not: null }
+              : undefined,
+        released_at:
+          state === 'resultsReleased'
+            ? { not: null }
+            : state === 'published'
+              ? null
+              : undefined,
+      },
+      orderBy: { id: 'asc' },
+      take,
+      select: {
+        id: true,
+        owner: true,
+        title: true,
+        opens: true,
+        closes: true,
+        published_at: true,
+        released_at: true,
+      },
+    });
+    res.json(
+      list(
+        rows.map((row) => ({
+          id: row.id,
+          owner: row.owner,
+          title: row.title,
+          opensAt: row.opens,
+          closesAt: row.closes,
+          status: row.published_at
+            ? row.released_at
+              ? 'resultsReleased'
+              : 'published'
+            : 'draft',
+        })),
+        take,
+      ),
+    );
+  });
+  r.get('/submissions', async (req, res) => {
+    const { take, after } = page(req, ['owner', 'state', 'verdict']);
+    const owner =
+      req.query.owner === undefined ? undefined : id(req.query.owner);
+    const state =
+      req.query.state === undefined ? undefined : str(req.query.state, 16);
+    const verdict =
+      req.query.verdict === undefined ? undefined : str(req.query.verdict, 48);
+    const rows = await db.submission.findMany({
+      where: {
+        id: { gt: after },
+        task: { test: { owner } },
+        job: { state, verdict },
+      },
+      orderBy: { id: 'asc' },
+      take,
+      select: {
+        id: true,
+        student: true,
+        exam_id: true,
+        bank: true,
+        submitted_at: true,
+        score: true,
+        task: { select: { test: { select: { owner: true } } } },
+        job: { select: { state: true, verdict: true } },
+      },
+    });
+    res.json(
+      list(
+        rows.map((row) => ({
+          id: row.id,
+          owner: row.task.test.owner,
+          testId: row.exam_id,
+          studentId: row.student,
+          problemId: row.bank,
+          submittedAt: row.submitted_at,
+          score: row.score,
+          state: row.job.state,
+          verdict: row.job.verdict,
+        })),
+        take,
+      ),
+    );
+  });
   r.get(['/audit', '/mail'], async (req, res) => {
     const audit = req.path === '/audit';
     const { take, after } = page(req, [

@@ -23,7 +23,7 @@ const attemptSelect = {
   id: true,
   student: true,
   score: true,
-  job: { select: { verdict: true } },
+  job: { select: { state: true, verdict: true } },
   grades: {
     orderBy: { revision: 'desc' },
     take: 1,
@@ -95,6 +95,109 @@ export async function results(tx: Tx, student: string, exam_id: string) {
 export function reviewRouter(auth: Auth, protect: RequestHandler) {
   const r = staff(auth, protect, 'Teacher'),
     { db, mailKey } = auth;
+  r.get('/tests/:id/drafts', async (req, res) => {
+    fields(req.query, ['limit', 'cursor', 'studentId', 'problemId']);
+    const limit =
+      req.query.limit === undefined
+        ? 25
+        : integer(Number(str(req.query.limit, 2)), 25);
+    const take = limit + 1;
+    const exam_id = id(req.params.id),
+      owner: string = res.locals.principal.id;
+    check(
+      await db.exam.count({ where: { id: exam_id, owner } }),
+      'NOT_FOUND',
+      404,
+    );
+    const student =
+      req.query.studentId === undefined ? undefined : id(req.query.studentId);
+    const bank =
+      req.query.problemId === undefined ? undefined : id(req.query.problemId);
+    let after: { student: string; bank: string; lang: string } | undefined;
+    if (req.query.cursor !== undefined) {
+      const decoded = Buffer.from(
+        str(req.query.cursor, 160),
+        'base64url',
+      ).toString();
+      const parts = decoded.split('.');
+      check(parts.length === 3);
+      after = { student: id(parts[0]), bank: id(parts[1]), lang: id(parts[2]) };
+    }
+    const rows = await db.draft.findMany({
+      where: {
+        exam_id,
+        ...(student ? { student } : {}),
+        ...(bank ? { bank } : {}),
+        ...(after
+          ? {
+              OR: [
+                { student: { gt: after.student } },
+                { student: after.student, bank: { gt: after.bank } },
+                {
+                  student: after.student,
+                  bank: after.bank,
+                  lang: { gt: after.lang },
+                },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ student: 'asc' }, { bank: 'asc' }, { lang: 'asc' }],
+      take,
+      select: {
+        student: true,
+        bank: true,
+        lang: true,
+        source: true,
+        saved_at: true,
+        choice: { select: { language: { select: { code: true } } } },
+      },
+    });
+    const more = rows.length === take;
+    if (more) rows.pop();
+    const submitted = rows.length
+      ? await db.submission.findMany({
+          where: {
+            exam_id,
+            OR: rows.map(({ student, bank, lang }) => ({
+              student,
+              bank,
+              lang,
+            })),
+          },
+          select: { student: true, bank: true, lang: true, source: true },
+        })
+      : [];
+    const submittedSources = new Set(
+      submitted.map((row) =>
+        JSON.stringify([row.student, row.bank, row.lang, row.source]),
+      ),
+    );
+    const items = rows
+      .filter(
+        (row) =>
+          !submittedSources.has(
+            JSON.stringify([row.student, row.bank, row.lang, row.source]),
+          ),
+      )
+      .map((row) => ({
+        studentId: row.student,
+        problemId: row.bank,
+        language: row.choice.language.code,
+        source: row.source,
+        savedAt: row.saved_at,
+      }));
+    const last = rows.at(-1);
+    res.json({
+      items,
+      nextCursor:
+        more && last
+          ? Buffer.from(`${last.student}.${last.bank}.${last.lang}`).toString(
+              'base64url',
+            )
+          : null,
+    });
+  });
   r.get('/tests/:id/submissions', async (req, res) => {
     const { take, after } = page(req),
       owner: string = res.locals.principal.id,
@@ -127,6 +230,168 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
         take,
       ),
     );
+  });
+  r.get('/tests/:id/standings', async (req, res) => {
+    const { take, after } = page(req);
+    const exam_id = id(req.params.id),
+      owner: string = res.locals.principal.id;
+    const test = await db.exam.findFirst({
+      where: { id: exam_id, owner, published_at: { not: null } },
+      select: {
+        id: true,
+        standings_enabled: true,
+        selection: true,
+        wrong_penalty: true,
+        members: {
+          where: { started: { not: null } },
+          select: { student: true },
+        },
+        problems: {
+          orderBy: { position: 'asc' },
+          select: {
+            bank: true,
+            published: { select: { snapshot: { select: { marks: true } } } },
+            attempts: {
+              where: { job: { state: 'succeeded' } },
+              orderBy: attemptOrder,
+              select: attemptSelect,
+            },
+          },
+        },
+      },
+    });
+    check(test, 'NOT_FOUND', 404);
+    const [release] = await db.$queryRaw<
+      { standings_released_at: Date | null }[]
+    >`
+      SELECT standings_released_at FROM exam WHERE id=${exam_id}::uuid AND owner=${owner}::uuid`;
+    const totals = test.members.map(({ student }) => ({
+      studentId: student,
+      total: 0,
+    }));
+    for (const problem of test.problems) {
+      for (const row of totals) {
+        const attempts = problem.attempts.filter(
+          (a) => a.student === row.studentId,
+        );
+        const selected = problemScore(
+          attempts,
+          test.selection,
+          test.wrong_penalty?.toNumber() ?? 0,
+        );
+        row.total += selected?.score ?? 0;
+      }
+    }
+    totals.sort(
+      (a, b) => b.total - a.total || a.studentId.localeCompare(b.studentId),
+    );
+    let rank = 0,
+      previous: number | undefined;
+    const ranked = totals.map((row, index) => {
+      if (row.total !== previous) rank = index + 1;
+      previous = row.total;
+      return { rank, studentId: row.studentId, total: row.total };
+    });
+    const cursorIndex = after
+      ? ranked.findIndex((row) => row.studentId === after)
+      : -1;
+    check(!after || cursorIndex >= 0, 'INVALID_CURSOR');
+    const start = cursorIndex + 1;
+    const available = ranked.slice(start, start + take);
+    const more = available.length === take;
+    const items = available.slice(0, more ? take - 1 : take);
+    res.json({
+      enabled: test.standings_enabled,
+      releasedAt: release?.standings_released_at ?? null,
+      items: items.map(({ rank, studentId, total }) => ({
+        rank,
+        studentId,
+        total,
+      })),
+      nextCursor: more ? (items.at(-1)?.studentId ?? null) : null,
+    });
+  });
+  r.get('/tests/:id/analytics', async (req, res) => {
+    fields(req.query, ['problemId']);
+    const exam_id = id(req.params.id),
+      owner: string = res.locals.principal.id;
+    const problemId =
+      req.query.problemId === undefined ? undefined : id(req.query.problemId);
+    const test = await db.exam.findFirst({
+      where: { id: exam_id, owner, published_at: { not: null } },
+      select: {
+        selection: true,
+        wrong_penalty: true,
+        problems: {
+          where: { bank: problemId },
+          orderBy: { position: 'asc' },
+          select: {
+            bank: true,
+            published: { select: { snapshot: { select: { marks: true } } } },
+            attempts: {
+              where: { job: { state: 'succeeded' } },
+              orderBy: attemptOrder,
+              select: attemptSelect,
+            },
+          },
+        },
+      },
+    });
+    check(test, 'NOT_FOUND', 404);
+    if (problemId) check(test.problems.length, 'NOT_FOUND', 404);
+    const items = test.problems.map((problem) => {
+      const students = [
+        ...new Set(problem.attempts.map((attempt) => attempt.student)),
+      ];
+      const selected = students.flatMap((student) => {
+        const attempts = problem.attempts.filter(
+          (attempt) => attempt.student === student,
+        );
+        const grade = problemScore(
+          attempts,
+          test.selection,
+          test.wrong_penalty?.toNumber() ?? 0,
+        );
+        return grade
+          ? [
+              {
+                ...grade,
+                verdict:
+                  attempts.find((attempt) => attempt.id === grade.id)?.job
+                    .verdict ?? null,
+              },
+            ]
+          : [];
+      });
+      const scores = new Map<number, number>(),
+        verdicts = new Map<string, number>();
+      for (const attempt of selected) {
+        scores.set(attempt.score, (scores.get(attempt.score) ?? 0) + 1);
+        if (attempt.verdict)
+          verdicts.set(
+            attempt.verdict,
+            (verdicts.get(attempt.verdict) ?? 0) + 1,
+          );
+      }
+      return {
+        problemId: problem.bank,
+        acceptanceRate: selected.length
+          ? selected.filter((item) => item.verdict === 'Accepted').length /
+            selected.length
+          : 0,
+        averageScore: selected.length
+          ? selected.reduce((sum, item) => sum + item.score, 0) /
+            selected.length
+          : 0,
+        scoreDistribution: [...scores]
+          .sort(([a], [b]) => a - b)
+          .map(([score, count]) => ({ score, count })),
+        verdictCounts: [...verdicts]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([verdict, count]) => ({ verdict, count })),
+      };
+    });
+    res.json({ items });
   });
   r.get('/submissions/:id', async (req, res) => {
     const attempt = await db.submission.findFirst({
@@ -327,8 +592,12 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
     const owner: string = res.locals.principal.id,
       exam_id = id(req.params.id);
     const b: unknown = req.body;
-    fields(b, ['version', 'results']);
-    check(b.results === true);
+    fields(b, ['version', 'results', 'standings']);
+    check(
+      (b.results === undefined || typeof b.results === 'boolean') &&
+        (b.standings === undefined || typeof b.standings === 'boolean'),
+    );
+    check(b.results === true || b.standings === true);
     res.json(
       await db.$transaction(
         async (tx) => {
@@ -338,37 +607,57 @@ export function reviewRouter(auth: Auth, protect: RequestHandler) {
           });
           check(test, 'NOT_FOUND', 404);
           check(test.rev === integer(b.version), 'STALE', 409);
-          if (test.released_at) return { releasedAt: test.released_at };
+          check(
+            b.standings !== true || test.standings_enabled,
+            'STANDINGS_DISABLED',
+            409,
+          );
           const stamp = await now(tx);
           check(test.published_at && stamp >= test.closes, 'NOT_CLOSED', 409);
           await requireGradingComplete(tx, exam_id);
-          check(mailKey, 'MAIL_UNAVAILABLE', 503);
-          await tx.exam.update({
-            where: { id: exam_id, released_at: null },
-            data: { released_at: stamp },
-          });
-          const participants = await tx.participation.findMany({
-            where: {
-              exam_id,
-              started: { not: null },
-              learner: { state: 'active', revoked_at: null },
-            },
-            select: {
-              student: true,
-              learner: { select: { identity: { select: { email: true } } } },
-            },
-          });
-          for (const p of participants) {
-            const email = p.learner.identity?.email;
-            check(email, 'MAIL_UNAVAILABLE', 503);
-            await enqueue(tx, mailKey, p.student, {
-              purpose: 'results',
-              exam: exam_id,
-              email,
+          let releasedAt = test.released_at;
+          let standingsReleasedAt: Date | null = null;
+          const [existingStandings] = await tx.$queryRaw<
+            { standings_released_at: Date | null }[]
+          >`
+            SELECT standings_released_at FROM exam WHERE id=${exam_id}::uuid AND owner=${owner}::uuid FOR UPDATE`;
+          standingsReleasedAt =
+            existingStandings?.standings_released_at ?? null;
+          if (b.results === true && !releasedAt) {
+            check(mailKey, 'MAIL_UNAVAILABLE', 503);
+            const participants = await tx.participation.findMany({
+              where: {
+                exam_id,
+                started: { not: null },
+                learner: { state: 'active', revoked_at: null },
+              },
+              select: {
+                student: true,
+                learner: { select: { identity: { select: { email: true } } } },
+              },
             });
+            for (const p of participants) {
+              const email = p.learner.identity?.email;
+              check(email, 'MAIL_UNAVAILABLE', 503);
+              await enqueue(tx, mailKey, p.student, {
+                purpose: 'results',
+                exam: exam_id,
+                email,
+              });
+            }
+            releasedAt = stamp;
+            await tx.exam.update({
+              where: { id: exam_id, released_at: null },
+              data: { released_at: stamp },
+            });
+            await event(tx, owner, 'results_release', exam_id, 'exam');
           }
-          await event(tx, owner, 'results_release', exam_id, 'exam');
-          return { releasedAt: stamp };
+          if (b.standings === true && !standingsReleasedAt) {
+            await tx.$executeRaw`UPDATE exam SET standings_released_at=${stamp} WHERE id=${exam_id}::uuid AND owner=${owner}::uuid AND standings_released_at IS NULL`;
+            standingsReleasedAt = stamp;
+            await event(tx, owner, 'standings_release', exam_id, 'exam');
+          }
+          return { releasedAt, standingsReleasedAt };
         },
         { timeout: 15000 },
       ),
