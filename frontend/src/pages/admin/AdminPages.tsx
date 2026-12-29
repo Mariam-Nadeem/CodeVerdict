@@ -1,9 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, apiDeleteWithBody, apiPatch, apiPost, apiPostForm } from '../../api/client'
 import { adminInvitationFailureMessage, createAdminInvitation, validateAdminInvitation } from '../../api/adminInvitations'
-import { parseAdminOverview, parseJudgingDiagnostics, parseServiceHealth } from '../../api/adminOverview'
+import { loadServiceHealth, parseAdminOverview, parseJudgingDiagnostics, type JudgingDiagnostics, type ServiceHealthSnapshot } from '../../api/adminOverview'
 import { parseAuditEntry, parseManagedAccount, parseManagedProblem, parseMailRecord, parsePaged, parsePlatformSettings, type ManagedAccount, type PlatformSettings } from '../../api/adminContracts'
-import { useRemoteResource, type RemoteResource } from '../../api/useRemoteResource'
+import { useRemoteLoader, useRemoteResource, type RemoteResource } from '../../api/useRemoteResource'
 import { PageHeading } from '../../components/common/PageHeading'
 import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
@@ -16,7 +16,7 @@ const parseAuditPage = (value: unknown) => parsePaged(value, parseAuditEntry)
 const parseMailPage = (value: unknown) => parsePaged(value, parseMailRecord)
 
 export function AdminOverviewPage() {
-  const { state: health } = useRemoteResource('/health', parseServiceHealth)
+  const { state: health } = useRemoteLoader('health', loadServiceHealth)
   const { state: summary } = useRemoteResource('/admin/dashboard', parseAdminOverview)
   const { state: judging } = useRemoteResource('/admin/judging', parseJudgingDiagnostics)
   return (
@@ -26,7 +26,7 @@ export function AdminOverviewPage() {
         <Card className="admin-card admin-overview-card">
           <div className="admin-section-heading"><h2>Application health</h2><p>GET /api/v1/health reports application availability.</p></div>
           <AdminResourceState state={health} />
-          {health.status === 'loaded' ? <p className="admin-health-value"><span aria-hidden="true" className="admin-health-indicator" />Application available</p> : null}
+          {health.status === 'loaded' ? <AdminHealthDetails snapshot={health.data} /> : null}
         </Card>
         <Card className="admin-card admin-overview-card">
           <div className="admin-section-heading"><h2>Platform summary</h2><p>Counts returned by the authenticated Admin dashboard API.</p></div>
@@ -35,19 +35,13 @@ export function AdminOverviewPage() {
             <div><dt>Accounts</dt><dd>{summary.data.accountCount}</dd></div>
             <div><dt>Mail records</dt><dd>{summary.data.mailCount}</dd></div>
             <div><dt>Problems</dt><dd>{summary.data.problemCount}</dd></div>
+            <div><dt>Judging</dt><dd>{summary.data.judgingStatus}</dd></div>
           </dl> : null}
         </Card>
         <Card className="admin-card admin-overview-card admin-overview-wide">
           <div className="admin-section-heading"><h2>Judging services</h2><p>Service checks available from the Admin monitoring API.</p></div>
           <AdminResourceState state={judging} />
-          {judging.status === 'loaded' ? <>
-            <p className="admin-integration-notice" role="status">Judging is currently reported as unavailable by the backend. The API does not return queue, worker or runner health results.</p>
-            <dl className="admin-overview-services">
-              <div><dt>Queue</dt><dd>Not available</dd></div>
-              <div><dt>Workers</dt><dd>Not available</dd></div>
-              <div><dt>Runner</dt><dd>Not available</dd></div>
-            </dl>
-          </> : null}
+          {judging.status === 'loaded' ? <AdminJudgingDetails diagnostics={judging.data} /> : null}
         </Card>
       </div>
     </div>
@@ -59,6 +53,32 @@ function AdminResourceState<T>({ state }: { state: RemoteResource<T> }) {
   if (state.status === 'unavailable') return <p className="admin-resource-state" role="status">Service unavailable: {state.message}</p>
   if (state.status === 'error') return <p className="admin-resource-state" role="alert">Unable to load service data: {state.message}</p>
   return null
+}
+
+function AdminHealthDetails({ snapshot }: { snapshot: ServiceHealthSnapshot }) {
+  const { health } = snapshot
+  return <>
+    <p className="admin-health-value"><span aria-hidden="true" className={`admin-health-indicator admin-health-indicator--${health.status}`} />Application status: {health.status}{snapshot.httpStatus === 503 ? ' · HTTP 503; service unavailable' : ''}</p>
+    <dl className="admin-overview-services">
+      <div><dt>Database</dt><dd>{health.database}</dd></div>
+      <div><dt>Queue</dt><dd>{health.queue}</dd></div>
+      <div><dt>Runner</dt><dd>{health.runner}</dd></div>
+    </dl>
+  </>
+}
+
+function AdminJudgingDetails({ diagnostics }: { diagnostics: JudgingDiagnostics }) {
+  const queue = diagnostics.queue
+  const submissions = queue?.submissions
+  return <>
+    <p className="admin-integration-notice" role="status">Judging status: {diagnostics.status}.</p>
+    <dl className="admin-overview-services">
+      <div><dt>Queue</dt><dd>{queue ? `${queue.status} · ${queue.queued} queued, ${queue.running} running, ${queue.failed} failed, ${queue.succeeded} succeeded` : 'Not reported'}</dd></div>
+      <div><dt>Submission jobs</dt><dd>{submissions ? `${submissions.queued} queued, ${submissions.running} running, ${submissions.failed} failed, ${submissions.succeeded} succeeded` : 'Not reported'}</dd></div>
+      <div><dt>Workers</dt><dd>{diagnostics.workers ? `${diagnostics.workers.ready} ready of ${diagnostics.workers.expected}` : 'Not reported'}</dd></div>
+      <div><dt>Runner</dt><dd>{diagnostics.runner ? `${diagnostics.runner.status}${diagnostics.runner.checkedAt ? ` · checked ${diagnostics.runner.checkedAt}` : ''}` : 'Not reported'}</dd></div>
+    </dl>
+  </>
 }
 
 export function AdminUsersPage() {
@@ -283,7 +303,7 @@ export function AdminJudgingPage() {
       <PageHeading description="Review the availability currently reported by the backend." eyebrow="Admin operations" title="Judging operations" />
       <Card className="admin-card">
         <AdminResourceState state={judging.state} />
-        {judging.state.status === 'loaded' ? <><AdminEmptyState title="Judging unavailable" message="The API currently reports status unavailable. Queue, worker and runner values are null, so no health conclusions can be displayed." /><dl className="admin-overview-services"><div><dt>Queue</dt><dd>Not available</dd></div><div><dt>Workers</dt><dd>Not available</dd></div><div><dt>Runner</dt><dd>Not available</dd></div></dl></> : null}
+        {judging.state.status === 'loaded' ? <AdminJudgingDetails diagnostics={judging.state.data} /> : null}
       </Card>
     </div>
   )

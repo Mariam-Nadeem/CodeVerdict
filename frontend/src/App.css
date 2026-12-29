@@ -950,6 +950,18 @@
   box-shadow: 0 0 0 0.22rem var(--color-surface-muted);
 }
 
+.admin-health-indicator--ok {
+  background: var(--lavender-dusk-violet);
+}
+
+.admin-health-indicator--degraded {
+  background: var(--lavender-dusk-lilac);
+}
+
+.admin-health-indicator--unavailable {
+  background: var(--lavender-dusk-ink);
+}
+
 .admin-overview-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
