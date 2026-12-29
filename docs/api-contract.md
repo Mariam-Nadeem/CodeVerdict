@@ -41,6 +41,8 @@ All Teacher routes require Teacher and authorized resource scope. Proposed scope
 
 Problem fields are title, statementMarkdown, inputFormat, outputFormat, constraints, difficulty, tags[], timeMs, memoryMiB, marks, starters by language, markingNotes, comparison (trimTrailing to ignore trailing whitespace by default, or exact, tokens or float with tolerance), countPublic, stopOnFailure and executionPercent/aiPercent summing to 100. Enforce platform ceilings and starter coverage. Case fields are visibility (public/hidden), input, expected and weight.
 
+`GET /problems/{id}/references/{referenceId}/verification` requires the authenticated owning Teacher and that `referenceId` belongs to the problem's current version. An absent verification job returns `{"referenceId":"…","version":4,"id":null,"state":"notRequested","verdict":null}`. A persisted job returns the same fields with its job UUID, persisted state (`pending`, `retry`, `leased`, `succeeded` or `exhausted`) and nullable verdict. The response contains no reference source or case data. Poll this GET after the explicit POST; GET never enqueues work. A reference from a prior version or another Teacher's problem returns 404.
+
 | Route | Input → output |
 |---|---|
 | GET or POST /problems | bank filters → summaries or problem fields → id,draft status,version |
@@ -48,8 +50,9 @@ Problem fields are title, statementMarkdown, inputFormat, outputFormat, constrai
 | GET or POST /problems/{id}/cases | → staff case list or case fields → case ID and problem version |
 | PATCH or DELETE /problems/{id}/cases/{caseId} | case changes → version or remove → 204 |
 | POST /problems/{id}/cases/import | bounded ZIP, JSON or CSV bulk upload → IDs or safe archive, file or row errors. Apply [proposed ZIP controls](architecture.md#proposed-zip-controls). |
-| POST /problems/{id}/references | language,source → reference ID and initial verification job |
+| POST /problems/{id}/references | language,source → saved reference ID; does not enqueue verification |
 | POST /problems/{id}/verify | referenceId,version → explicit re-verification job running all cases within limits |
+| GET /problems/{id}/references/{referenceId}/verification | → current-version status and verdict; read-only and does not enqueue a job |
 | POST /problems/{id}/publish or /problems/{id}/archive | version → status, require ≥2 public, ≥8 hidden including edges and max-size, current passing verification to publish |
 | POST /problems/{id}/suggestions | verified referenceId,version → input suggestion job |
 | GET /jobs/{id} | → staff status and type-specific verification failures, suggested inputs with reference-derived expected outputs, or rejudge progress |
@@ -135,7 +138,7 @@ This inventory reflects registrations in `origin/main` plus the isolated backend
 | Public and account | GET /health, GET /me, DELETE /sessions/current, POST /sessions, /admin/sessions, /registrations, /verifications, /verifications/confirm, /password-resets, /password-resets/confirm, /invitations/accept | GET /me issues a CSRF header even on unauthenticated bootstrap. Admin login is separate |
 | Admin | GET /admin/users, /admin/users/:id, /admin/settings, /admin/dashboard, /admin/mail, /admin/audit, /admin/judging, /admin/tests, /admin/submissions. POST /admin/users, /admin/users/:id/invitations, /admin/students/import. PATCH /admin/users/:id, /admin/settings | Test inventory filters by owner and lifecycle state. Submission inventory filters by owner, execution state and verdict and returns metadata only (no source). Judging reports queue counts and worker and runner status. Deactivation uses active=false. DELETE /admin/users/:id and POST /admin/users/:id/restore follow provisional Q12 below |
 | Admin bank | GET /admin/problems, /admin/problems/:id, /admin/problems/:id/cases | Read only |
-| Teacher bank | GET /problems, /problems/:id, /problems/:id/cases, /teacher/published-problems. POST /problems, /problems/:id/archive, /problems/:id/references, /problems/:id/cases, /problems/:id/cases/import. PATCH or DELETE /problems/:id/cases/:caseId. PATCH /problems/:id | Own drafts; published-problems returns only this Teacher’s eligible published versions |
+| Teacher bank | GET /problems, /problems/:id, /problems/:id/cases, /problems/:id/references/:referenceId/verification, /teacher/published-problems. POST /problems, /problems/:id/archive, /problems/:id/references, /problems/:id/verify, /problems/:id/cases, /problems/:id/cases/import. PATCH or DELETE /problems/:id/cases/:caseId. PATCH /problems/:id | Owner-scoped; verification status is for the current version and is read-only |
 | Teacher inputs | POST /problems/:id/ai-inputs, GET /problems/:id/ai-inputs/:job, PATCH /problems/:id/ai-inputs/:proposal | New provisional extension below |
 | Teacher exams | GET /teacher/tests, /teacher/tests/:id, /teacher/tests/:id/drafts, /teacher/tests/:id/standings, /teacher/tests/:id/analytics. POST /teacher/tests, /teacher/tests/:id/assignments. PATCH /teacher/tests/:id | Owner scoped and paged where applicable. Status and independent results/standings release state come from the server. Problem pins require verified publications |
 | Teacher review | GET /teacher/tests/:id/submissions, /teacher/submissions/:id. PATCH /teacher/submissions/:id/grade. POST /teacher/tests/:id/release | Owner only. Requires real submissions for grades and a closed published exam for release; results and standings release independently |
