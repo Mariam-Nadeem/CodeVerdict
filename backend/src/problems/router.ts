@@ -108,6 +108,35 @@ export function problemRouter(
       });
   });
   if (admin) return r;
+  r.get('/:id/references/:referenceId/verification', async (req, res) => {
+    const bank = id(req.params.id),
+      referenceId = id(req.params.referenceId);
+    const problem = await db.problem.findFirst({
+      where: { id: bank, owner: res.locals.principal.id },
+      select: { rev: true },
+    });
+    check(problem, 'NOT_FOUND', 404);
+    const version = await db.problem_version.findUnique({
+      where: { bank_number: { bank, number: problem.rev } },
+      select: { id: true, reference: { select: { id: true } } },
+    });
+    check(version?.reference?.id === referenceId, 'NOT_FOUND', 404);
+    const job = await db.execution_job.findFirst({
+      where: {
+        kind: 'reference',
+        version: version.id,
+        logical_key: referenceId,
+      },
+      select: { id: true, state: true, verdict: true },
+    });
+    res.json({
+      referenceId,
+      version: problem.rev,
+      id: job?.id ?? null,
+      state: job?.state ?? 'notRequested',
+      verdict: job?.verdict ?? null,
+    });
+  });
   proposals(r, auth);
   r.post('/', async (req, res) => {
     check(caseKey, 'KEY_UNAVAILABLE', 503);

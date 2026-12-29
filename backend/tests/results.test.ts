@@ -24,6 +24,7 @@ function setup() {
     closes: new Date(200),
     published_at: new Date(1),
     released_at: null as Date | null,
+    standings_enabled: true,
   };
   const grades: object[] = [];
   const db = {
@@ -47,6 +48,7 @@ function setup() {
       ],
     },
     mail_intent: { create: vi.fn() },
+    $executeRaw: vi.fn(async () => 1),
     grade_change: {
       create: async ({ data }: { data: object }) => grades.unshift(data),
     },
@@ -76,7 +78,18 @@ function setup() {
       .post('/api/v1/teacher/tests/' + exam + '/release')
       .set(headers)
       .send({ version: 3, results: true });
-  return { grade, release, db, test, grades, mailKey, exam, student };
+  return {
+    grade,
+    release,
+    app,
+    headers,
+    db,
+    test,
+    grades,
+    mailKey,
+    exam,
+    student,
+  };
 }
 it('requires version and bounded marks, keeps feedback-only edits separate from overrides', async () => {
   const f = setup();
@@ -100,6 +113,27 @@ it('waits for grading then releases once with encrypted links', async () => {
   expect(
     open(f.mailKey, data.id + f.student + 'results', data.delivery_secret),
   ).toEqual({ purpose: 'results', exam: f.exam, email: 'test@example.test' });
+});
+it('releases standings independently and rejects disabled standings', async () => {
+  const disabled = setup();
+  disabled.test.standings_enabled = false;
+  await request(disabled.app)
+    .post('/api/v1/teacher/tests/' + disabled.exam + '/release')
+    .set(disabled.headers)
+    .send({ version: 3, standings: true })
+    .expect(409);
+  expect(disabled.db.$executeRaw).not.toHaveBeenCalled();
+
+  const f = setup();
+  const response = await request(f.app)
+    .post('/api/v1/teacher/tests/' + f.exam + '/release')
+    .set(f.headers)
+    .send({ version: 3, standings: true })
+    .expect(200);
+  expect(response.body.releasedAt).toBeNull();
+  expect(response.body.standingsReleasedAt).toBeTruthy();
+  expect(f.db.exam.update).not.toHaveBeenCalled();
+  expect(f.db.$executeRaw).toHaveBeenCalledOnce();
 });
 it('returns the assessment pinned publication ID only in the authorized teacher detail', async () => {
   const owner = randomUUID(),
