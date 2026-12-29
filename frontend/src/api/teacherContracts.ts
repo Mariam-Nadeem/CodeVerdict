@@ -105,3 +105,23 @@ export async function loadTeacherTestPage(path: string, signal: AbortSignal) {
   const items = await Promise.all(page.items.map(async (item) => parseTeacherTestDetail(await apiGet<unknown>(`/teacher/tests/${encodeURIComponent(item.id)}`, signal))))
   return { ...page, items }
 }
+
+export function isTeacherTestLifecycleEligible(status: TeacherTestRecord['status']) {
+  return status === 'Published' || status === 'Results released'
+}
+
+export async function loadTeacherEligibleTests(signal: AbortSignal) {
+  const items: TeacherTestRecord[] = []
+  const seen = new Set<string>()
+  let cursor = ''
+  for (;;) {
+    const params = new URLSearchParams({ limit: '25' })
+    if (cursor) params.set('cursor', cursor)
+    const page = await loadTeacherTestPage(`/teacher/tests?${params}`, signal)
+    items.push(...page.items.filter((test) => isTeacherTestLifecycleEligible(test.status)))
+    if (!page.nextCursor) return items
+    if (seen.has(page.nextCursor)) throw new Error('The service returned a looping test cursor.')
+    seen.add(page.nextCursor)
+    cursor = page.nextCursor
+  }
+}

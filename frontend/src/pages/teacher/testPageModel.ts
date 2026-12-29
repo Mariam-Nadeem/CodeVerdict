@@ -40,6 +40,14 @@ export function filterTeacherTests(tests: TeacherTestSummary[], filters: TestLis
   )
 }
 
+export function eligibleTeacherTests<T extends { status: TestLifecycleStatus }>(tests: T[]) {
+  return tests.filter((test) => test.status === 'Published' || test.status === 'Results released')
+}
+
+export function selectedEligibleTeacherTestId<T extends { id: string; status: TestLifecycleStatus }>(tests: T[], selectedId: string) {
+  return eligibleTeacherTests(tests).some((test) => test.id === selectedId) ? selectedId : ''
+}
+
 export function isValidTestWindow(opensAt: string, closesAt: string) {
   if (!opensAt || !closesAt) return true
   const opens = new Date(opensAt).getTime()
