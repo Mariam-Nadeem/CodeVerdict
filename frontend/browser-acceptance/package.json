@@ -1,0 +1,12 @@
+{
+  "name": "codeverdict-browser-acceptance",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.66.1"
+  },
+  "scripts": {
+    "trust:probe": "node trust-probe.mjs",
+    "trust:diagnose": "node trust-probe.mjs --diagnose"
+  }
+}
