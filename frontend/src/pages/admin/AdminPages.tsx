@@ -25,12 +25,12 @@ export function AdminOverviewPage() {
       <PageHeading description="Platform operations and service health reported by the authenticated service." eyebrow="Admin workspace" title="Overview" />
       <div className="admin-overview-grid">
         <Card className="admin-card admin-overview-card">
-          <div className="admin-section-heading"><h2>Application health</h2><p>GET /api/v1/health reports application availability.</p></div>
+          <div className="admin-section-heading"><h2>Application health</h2><p>Live availability and dependency status.</p></div>
           <AdminResourceState state={health} />
           {health.status === 'loaded' ? <AdminHealthDetails snapshot={health.data} /> : null}
         </Card>
         <Card className="admin-card admin-overview-card">
-          <div className="admin-section-heading"><h2>Platform summary</h2><p>Counts returned by the authenticated Admin dashboard API.</p></div>
+          <div className="admin-section-heading"><h2>Platform summary</h2><p>A current view of users, problems, tests and judging.</p></div>
           <AdminResourceState state={summary} />
           {summary.status === 'loaded' ? <dl className="admin-overview-metrics">
             <div><dt>Accounts</dt><dd>{summary.data.accountCount}</dd></div>
@@ -40,7 +40,7 @@ export function AdminOverviewPage() {
           </dl> : null}
         </Card>
         <Card className="admin-card admin-overview-card admin-overview-wide">
-          <div className="admin-section-heading"><h2>Judging services</h2><p>Service checks available from the Admin monitoring API.</p></div>
+          <div className="admin-section-heading"><h2>Judging services</h2><p>Execution capacity and worker readiness.</p></div>
           <AdminResourceState state={judging} />
           {judging.status === 'loaded' ? <AdminJudgingDetails diagnostics={judging.data} /> : null}
         </Card>

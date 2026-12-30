@@ -37,7 +37,7 @@ export function TestsPage() {
       />
 
       <Card className="teacher-tests-card">
-        <div className="teacher-integration-notice" role="status">Test summaries and settings are loaded from the authenticated Teacher APIs. Lifecycle and release states are reported by the service; publication remains server-validated. Filters apply to the current page.</div>
+        <div className="teacher-integration-notice" role="status">Manage assessment schedules, publication and released results from one place.</div>
         <div className="teacher-tests-toolbar">
           <div className="problem-bank-toolbar__heading">
             <h2>Test list</h2>
@@ -99,8 +99,8 @@ export function TestsPage() {
             <span aria-hidden="true" className="problem-bank-empty__mark">CV</span>
             <h3>{hasFilters ? 'No matching tests' : 'Your test list is ready'}</h3>
             <p>{hasFilters
-              ? 'The backend returned no test records matching these filters.'
-              : 'The backend returned no test summaries for this account. No sample tests or statistics are shown.'}</p>
+              ? 'No assessments match these filters.'
+              : 'You have not created an assessment yet.'}</p>
             {!hasFilters ? <Link className="text-link" to="/teacher/tests/new">Configure a test</Link> : null}
           </div>
         ) : null}

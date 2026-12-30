@@ -35,7 +35,7 @@ export function ProblemBankPage() {
       />
 
       <Card className="problem-bank-card">
-        <div className="teacher-integration-notice" role="status">Problem summaries are returned by your authorized backend API. Its current list response provides title, difficulty, tags, lifecycle and version; marks and case counts are not included.</div>
+        <div className="teacher-integration-notice" role="status">Your problem bank contains the titles, difficulty, tags and publication status available to your account.</div>
         <div className="problem-bank-toolbar">
           <div className="problem-bank-toolbar__heading">
             <h2>All problems</h2>
@@ -118,8 +118,8 @@ export function ProblemBankPage() {
             <h3>{hasFilters ? 'No matching problems' : 'Your problem bank is ready'}</h3>
             <p>
               {hasFilters
-                ? 'The backend returned no problem records matching these filters.'
-                : 'The backend returned no problem summaries for this account. No sample records are displayed.'}
+                ? 'No problems match these filters.'
+                : 'Your problem bank is empty. Create a problem to get started.'}
             </p>
             {!hasFilters ? (
               <Link className="text-link" to="/teacher/problems/new">Start with a new problem</Link>

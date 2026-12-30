@@ -62,13 +62,12 @@ export function StudentTestsPage() {
 
   return (
     <div className="page-stack student-tests-page">
-      <PageHeading description="View tests assigned to you or available to join, subject to server authorization and availability." eyebrow="Student workspace" title="Tests" />
-      <div className="student-integration-notice" role="status">Test availability and membership are server-authoritative. Only test summaries returned by the authenticated service are displayed here.</div>
+      <PageHeading description="View assessments assigned to you or available to join." eyebrow="Student workspace" title="Tests" />
       <Card className="student-test-list-card">
-        <div className="problem-bank-toolbar__heading"><h2>Assigned and available tests</h2><p>Test timing, join requirements and problem access come from the server.</p></div>
-        {tests.state.status === 'loading' ? <p className="student-integration-notice" aria-live="polite">Loading tests from the authenticated service…</p> : null}
+        <div className="problem-bank-toolbar__heading"><h2>Assigned and available assessments</h2><p>Review the schedule and join requirements before you begin.</p></div>
+        {tests.state.status === 'loading' ? <p className="student-integration-notice" aria-live="polite">Loading assessments…</p> : null}
         {tests.state.status === 'error' || tests.state.status === 'unavailable' ? <><p className="admin-error-notice" role="alert">{studentRemoteErrorMessage(tests.state)}</p><Button onClick={tests.refresh} type="button" variant="secondary">Retry loading tests</Button></> : null}
-        {tests.state.status === 'loaded' && tests.state.data.items.length === 0 ? <div className="problem-bank-empty" role="status"><span aria-hidden="true" className="problem-bank-empty__mark">CV</span><h3>No tests available</h3><p>The service returned no published tests assigned to you or available to join.</p></div> : null}
+        {tests.state.status === 'loaded' && tests.state.data.items.length === 0 ? <div className="problem-bank-empty" role="status"><span aria-hidden="true" className="problem-bank-empty__mark">CV</span><h3>No assessments available</h3><p>Published assessments assigned to you or open for joining will appear here.</p></div> : null}
         {tests.state.status === 'loaded' && tests.state.data.items.length > 0 ? <ul className="student-test-list">{tests.state.data.items.map((test) => <li className="student-test-row" key={test.id}>
           <div><h3><Link className="text-link" to={`/student/tests/${encodeURIComponent(test.id)}`}>{test.title}</Link></h3><p>Available {formatStudentDate(test.opensAt)} – {formatStudentDate(test.closesAt)}</p><p>Duration: {formatStudentDuration(test.durationSeconds)}</p></div>
           <div><p>{test.joinRequired ? 'Join code required' : 'Membership confirmed'}</p><p>{test.passwordRequired ? 'Password required' : 'No password required'}</p><Link className="text-link" to={`/student/tests/${encodeURIComponent(test.id)}`}>View test</Link></div>
@@ -76,14 +75,14 @@ export function StudentTestsPage() {
         {tests.state.status === 'loaded' && (pageCursors.length > 1 || tests.state.data.nextCursor) ? <div className="student-page-controls">{pageCursors.length > 1 ? <Button onClick={() => setPageCursors((current) => current.slice(0, -1))} type="button" variant="secondary">Previous page</Button> : null}{tests.state.data.nextCursor ? <Button onClick={() => setPageCursors((current) => [...current, tests.state.status === 'loaded' ? tests.state.data.nextCursor ?? '' : ''])} type="button" variant="secondary">Next page</Button> : null}</div> : null}
       </Card>
       <Card className="student-join-card">
-        <div className="problem-bank-toolbar__heading"><h2>Join with a code</h2><p>Membership is verified by the server. Enter the access code and password if the test requires one.</p></div>
+        <div className="problem-bank-toolbar__heading"><h2>Join with a code</h2><p>Enter the access code and password if the assessment requires one.</p></div>
         <form className="student-join-fields" onSubmit={(event) => void submitJoin(event)}>
           <FormField id="student-join-code" label="Access code"><input autoComplete="off" id="student-join-code" maxLength={64} onChange={(event) => { setAccessCode(event.currentTarget.value); setJoinError(''); setJoinNotice('') }} required value={accessCode} /></FormField>
           <FormField id="student-join-password" label="Password (if required)"><input autoComplete="off" id="student-join-password" maxLength={128} onChange={(event) => { setPassword(event.currentTarget.value); setJoinError(''); setJoinNotice('') }} type="password" value={password} /></FormField>
           <Button disabled={joining || Boolean(joinValidationError)} type="submit">{joining ? 'Joining…' : 'Join test'}</Button>
         </form>
         {joinValidationError ? <p className="form-field__message" role="status">{joinValidationError}</p> : null}
-        {joining ? <p className="student-integration-notice" role="status">Checking the code and password with the service…</p> : null}
+        {joining ? <p className="student-integration-notice" role="status">Checking your access…</p> : null}
         {joinNotice ? <p className="admin-success-notice" role="status">{joinNotice}</p> : null}
         {joinError ? <p className="admin-error-notice" role="alert">{joinError}</p> : null}
       </Card>
@@ -132,10 +131,10 @@ export function StudentTestOverviewPage() {
     ? remainingSecondsFromServerClock(resource.state.data.deadline, resource.state.data.serverNow, clock.serverNow === resource.state.data.serverNow ? clock.elapsedMs : 0)
     : null
   const startDisabled = starting || !canStartStudentTest(resource.state.status, resource.state.status === 'error' ? resource.state.code : undefined, remaining)
-  return <div className="page-stack student-resource-page"><PageHeading description="Membership, schedule and solve access are checked by the server." eyebrow="Student workspace" title={resource.state.status === 'loaded' ? resource.state.data.title : 'Test overview'} />
+  return <div className="page-stack student-resource-page"><PageHeading description="Review the schedule, rules and problems for this assessment." eyebrow="Student workspace" title={resource.state.status === 'loaded' ? resource.state.data.title : 'Assessment overview'} />
     <Card className="student-resource-card">{resource.state.status === 'error' && resource.state.code === 'START_REQUIRED' ? <p className="student-integration-notice" role="status">Start or resume this test to view its active details.</p> : <RemoteNotice onRetry={resource.refresh} state={resource.state} />}
       <div className="student-test-start-panel">
-        <p>The service checks membership, opening time and eligibility when you start or resume this test.</p>
+        <p>Your access and timing are checked when you start or resume this assessment.</p>
         <Button disabled={startDisabled} onClick={startTest} type="button">{starting ? 'Starting…' : 'Start or resume test'}</Button>
         {startMessage ? <p className={startMessage.startsWith('The service started') ? 'form-field__message' : 'admin-error-notice'} role={startMessage.startsWith('The service started') ? 'status' : 'alert'}>{startMessage}</p> : null}
       </div>
@@ -162,7 +161,7 @@ export function StudentSubmissionsPage() {
   const historyCursor = historyCursors.at(-1) ?? ''
   const testCursor = testCursors.at(-1) ?? ''
   const resource = useRemoteLoader(`${selectedTest}|${selectedTest ? historyCursor : testCursor}`, loadHistory)
-  return <div className="page-stack student-resource-page"><PageHeading description="Only submissions belonging to your authenticated account are returned." eyebrow="Student workspace" title="Submission history" /><Card className="student-resource-card">
+  return <div className="page-stack student-resource-page"><PageHeading description="Review your submitted work and verdicts." eyebrow="Student workspace" title="Submission history" /><Card className="student-resource-card">
     {resource.state.status === 'loaded' && resource.state.data.kind === 'choose' ? <><FormField id="history-test-id" label="Select a test"><select id="history-test-id" onChange={(event) => { setSelectedTest(event.currentTarget.value); setHistoryCursors(['']) }} value=""><option value="">Choose a test</option>{resource.state.data.tests.items.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></FormField>{resource.state.data.tests.items.length === 0 ? <div className="student-resource-empty" role="status"><h2>No tests available for history</h2><p>The service returned no published tests for your account.</p></div> : null}{resource.state.data.tests.nextCursor || testCursors.length > 1 ? <div className="student-page-controls">{testCursors.length > 1 ? <Button onClick={() => setTestCursors((current) => current.slice(0, -1))} type="button" variant="secondary">Previous tests</Button> : null}{resource.state.data.tests.nextCursor ? <Button onClick={() => setTestCursors((current) => [...current, resource.state.status === 'loaded' && resource.state.data.kind === 'choose' ? resource.state.data.tests.nextCursor ?? '' : ''])} type="button" variant="secondary">More tests</Button> : null}</div> : null}</> : null}
     <RemoteNotice onRetry={resource.refresh} state={resource.state} />
     {resource.state.status === 'loaded' && resource.state.data.kind === 'history' ? resource.state.data.data.items.length ? <ul className="student-test-list">{resource.state.data.data.items.map((item) => <li className="student-test-row" key={item.id}><div><h3><Link className="text-link" to={`/student/submissions/${encodeURIComponent(item.id)}`}>{item.id}</Link></h3><p>{item.language} · {item.status} · {item.verdict ?? 'Verdict unavailable'}</p></div><span>Problem {item.problemId}</span><time dateTime={item.submittedAt}>{item.submittedAt}</time></li>)}</ul> : <div className="problem-bank-empty" role="status"><h3>No submissions returned</h3><p>The service returned no submission history for this test.</p></div> : null}
@@ -176,7 +175,7 @@ export function StudentResultsPage() {
   const [testCursors, setTestCursors] = useState([''])
   const testCursor = testCursors.at(-1) ?? ''
   const resource = useRemoteLoader(`${selectedTest}|${selectedTest ? '' : testCursor}`, loadResults)
-  return <div className="page-stack student-resource-page"><PageHeading description="The backend releases results only when authorized." eyebrow="Student workspace" title="Results and feedback" /><Card className="student-resource-card">
+  return <div className="page-stack student-resource-page"><PageHeading description="Review results and feedback released by your teacher." eyebrow="Student workspace" title="Results and feedback" /><Card className="student-resource-card">
     {resource.state.status === 'loaded' && resource.state.data.kind === 'choose' ? <><FormField id="results-test-id" label="Select a test"><select id="results-test-id" onChange={(event) => { setSelectedTest(event.currentTarget.value); setTestCursors(['']) }} value=""><option value="">Choose a test</option>{resource.state.data.tests.items.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select></FormField>{resource.state.data.tests.items.length === 0 ? <div className="student-resource-empty" role="status"><h2>No results to select</h2><p>The service returned no published tests for your account.</p></div> : null}{resource.state.data.tests.nextCursor || testCursors.length > 1 ? <div className="student-page-controls">{testCursors.length > 1 ? <Button onClick={() => setTestCursors((current) => current.slice(0, -1))} type="button" variant="secondary">Previous tests</Button> : null}{resource.state.data.tests.nextCursor ? <Button onClick={() => setTestCursors((current) => [...current, resource.state.status === 'loaded' && resource.state.data.kind === 'choose' ? resource.state.data.tests.nextCursor ?? '' : ''])} type="button" variant="secondary">More tests</Button> : null}</div> : null}</> : null}<RemoteNotice onRetry={resource.refresh} state={resource.state} />
     {resource.state.status === 'loaded' && resource.state.data.kind === 'results' ? <><h2>Released total: {resource.state.data.data.total}</h2><ul className="student-test-list">{resource.state.data.data.problems.map((item) => <li className="student-test-row" key={item.problemId}><span>Problem {item.problemId}</span><span>{item.score} / {item.maximum}</span><p>{item.feedback || 'No feedback provided.'}</p></li>)}</ul></> : null}
     {resource.state.status === 'loaded' && resource.state.data.kind === 'unavailable' ? <div className="problem-bank-empty" role="status"><h2>Results not available</h2><p>{resource.state.data.message}</p><Button onClick={resource.refresh} type="button" variant="secondary">Check again</Button></div> : null}
@@ -196,7 +195,7 @@ export function StudentSubmissionDetailPage() {
 }
 
 function RemoteNotice({ state, onRetry }: { state: RemoteResource<unknown>; onRetry?: () => void }) {
-  if (state.status === 'loading') return <p aria-live="polite" className="student-integration-notice">Loading authorized data…</p>
+  if (state.status === 'loading') return <p aria-live="polite" className="student-integration-notice">Loading…</p>
   if (state.status === 'error' || state.status === 'unavailable') return <><p className="admin-error-notice" role="alert">{studentRemoteErrorMessage(state)}</p>{onRetry ? <Button onClick={onRetry} type="button" variant="secondary">Retry loading data</Button> : null}</>
   return null
 }

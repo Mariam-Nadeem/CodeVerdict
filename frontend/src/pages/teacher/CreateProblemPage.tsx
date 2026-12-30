@@ -33,7 +33,7 @@ const wizardSteps = [
   { title: 'Problem Details', description: 'Add the core description and input/output details for your problem.' },
   { title: 'Evaluation Settings', description: 'Set limits, marks, comparison behavior, and judging weights.' },
   { title: 'Starter Code', description: 'Provide starter code for the supported programming languages.' },
-  { title: 'Review', description: 'Review the draft configuration before saving it to the Teacher service. Verification and publication are separate steps.' },
+  { title: 'Review', description: 'Review the draft before saving. Verification and publication are separate steps.' },
 ] as const
 
 const teacherLanguageCodes: Record<(typeof starterLanguages)[number], TeacherLanguage> = {
@@ -442,7 +442,7 @@ export function CreateProblemPage() {
           {currentStepIndex === 2 ? (
             <div className="problem-configuration-content">
               <PlatformSettingsNotice error={settingsError} loading={settingsLoading} settings={settings} />
-              <p className="form-field__message">Starter code is included when this draft is saved to the Teacher service.</p>
+              <p className="form-field__message">Starter code will be included when you save the draft.</p>
               {settings && enabledStarterLanguages.length === 0 ? <p className="problem-review-notice" role="status">No starter-code languages are currently enabled by platform settings.</p> : null}
               {enabledStarterLanguages.map((language) => (
                 <FormField id={`starter-${language.toLowerCase().replaceAll('+', 'p')}`} key={language} label={`${language} starter code`}>
@@ -461,7 +461,7 @@ export function CreateProblemPage() {
           ) : null}
           {currentStepIndex === 3 ? (
             <div className="problem-configuration-content">
-              <p className="problem-review-notice" role="status">Creating a draft submits these values to your authenticated Teacher service. Verification and publication are separate steps.</p>
+              <p className="problem-review-notice" role="status">Saving creates a draft in your Teacher workspace. Verification and publication are separate steps.</p>
               <PlatformSettingsNotice error={settingsError} loading={settingsLoading} settings={settings} />
               {settings ? <ReviewSection title="Platform settings">
                 <ReviewValue label="Maximum time limit (ms)" value={String(settings.maxTimeMs)} />
