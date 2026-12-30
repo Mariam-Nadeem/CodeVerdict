@@ -2513,3 +2513,129 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Page-specific composition: the shared tokens stay consistent while each
+   workspace gets a clear information hierarchy for its actual job. */
+.admin-page .admin-overview-grid {
+  gap: 1.35rem;
+  align-items: stretch;
+}
+.admin-page .admin-overview-card {
+  min-height: 11.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.admin-page .admin-overview-card h2,
+.teacher-authoring-page h2,
+.student-resource-page h2 { letter-spacing: -0.025em; }
+.admin-page .admin-overview-wide { min-height: auto; }
+.admin-page .admin-overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+.admin-page .admin-overview-metrics > div {
+  padding: 0.9rem;
+  border: 1px solid #d4e6e4;
+  border-radius: 0.8rem;
+  background: #f7fbfb;
+}
+.admin-page .admin-overview-metrics dd { margin: 0.25rem 0 0; color: #17243b; font-size: 1.5rem; font-weight: 800; }
+.admin-page .admin-filter-grid { gap: 1rem; }
+.admin-page .problem-table-scroll { margin-top: 1.25rem; }
+.admin-page .problem-table th:first-child { min-width: 13rem; }
+.admin-page .admin-row-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.admin-page .admin-resource-state { padding: 1rem; border-radius: 0.8rem; background: #f7fbfb; color: #52727a; }
+
+.teacher-authoring-page .teacher-authoring-card,
+:is(.teacher-tests-page, .create-test-page, .create-problem-page, .submission-detail-page) .teacher-authoring-card { position: relative; overflow: clip; }
+.teacher-authoring-page .teacher-authoring-card::before,
+:is(.teacher-tests-page, .create-test-page, .create-problem-page, .submission-detail-page) .teacher-authoring-card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.22rem;
+  background: linear-gradient(90deg, #56c2c0, #3c9aa2, #285c68);
+  content: '';
+}
+.teacher-authoring-page .teacher-authoring-heading,
+:is(.teacher-tests-page, .create-test-page, .create-problem-page, .submission-detail-page) .teacher-authoring-heading,
+:is(.teacher-tests-page, .create-test-page, .create-problem-page, .submission-detail-page) .problem-bank-toolbar__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.teacher-authoring-page .teacher-authoring-heading p,
+:is(.teacher-tests-page, .create-test-page, .create-problem-page, .submission-detail-page) .teacher-authoring-heading p,
+:is(.teacher-tests-page, .create-test-page, .create-problem-page, .submission-detail-page) .problem-bank-toolbar__heading p { max-width: 45rem; color: #52727a; }
+:is(.teacher-tests-page, .create-test-page, .create-problem-page, .submission-detail-page) .problem-table-scroll { margin-top: 1rem; }
+:is(.teacher-tests-page, .create-test-page, .create-problem-page, .submission-detail-page) .problem-status,
+:is(.teacher-tests-page, .create-test-page, .create-problem-page, .submission-detail-page) .problem-status--published { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-weight: 750; }
+.create-problem-page .wizard-progress {
+  padding: 0.85rem;
+  border: 1px solid #d4e6e4;
+  border-radius: 1rem;
+  background: #f7fbfb;
+}
+.create-problem-page .wizard-progress__step { min-height: 3.2rem; border-radius: 0.75rem; transition: background-color 160ms ease, transform 160ms ease; }
+.create-problem-page .wizard-progress__step--current { background: #e7f5f3; box-shadow: inset 0 -2px #3c9aa2; transform: translateY(-1px); }
+.create-problem-page .wizard-progress__step--complete { color: #285c68; }
+.create-problem-page .wizard-progress__marker { box-shadow: 0 0 0 4px #f7fbfb; }
+.create-problem-page .wizard-step-panel { animation: page-enter 260ms ease both; }
+.create-problem-page .wizard-step-panel__counter { color: #31808a; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.create-problem-page .wizard-actions { position: sticky; bottom: 0.75rem; z-index: 2; padding: 0.75rem; border: 1px solid #d4e6e4; border-radius: 0.9rem; background: rgb(255 255 255 / 0.9); box-shadow: var(--shadow-soft); backdrop-filter: blur(12px); }
+.submission-detail-page .submission-detail-fields { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
+.submission-detail-page .submission-detail-field,
+.submission-detail-page .teacher-workflow-fields { border-color: #d4e6e4; background: #f7fbfb; }
+.submission-detail-page .submission-private-boundary { border-left: 3px solid #3c9aa2; background: #eff9f8; color: #466e76; }
+
+.student-tests-page .student-test-list,
+.student-resource-page .student-test-list { gap: 0.85rem; }
+.student-tests-page .student-test-row,
+.student-resource-page .student-test-row { align-items: center; background: rgb(255 255 255 / 0.82); }
+.student-tests-page .student-test-row h3 { margin-bottom: 0.3rem; font-size: 1.05rem; }
+.student-tests-page .student-join-card { border-top: 3px solid #3c9aa2; }
+.student-tests-page .student-join-fields { align-items: end; }
+.student-resource-page .student-resource-card { min-height: 14rem; }
+.student-resource-page .student-test-start-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.25rem 0;
+  padding: 1rem 1.15rem;
+  border: 1px solid #b7d9d7;
+  border-radius: 0.9rem;
+  background: #eff9f8;
+}
+.student-resource-page .student-submission-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; }
+.student-resource-page .student-submission-detail > div { padding: 0.85rem; border: 1px solid #d4e6e4; border-radius: 0.75rem; background: #f7fbfb; }
+.student-resource-page .student-submission-detail dd { margin: 0.25rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.student-solve-page .student-solve-grid { align-items: start; }
+.student-solve-page .student-problem-card { border-top: 3px solid #3c9aa2; }
+.student-solve-page .student-execution-result { animation: page-enter 220ms ease both; }
+.student-solve-page .student-run-case { border-color: #d4e6e4; border-radius: 0.75rem; background: #fbfefe; }
+.student-solve-page .student-run-case pre { max-height: 18rem; overflow: auto; border-radius: 0.65rem; background: #17243b; color: #e8f7f5; }
+.student-solve-page .student-editor-toolbar { border-color: #b7d9d7; background: #eff9f8; }
+
+.auth-page .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; padding-top: 1rem; border-top-color: #d4e6e4; }
+.auth-page .auth-feedback { animation: page-enter 220ms ease both; }
+.auth-page .auth-card > form { gap: 1.15rem; }
+.auth-page .auth-card small,
+.auth-page .auth-card .form-field__message { color: #52727a; }
+
+@media (max-width: 900px) {
+  .admin-page .admin-overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-resource-page .student-test-start-panel { align-items: stretch; flex-direction: column; }
+}
+
+@media (max-width: 640px) {
+  .admin-page .admin-overview-metrics { grid-template-columns: 1fr 1fr; }
+  .teacher-page .wizard-actions { position: static; }
+  .teacher-authoring-page .teacher-authoring-heading,
+  .teacher-page .teacher-authoring-heading,
+  .teacher-page .problem-bank-toolbar__heading { align-items: flex-start; flex-direction: column; }
+}
