@@ -2350,3 +2350,166 @@
     border-radius: 0.8rem;
   }
 }
+
+/* CodeVerdict product layer: a calm, high-contrast workspace with deliberate motion. */
+.dashboard-shell {
+  grid-template-columns: 17.5rem minmax(0, 1fr);
+  background: transparent;
+}
+
+.dashboard-sidebar {
+  position: relative;
+  gap: 2.75rem;
+  padding: 1.5rem 1.1rem;
+  background: linear-gradient(165deg, #17243b 0%, #1d3c4a 60%, #285c68 100%);
+  box-shadow: 10px 0 36px rgb(23 36 59 / 0.12);
+}
+
+.dashboard-sidebar::after {
+  position: absolute;
+  right: -1.5rem;
+  bottom: 2.5rem;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 50%;
+  background: rgb(167 213 211 / 0.14);
+  content: '';
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+.brand { font-size: 1.08rem; letter-spacing: -0.03em; }
+.brand__mark {
+  border: 0;
+  border-radius: 0.9rem;
+  background: linear-gradient(145deg, #56c2c0, #3c9aa2);
+  box-shadow: 0 8px 18px rgb(0 0 0 / 0.2);
+}
+.sidebar-section__label { color: #b7e3e0; }
+.navigation-item { border-radius: 0.8rem; }
+.navigation-item:hover { background: rgb(167 213 211 / 0.14); }
+.navigation-item--active {
+  border-color: rgb(167 213 211 / 0.24);
+  background: rgb(167 213 211 / 0.2);
+  box-shadow: inset 3px 0 #80d4d1;
+}
+
+.dashboard-main { background: rgb(248 251 251 / 0.56); }
+.dashboard-topbar {
+  min-height: 4.85rem;
+  border-bottom-color: rgb(212 230 228 / 0.9);
+  background: rgb(255 255 255 / 0.76);
+  backdrop-filter: blur(14px);
+}
+.dashboard-topbar__context { color: #47717a; font-weight: 650; }
+.role-badge {
+  border-color: #b7d9d7;
+  background: #edf8f7;
+  color: #285c68;
+  font-weight: 700;
+}
+
+.dashboard-page { padding: clamp(1.5rem, 3.5vw, 3.4rem); }
+.page-stack { gap: 1.75rem; animation: page-enter 360ms ease both; }
+.page-heading { align-items: center; }
+.page-heading__eyebrow { color: #31808a; letter-spacing: 0.13em; }
+.page-heading h1 { font-size: clamp(1.9rem, 3.4vw, 2.65rem); letter-spacing: -0.055em; }
+.page-heading__description { max-width: 60rem; color: #52727a; line-height: 1.65; }
+
+.ui-card {
+  padding: clamp(1.25rem, 2.8vw, 2rem);
+  border-color: #d4e6e4;
+  border-radius: var(--radius-lg);
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: var(--shadow-soft);
+  transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+.ui-card:hover { border-color: #b7d9d7; box-shadow: var(--shadow-lift); transform: translateY(-2px); }
+.placeholder-card { background: linear-gradient(135deg, #fff, #f2faf9); }
+
+.ui-button {
+  min-height: 2.8rem;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.ui-button:hover:not(:disabled) { transform: translateY(-1px); }
+.ui-button:active:not(:disabled) { transform: translateY(0); }
+.ui-button--primary {
+  background: linear-gradient(135deg, #285c68, #3c9aa2);
+  box-shadow: 0 7px 15px rgb(40 92 104 / 0.2);
+}
+.ui-button--primary:hover:not(:disabled) { background: linear-gradient(135deg, #1d4654, #31808a); box-shadow: 0 10px 20px rgb(40 92 104 / 0.26); }
+.ui-button--secondary { border-color: #a7d5d3; background: #f3faf9; color: #285c68; }
+.ui-button--secondary:hover:not(:disabled) { border-color: #3c9aa2; background: #e5f4f2; }
+.ui-button--ghost:hover:not(:disabled) { background: rgb(60 154 162 / 0.1); color: #285c68; }
+
+.form-field { gap: 0.55rem; }
+.form-field__label { font-weight: 700; }
+.form-field :is(input, select, textarea) {
+  min-height: 2.85rem;
+  border-color: #c9dfdd;
+  border-radius: 0.72rem;
+  background: #fbfefe;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+.form-field :is(input, select, textarea):focus-visible {
+  border-color: #3c9aa2;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgb(60 154 162 / 0.14);
+}
+.form-field__message { color: #52727a; line-height: 1.5; }
+
+.problem-table-scroll { border-color: #d4e6e4; border-radius: var(--radius-md); box-shadow: 0 6px 18px rgb(23 36 59 / 0.04); }
+.problem-table th, .problem-table td { border-bottom-color: #e3efee; }
+.problem-table thead th { background: #f0f8f7; color: #285c68; }
+.problem-table tbody tr { transition: background-color 140ms ease; }
+.problem-table tbody tr:hover { background: #f5fbfa; }
+.problem-status { border-color: #b7d9d7; background: #f1f9f8; color: #285c68; }
+.problem-status--published { border-color: #7fc3c0; background: #e1f3f1; color: #205461; }
+
+.teacher-integration-notice, .admin-integration-notice, .student-integration-notice, .submission-integration-notice {
+  border-color: #c8e3e1;
+  border-radius: 0.85rem;
+  background: #f2faf9;
+  color: #466e76;
+}
+.admin-error-notice, .admin-success-notice { border-radius: 0.85rem; box-shadow: 0 4px 12px rgb(23 36 59 / 0.04); }
+.problem-bank-empty, .student-resource-empty { border-color: #acd5d2; background: #f4fbfa; }
+
+.student-solve-grid { grid-template-columns: minmax(18rem, 0.72fr) minmax(0, 1.28fr); gap: 1.5rem; }
+.student-problem-card { position: sticky; top: 1.25rem; }
+.student-monaco-frame { border-color: #b7d9d7; border-radius: 0.9rem; box-shadow: 0 12px 30px rgb(23 36 59 / 0.08); }
+.student-execution-result { border-color: #acd5d2; background: #f1faf9; }
+.student-test-row { border-color: #d4e6e4; box-shadow: 0 6px 16px rgb(23 36 59 / 0.04); transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease; }
+.student-test-row:hover { border-color: #7fc3c0; box-shadow: var(--shadow-soft); transform: translateY(-2px); }
+
+.auth-shell {
+  align-content: center;
+  background:
+    radial-gradient(circle at 12% 15%, rgb(86 194 192 / 0.28), transparent 18rem),
+    radial-gradient(circle at 88% 82%, rgb(40 92 104 / 0.14), transparent 24rem),
+    linear-gradient(135deg, #eef6f5, #f9fcfc);
+}
+.auth-content { width: min(100%, 34rem); }
+.auth-card, .auth-page--login .ui-card {
+  border-color: #d4e6e4;
+  border-radius: 1.35rem;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 24px 60px rgb(23 36 59 / 0.12);
+}
+.auth-page .page-heading h1 { font-size: clamp(2rem, 5vw, 2.8rem); }
+.auth-form { gap: 1.15rem; }
+.auth-submit { background: linear-gradient(135deg, #285c68, #3c9aa2); box-shadow: 0 9px 20px rgb(40 92 104 / 0.2); }
+.auth-submit:hover:not(:disabled) { background: linear-gradient(135deg, #1d4654, #31808a); }
+.auth-feedback { border-color: #c8e3e1; background: #f2faf9; }
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}

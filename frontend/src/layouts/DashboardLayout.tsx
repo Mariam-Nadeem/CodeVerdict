@@ -77,7 +77,7 @@ export function DashboardLayout({
 
       <main className="dashboard-main">
         <div className="dashboard-topbar">
-          <span className="dashboard-topbar__context">Code judge platform</span>
+          <span className="dashboard-topbar__context">{role} workspace <span aria-hidden="true">·</span> secure session</span>
           <div className="dashboard-topbar__account">
             {sessionEmail ? <span className="dashboard-topbar__email">{sessionEmail}</span> : null}
             <span className="role-badge">{role}</span>
