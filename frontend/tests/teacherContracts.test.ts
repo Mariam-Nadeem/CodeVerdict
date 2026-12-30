@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { parsePage, parseTeacherProblem, parseTeacherTestConfiguration, parseTeacherTestDetail, parseTeacherTestPage } from '../src/api/teacherContracts.ts'
+import { isTeacherTestLifecycleEligible, parsePage, parseTeacherProblem, parseTeacherTestConfiguration, parseTeacherTestDetail, parseTeacherTestPage } from '../src/api/teacherContracts.ts'
 
 describe('Teacher API response contracts', () => {
   it('parses only problem list fields the backend returns', () => {
@@ -20,6 +20,12 @@ describe('Teacher API response contracts', () => {
   it('parses authoritative published and results-released lifecycle states', () => {
     assert.equal(parseTeacherTestPage({ items: [{ id: 't1', version: 2, title: 'Test', status: 'published', opensAt: '2026-12-18T09:00:00.000Z', closesAt: '2026-12-18T10:00:00.000Z' }, { id: 't2', version: 3, title: 'Closed', status: 'resultsReleased', opensAt: '2026-12-18T09:00:00.000Z', closesAt: '2026-12-18T10:00:00.000Z' }], nextCursor: null }).items.map((item) => item.status).join(','), 'Published,Results released')
     assert.throws(() => parseTeacherTestPage({ items: [{ id: 't1', version: 1, title: 'Test', status: 'active', opensAt: '', closesAt: '' }], nextCursor: null }))
+  })
+
+  it('only offers published assessments to read-only draft review', () => {
+    assert.equal(isTeacherTestLifecycleEligible('Published'), true)
+    assert.equal(isTeacherTestLifecycleEligible('Results released'), true)
+    assert.equal(isTeacherTestLifecycleEligible('Draft'), false)
   })
 
   it('parses test detail release flags without exposing private access codes', () => {

@@ -176,6 +176,19 @@ export async function loadTeacherDrafts(testId: string, query: { cursor?: string
 export async function loadTeacherStandings(testId: string, cursor: string, signal: AbortSignal) { const params = new URLSearchParams({ limit: '25' }); if (cursor) params.set('cursor', cursor); return parseTeacherStandings(await apiGet(`/teacher/tests/${encodeURIComponent(testId)}/standings?${params}`, signal)) }
 export async function loadTeacherAnalytics(testId: string, problemId: string, signal: AbortSignal) { const params = problemId ? `?problemId=${encodeURIComponent(problemId)}` : ''; return parseTeacherAnalytics(await apiGet(`/teacher/tests/${encodeURIComponent(testId)}/analytics${params}`, signal)) }
 
+export async function loadTeacherProblemTitles(problemIds: string[], signal: AbortSignal) {
+  const entries = await Promise.all(problemIds.map(async (problemId) => {
+    try {
+      const row = object(await apiGet(`/problems/${encodeURIComponent(problemId)}`, signal))
+      return [problemId, typeof row.title === 'string' && row.title.trim() ? row.title.trim() : ''] as const
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') throw error
+      return [problemId, ''] as const
+    }
+  }))
+  return Object.fromEntries(entries)
+}
+
 export type TeacherSubmissionDetail = {
   id: string; student: string; problemId: string; source: string; score: number | null; submittedAt: string
   publishedVersionId: string

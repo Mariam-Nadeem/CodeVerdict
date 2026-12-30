@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError, apiPatch } from '../../api/client'
 import { parseTeacherSubmissionDetail } from '../../api/teacherReview'
@@ -9,6 +9,7 @@ import { FormField } from '../../components/forms/FormField'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { presentTeacherAiAssessment } from './submissionAiAssessment'
+import { isTerminalRejudgeState, rejudgeStatusMessage } from './submissionActionFeedback'
 
 export function SubmissionDetailPage() {
   const { submissionId = '' } = useParams<{ submissionId: string }>()
@@ -18,19 +19,44 @@ export function SubmissionDetailPage() {
   const [reason, setReason] = useState('')
   const [rejudgeReason, setRejudgeReason] = useState('')
   const [saving, setSaving] = useState(false)
-  const [message, setMessage] = useState('')
+  const [gradeMessage, setGradeMessage] = useState('')
+  const [rejudgeMessage, setRejudgeMessage] = useState('')
   const [rejudging, setRejudging] = useState(false)
+  const [trackingRejudge, setTrackingRejudge] = useState(false)
+  const rejudgeStartedAt = useRef<number | null>(null)
   const item = resource.state.status === 'loaded' ? resource.state.data : null
   const aiAssessment = item ? presentTeacherAiAssessment(item.ai) : null
+  const refreshResource = resource.refresh
+
+  useEffect(() => {
+    if (!trackingRejudge) return
+    const startedAt = rejudgeStartedAt.current ?? Date.now()
+    rejudgeStartedAt.current = startedAt
+    const state = item?.rejudge?.state
+    if (state && isTerminalRejudgeState(state)) {
+      const timer = window.setTimeout(() => {
+        setTrackingRejudge(false)
+        setRejudgeMessage(rejudgeStatusMessage(state, item.rejudge?.verdict, item.score))
+      }, 0)
+      return () => window.clearTimeout(timer)
+    }
+    if (Date.now() - startedAt >= 120_000) {
+      setTrackingRejudge(false)
+      setRejudgeMessage('Rejudge status is taking longer than expected. Refresh this page before retrying.')
+      return
+    }
+    const timer = window.setTimeout(() => refreshResource(), 1200)
+    return () => window.clearTimeout(timer)
+  }, [item, refreshResource, trackingRejudge])
 
   async function saveGrade(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!item) return
     if (!reason.trim() || (!score.trim() && !feedback.trim())) {
-      setMessage('Enter a reason and either a score or feedback before applying a grade change.')
+      setGradeMessage('Enter a reason and either a score or feedback before applying a grade change.')
       return
     }
-    setSaving(true); setMessage('')
+    setSaving(true); setGradeMessage('')
     try {
       const response = await apiPatch<{ version: number; score: number | null; feedback: string }>(`/teacher/submissions/${encodeURIComponent(item.id)}/grade`, {
         version: item.gradeRevision,
@@ -39,23 +65,25 @@ export function SubmissionDetailPage() {
         reason,
       })
       if (typeof response.version !== 'number') throw new Error('The service returned an unsupported grade revision.')
-      setMessage('The backend recorded the grade change.')
+      setGradeMessage('Grade change recorded. The updated score and feedback are shown below.')
       setScore(''); setFeedback(''); setReason('')
       resource.refresh()
-    } catch (error) { setMessage(error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'The grade change failed.') }
+    } catch (error) { setGradeMessage(error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'The grade change failed. Review the fields and try again.') }
     finally { setSaving(false) }
   }
 
   async function requestRejudge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!item || rejudging) return
-    if (!rejudgeReason.trim()) { setMessage('Enter a reason before requesting a rejudge.'); return }
-    setRejudging(true); setMessage('')
+    if (!rejudgeReason.trim()) { setRejudgeMessage('Enter a reason before requesting a rejudge.'); return }
+    setRejudging(true); setRejudgeMessage('')
     try {
-      const receipt = await requestTeacherRejudge(item.id, { reason: rejudgeReason, targetVersion: item.publishedVersionId })
-      setMessage(`Rejudge accepted by the service: ${receipt.state}. Execution availability and eligibility are enforced by the backend.`)
+      await requestTeacherRejudge(item.id, { reason: rejudgeReason, targetVersion: item.publishedVersionId })
+      setRejudgeMessage('Rejudge request accepted and queued. Checking progress…')
+      rejudgeStartedAt.current = Date.now()
+      setTrackingRejudge(true)
       resource.refresh()
-    } catch (error) { setMessage(error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'The service did not accept the rejudge request.') }
+    } catch (error) { setRejudgeMessage(error instanceof ApiError ? error.message : error instanceof Error ? error.message : 'The rejudge request could not be completed. Review the reason and try again.') }
     finally { setRejudging(false) }
   }
 
@@ -80,14 +108,14 @@ export function SubmissionDetailPage() {
         </>}
       </Card> : null}
       <Card className="submission-detail-card submission-actions-card"><div className="submission-section-heading"><h2>Teacher actions</h2><p>Grade changes are versioned and validated by the backend. The backend validates any score against the problem marks.</p></div>
-        <form className="submission-override-placeholder" onSubmit={(event) => void requestRejudge(event)}><p className="form-field__message">Pinned published problem version: <code>{item.publishedVersionId}</code></p><FormField id="submission-rejudge-reason" label="Reason for rejudge"><textarea id="submission-rejudge-reason" onChange={(event) => setRejudgeReason(event.currentTarget.value)} rows={3} value={rejudgeReason} /></FormField><Button disabled={rejudging || item.state !== 'succeeded' || !rejudgeReason.trim()} type="submit">{rejudging ? 'Requesting…' : 'Request rejudge'}</Button>{item.rejudge ? <p className="form-field__message" role="status">Latest rejudge: {item.rejudge.state}{item.rejudge.verdict ? ` · ${item.rejudge.verdict}` : ''}</p> : null}</form>
+        <form aria-busy={rejudging || trackingRejudge} className="submission-override-placeholder" onSubmit={(event) => void requestRejudge(event)}><p className="form-field__message">Pinned published problem version: <code>{item.publishedVersionId}</code></p><FormField id="submission-rejudge-reason" label="Reason for rejudge"><textarea disabled={rejudging || trackingRejudge} onChange={(event) => setRejudgeReason(event.currentTarget.value)} rows={3} value={rejudgeReason} /></FormField><Button disabled={rejudging || trackingRejudge || item.state !== 'succeeded' || !rejudgeReason.trim()} type="submit">{rejudging || trackingRejudge ? <><span aria-hidden="true" className="auth-spinner" /> Requesting rejudge…</> : 'Request rejudge'}</Button>{rejudgeMessage ? <p className={rejudgeMessage.includes('could not') || rejudgeMessage.includes('taking longer') ? 'admin-error-notice' : 'form-field__message'} aria-live="polite" role="status">{rejudgeMessage}</p> : null}{item.rejudge ? <p className="form-field__message" role="status">Current status: {rejudgeStatusMessage(item.rejudge.state, item.rejudge.verdict, item.score)}</p> : null}</form>
         <form className="submission-override-placeholder" onSubmit={saveGrade}>
           <FormField id="submission-score-override" label="Score (optional)" hint="The server validates the score against the problem's marks."><input id="submission-score-override" min="0" onChange={(event) => setScore(event.currentTarget.value)} step="any" type="number" value={score} /></FormField>
           <FormField id="submission-feedback" label="Teacher feedback"><textarea id="submission-feedback" onChange={(event) => setFeedback(event.currentTarget.value)} rows={4} value={feedback} /></FormField>
           <FormField id="submission-override-reason" label="Reason for grade change"><textarea id="submission-override-reason" onChange={(event) => setReason(event.currentTarget.value)} required rows={3} value={reason} /></FormField>
-          <Button disabled={saving || item.state !== 'succeeded'} type="submit">{saving ? 'Applying…' : 'Record grade change'}</Button>
+          <Button disabled={saving || item.state !== 'succeeded'} type="submit">{saving ? <><span aria-hidden="true" className="auth-spinner" /> Applying…</> : 'Record grade change'}</Button>
           {item.state !== 'succeeded' ? <p className="form-field__message">Grade updates are enabled after backend execution succeeds.</p> : null}
-          {message ? <p className={message.toLowerCase().includes('failed') || message.includes('Enter a reason') ? 'admin-error-notice' : 'form-field__message'} role="status">{message}</p> : null}
+          {gradeMessage ? <p className={gradeMessage.toLowerCase().includes('failed') || gradeMessage.includes('Enter a reason') ? 'admin-error-notice' : 'form-field__message'} aria-live="polite" role="status">{gradeMessage}</p> : null}
         </form>
       </Card>
     </> : null}
