@@ -1,3 +1,5 @@
+import { useWorkspaceFilter } from '../../layouts/useWorkspaceFilter'
+import { actionError, useNotice } from '../../components/common/useNotice'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError, apiGet } from '../../api/client'
@@ -13,12 +15,14 @@ const jobStates = ['pending', 'leased', 'retry', 'exhausted', 'succeeded'] as co
 type JobState = (typeof jobStates)[number]
 
 export function SubmissionsPage() {
-  const [params] = useSearchParams()
-  const [testId, setTestId] = useState(() => params.get('testId') ?? '')
-  const [cursor, setCursor] = useState('')
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<'all' | JobState>('all')
-  const [verdict, setVerdict] = useState<'all' | SubmissionVerdict>('all')
+  const notify = useNotice()
+  const [params, setParams] = useSearchParams()
+  const [testId, setTestId] = useWorkspaceFilter('testId', '', params.get('testId') ?? undefined)
+  const [testTitle, setTestTitle] = useWorkspaceFilter('title', { id: '', name: '' })
+  const [cursor, setCursor] = useWorkspaceFilter('cursor:' + testId, '')
+  const [query, setQuery] = useWorkspaceFilter('query', '')
+  const [status, setStatus] = useWorkspaceFilter<'all' | JobState>('status', 'all')
+  const [verdict, setVerdict] = useWorkspaceFilter<'all' | SubmissionVerdict>('verdict', 'all')
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState('')
   const [exportNotice, setExportNotice] = useState('')
@@ -72,7 +76,8 @@ export function SubmissionsPage() {
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
       setExportNotice('The results CSV download was requested.')
-    } catch (error) {
+      notify('info', 'CSV download requested.')
+    } catch (error) { notify('error', actionError);
       setExportError(teacherResultsCsvErrorMessage(error))
     } finally {
       if (started) setExporting(false)
@@ -106,12 +111,13 @@ export function SubmissionsPage() {
       const detail = parseTeacherSubmissionDetail(detailValue)
       if (detail.problemId !== batchCandidate.problemId) throw new ApiError('The selected submission no longer matches this problem.', 409, 'SCOPE_CHANGED')
       const receipt = await requestTeacherProblemRejudge(testId, batchCandidate.problemId, detail.publishedVersionId, reason)
+      notify('info', 'Batch rejudge request accepted.')
       setBatchProgress(null)
       setBatchProgressError('')
       setBatchComplete(false)
       setActiveBatch(receipt)
       setBatchCandidate(null)
-    } catch (error) {
+    } catch (error) { notify('error', actionError);
       setBatchError(teacherProblemRejudgeErrorMessage(error))
     } finally {
       batchLock.current = false
@@ -120,10 +126,13 @@ export function SubmissionsPage() {
   }
 
   return <div className="page-stack submissions-page">
-    <PageHeading description="Review submissions returned for a staff-authorized test." eyebrow="Teacher review" title="Submissions" />
+    <PageHeading description="Filter attempts by verdict or execution status and review individual submissions." eyebrow="Teacher review" title="Submissions" />
     <Card className="submissions-card">
-      <div className="teacher-integration-notice" role="status">Choose an assessment to review its submissions. Student names are not displayed in this view.</div>
-      {resource.state.status === 'loaded' && resource.state.data.kind === 'select-test' ? <label className="problem-bank-filter" htmlFor="submissions-test-select"><span>Select a test</span><select id="submissions-test-select" onChange={(event) => { setTestId(event.currentTarget.value); setCursor('') }} value=""><option value="">Choose one of your tests</option>{resource.state.data.tests.map((item) => <option key={item.id} value={item.id}>{item.title} · {item.status}</option>)}</select></label> : null}
+      {testId && <div className="assessment-meta">
+        <strong>{testId === testTitle.id && testTitle.name || 'Selected assessment'}</strong>
+        <Button type="button" variant="secondary" disabled={batchSubmitting || exporting} onClick={() => { setParams({}, { replace: true }); setTestId(''); setTestTitle({ id: '', name: '' }); setBatchCandidate(null); setActiveBatch(null); setExportNotice(''); setExportError('') }}>Choose another test</Button>
+      </div>}
+      {resource.state.status === 'loaded' && resource.state.data.kind === 'select-test' ? <label className="problem-bank-filter" htmlFor="submissions-test-select"><span>Select a test</span><select id="submissions-test-select" onChange={(event) => { setTestTitle({ id: event.currentTarget.value, name: event.currentTarget.selectedOptions[0].text }); setTestId(event.currentTarget.value); setCursor('') }} value=""><option value="">Choose one of your tests</option>{resource.state.data.tests.map((item) => <option key={item.id} value={item.id}>{item.title} · {item.status}</option>)}</select></label> : null}
       {resource.state.status === 'loading' ? <p aria-live="polite" className="teacher-integration-notice">Loading submissions…</p> : null}
       {resource.state.status === 'error' || resource.state.status === 'unavailable' ? <p className="admin-error-notice" role="alert">{resource.state.message}</p> : null}
       {resource.state.status === 'loaded' && resource.state.data.kind === 'submissions' ? <>

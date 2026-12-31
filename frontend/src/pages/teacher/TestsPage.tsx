@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useWorkspaceFilter } from '../../layouts/useWorkspaceFilter'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeading } from '../../components/common/PageHeading'
 import { Card } from '../../components/ui/Card'
@@ -13,11 +14,11 @@ import { useRemoteLoader } from '../../api/useRemoteResource'
 import { loadTeacherTestPage } from '../../api/teacherContracts'
 
 export function TestsPage() {
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<'all' | TestLifecycleStatus>('all')
-  const [joinMode, setJoinMode] = useState<'all' | TestJoinMode>('all')
-  const [release, setRelease] = useState<'all' | 'none' | 'results' | 'standings' | 'both'>('all')
-  const [cursor, setCursor] = useState('')
+  const [query, setQuery] = useWorkspaceFilter('query', '')
+  const [status, setStatus] = useWorkspaceFilter<'all' | TestLifecycleStatus>('status', 'all')
+  const [joinMode, setJoinMode] = useWorkspaceFilter<'all' | TestJoinMode>('joinMode', 'all')
+  const [release, setRelease] = useWorkspaceFilter<'all' | 'none' | 'results' | 'standings' | 'both'>('release', 'all')
+  const [cursor, setCursor] = useWorkspaceFilter('cursor', '')
   const params = new URLSearchParams({ limit: '25' })
   if (cursor) params.set('cursor', cursor)
   const testPage = useRemoteLoader(`/teacher/tests?${params}`, loadTeacherTestPage)

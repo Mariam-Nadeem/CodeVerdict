@@ -1,3 +1,4 @@
+import { actionError, useNotice } from '../../components/common/useNotice'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useSession } from '../../auth/session'
@@ -27,7 +28,7 @@ export function CreateTestPage() {
 function EditTestLoader({ accountId, testId }: { accountId: string; testId: string }) {
   const resource = useRemoteResource(`/teacher/tests/${encodeURIComponent(testId)}`, parseTeacherTestConfiguration)
   if (resource.state.status === 'loaded') return <CreateTestPageForAccount accountId={accountId} initial={resource.state.data} key={`${accountId}:${testId}:${resource.state.data.version}`} />
-  return <div className="page-stack"><PageHeading title="Edit test" description="Load the current server configuration before editing." />{resource.state.status === 'loading' ? <p role="status">Loading test…</p> : <p role="alert">{resource.state.message}</p>}<Button onClick={resource.refresh} type="button" variant="secondary">Retry</Button></div>
+  return <div className="page-stack"><PageHeading title="Edit test" description="Review the assessment settings before editing." />{resource.state.status === 'loading' ? <p role="status">Loading test…</p> : <p role="alert">{resource.state.message}</p>}<Button onClick={resource.refresh} type="button" variant="secondary">Retry</Button></div>
 }
 
 function localDate(value: string | undefined) {
@@ -37,6 +38,7 @@ function localDate(value: string | undefined) {
 }
 
 function CreateTestPageForAccount({ accountId, initial }: { accountId: string; initial?: TeacherTestConfiguration }) {
+  const notify = useNotice()
   const navigate = useNavigate()
   const location = useLocation()
   const storage = getPublishedProblemHandoffStorage()
@@ -146,8 +148,9 @@ function CreateTestPageForAccount({ accountId, initial }: { accountId: string; i
         allowAiFeedback: allowAiFeedback === 'yes',
       }
       const created = await saveTeacherTestDraft(payload, initial)
+      notify('success', 'Assessment draft saved.')
       navigate(`/teacher/tests/${encodeURIComponent(created.id)}`)
-    } catch (reason) {
+    } catch (reason) { notify('error', actionError);
       setError(reason instanceof ApiError ? reason.message : 'The test draft could not be saved. Try again.')
     } finally { saveInFlight.current = false; setBusy(false) }
   }
@@ -156,7 +159,7 @@ function CreateTestPageForAccount({ accountId, initial }: { accountId: string; i
     <div className="page-stack create-test-page">
       <PageHeading
         actions={<Link className="ui-button ui-button--secondary" to="/teacher/tests">Back to Tests</Link>}
-        description="Configure a test using eligible published versions returned by the authenticated Teacher service."
+        description="Choose published problems, set the schedule and decide who can join."
         eyebrow="Teacher authoring"
         title={initial ? 'Edit Test' : 'Create Test'}
       />
@@ -229,7 +232,7 @@ function CreateTestPageForAccount({ accountId, initial }: { accountId: string; i
           </div>
           <fieldset className="test-form-subsection">
             <legend>Allowed programming languages</legend>
-            <p className="form-field__message">Available choices reflect the current Teacher settings. The backend checks starter-code coverage.</p>
+            <p className="form-field__message">Choose languages supported by the selected problems.</p>
             <div className="test-choice-grid">{availableLanguages.filter((language) => settings.state.status === 'loaded' && settings.state.data.enabledLanguages.includes(language === 'C++' ? 'cpp' : language === 'Python' ? 'python' : 'javascript')).map((language) => (
               <label className="test-choice" key={language}><input checked={languages.includes(language)} onChange={() => toggleLanguage(language)} type="checkbox" value={language} /><span>{language}</span></label>
             ))}</div>
@@ -267,7 +270,7 @@ function CreateTestPageForAccount({ accountId, initial }: { accountId: string; i
               <FormField id="test-access-code" label="Access code" hint="Code distribution and eligibility are enforced by the server.">
                 <input autoComplete="off" id="test-access-code" maxLength={64} minLength={6} onChange={(event) => setAccessCode(event.currentTarget.value)} placeholder="Enter an access code" value={accessCode} />
               </FormField>
-              <FormField id="test-join-password" label="Join password (optional)" hint="Password is sent to the backend and stored as a hash. Students will need it when joining the test.">
+              <FormField id="test-join-password" label="Join password (optional)" hint="Students will need this password alongside the access code.">
                 <input autoComplete="new-password" id="test-join-password" onChange={(event) => setJoinPassword(event.currentTarget.value)} type="password" value={joinPassword} />
               </FormField>
             </div>
@@ -281,7 +284,7 @@ function CreateTestPageForAccount({ accountId, initial }: { accountId: string; i
         </Card>
 
         <Card className="test-form-section">
-          <div className="test-form-section__heading"><p>Section 5</p><h2>Release and feedback settings</h2><span>These choices configure intent only; release operations remain backend-controlled.</span></div>
+          <div className="test-form-section__heading"><p>Section 5</p><h2>Release and feedback settings</h2><span>Saving these settings does not release results.</span></div>
           <RadioChoiceGroup id="test-standings-enabled" label="Enable standings" value={standingsEnabled} onChange={setStandingsEnabled} />
           <RadioChoiceGroup id="test-ai-feedback" label="Allow AI feedback for students" value={allowAiFeedback} onChange={setAllowAiFeedback} />
         </Card>

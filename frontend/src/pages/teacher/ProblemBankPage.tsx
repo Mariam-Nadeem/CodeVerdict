@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useWorkspaceFilter } from '../../layouts/useWorkspaceFilter'
 import { Link } from 'react-router-dom'
 import { Card } from '../../components/ui/Card'
 import { PageHeading } from '../../components/common/PageHeading'
@@ -8,10 +8,10 @@ import { parsePage, parseTeacherProblem } from '../../api/teacherContracts'
 const parseProblemPage = (value: unknown) => parsePage(value, parseTeacherProblem)
 
 export function ProblemBankPage() {
-  const [titleQuery, setTitleQuery] = useState('')
-  const [difficultyQuery, setDifficultyQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'archived'>('all')
-  const [cursor, setCursor] = useState('')
+  const [titleQuery, setTitleQuery] = useWorkspaceFilter('titleQuery', '')
+  const [difficultyQuery, setDifficultyQuery] = useWorkspaceFilter('difficultyQuery', '')
+  const [statusFilter, setStatusFilter] = useWorkspaceFilter<'all' | 'draft' | 'archived'>('statusFilter', 'all')
+  const [cursor, setCursor] = useWorkspaceFilter('cursor', '')
   const query = new URLSearchParams({ limit: '25' })
   if (titleQuery.trim()) query.set('search', titleQuery.trim())
   if (difficultyQuery.trim()) query.set('difficulty', difficultyQuery.trim())

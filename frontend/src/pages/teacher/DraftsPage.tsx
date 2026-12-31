@@ -1,3 +1,4 @@
+import { formatDate } from '../../utils/display'
 import { useCallback, useMemo, useState } from 'react'
 import { PageHeading } from '../../components/common/PageHeading'
 import { Card } from '../../components/ui/Card'
@@ -25,7 +26,7 @@ export function DraftsPage() {
   return (
     <div className="page-stack teacher-drafts-page">
       <PageHeading
-        description="Review unsubmitted student work saved during or after a test, when authorized."
+        description="Review saved drafts for a selected assessment."
         eyebrow="Teacher review"
         title="Student drafts"
       />
@@ -75,7 +76,7 @@ export function DraftsPage() {
                     <th className="problem-table__title" scope="row"><code title={draft.studentId}>{compactIdentifier(draft.studentId)}</code></th>
                     <td><code title={draft.problemId}>{compactIdentifier(draft.problemId)}</code></td>
                     <td>{draft.language}</td>
-                    <td><time dateTime={draft.savedAt}>{draft.savedAt}</time></td>
+                    <td><time dateTime={draft.savedAt}>{formatDate(draft.savedAt)}</time></td>
                   </tr>
                 ))}
               </tbody>

@@ -1,3 +1,6 @@
+import { useWorkspaceFilter } from '../../layouts/useWorkspaceFilter'
+import { compactIdentifier, formatDate } from '../../utils/display'
+import { actionError, useNotice } from '../../components/common/useNotice'
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, apiDeleteWithBody, apiPatch, apiPost, apiPostForm } from '../../api/client'
 import { adminInvitationFailureMessage, createAdminInvitation, validateAdminInvitation } from '../../api/adminInvitations'
@@ -22,7 +25,7 @@ export function AdminOverviewPage() {
   const { state: judging } = useRemoteResource('/admin/judging', parseJudgingDiagnostics)
   return (
     <div className="page-stack admin-page">
-      <PageHeading description="Platform operations and service health reported by the authenticated service." eyebrow="Admin workspace" title="Overview" />
+      <PageHeading description="Monitor activity, service health and judging capacity." eyebrow="Admin workspace" title="Overview" />
       <div className="admin-overview-grid">
         <Card className="admin-card admin-overview-card">
           <div className="admin-section-heading"><h2>Application health</h2><p>Live availability and dependency status.</p></div>
@@ -77,16 +80,17 @@ function AdminJudgingDetails({ diagnostics }: { diagnostics: JudgingDiagnostics 
       <div><dt>Queue</dt><dd>{queue ? `${queue.status} · ${queue.queued} queued, ${queue.running} running, ${queue.failed} failed, ${queue.succeeded} succeeded` : 'Not reported'}</dd></div>
       <div><dt>Submission jobs</dt><dd>{submissions ? `${submissions.queued} queued, ${submissions.running} running, ${submissions.failed} failed, ${submissions.succeeded} succeeded` : 'Not reported'}</dd></div>
       <div><dt>Workers</dt><dd>{diagnostics.workers ? `${diagnostics.workers.ready} ready of ${diagnostics.workers.expected}` : 'Not reported'}</dd></div>
-      <div><dt>Runner</dt><dd>{diagnostics.runner ? `${diagnostics.runner.status}${diagnostics.runner.checkedAt ? ` · checked ${diagnostics.runner.checkedAt}` : ''}` : 'Not reported'}</dd></div>
+      <div><dt>Runner</dt><dd>{diagnostics.runner ? `${diagnostics.runner.status}${diagnostics.runner.checkedAt ? ` · checked ${formatDate(diagnostics.runner.checkedAt)}` : ''}` : 'Not reported'}</dd></div>
     </dl>
   </>
 }
 
 export function AdminUsersPage() {
-  const [search, setSearch] = useState('')
-  const [role, setRole] = useState('all')
-  const [state, setState] = useState('')
-  const [cursor, setCursor] = useState('')
+  const notify = useNotice()
+  const [search, setSearch] = useWorkspaceFilter('search', '')
+  const [role, setRole] = useWorkspaceFilter('role', 'all')
+  const [state, setState] = useWorkspaceFilter('state', '')
+  const [cursor, setCursor] = useWorkspaceFilter('cursor', '')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<'Teacher' | 'Student' | ''>('')
@@ -118,12 +122,13 @@ export function AdminUsersPage() {
     setInviteSubmitting(true); setError(''); setNotice('')
     try {
       await createAdminInvitation({ name, email, role: inviteRole })
+      notify('info', 'Account created. Invitation queued.')
       const invitedRole = inviteRole
       setName(''); setEmail(''); setInviteRole('')
       setSearch(''); setRole(invitedRole); setState('invited'); setCursor('')
       setNotice('Account created and invitation queued. Email delivery may still be pending.')
       accounts.refresh()
-    } catch (reason) { setError(adminInvitationFailureMessage(reason)) } finally { inviteInFlight.current = false; setInviteSubmitting(false) }
+    } catch (reason) { notify('error', actionError); setError(adminInvitationFailureMessage(reason)) } finally { inviteInFlight.current = false; setInviteSubmitting(false) }
   }
 
   async function updateAccount(event: FormEvent<HTMLFormElement>) {
@@ -132,10 +137,11 @@ export function AdminUsersPage() {
     setBusy(true); setError(''); setNotice('')
     try {
       const updated = await apiPatch<ManagedAccount>(`/admin/users/${encodeURIComponent(editAccount.id)}`, { version: editAccount.version, name: editName.trim(), email: editEmail.trim(), role: editRole })
+      notify('success', 'Account updated.')
       setEditAccount(null)
       setNotice(`Updated ${updated.email}. Any existing sessions were invalidated by the service.`)
       accounts.refresh()
-    } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
+    } catch (reason) { notify('error', actionError); setError(apiMessage(reason)) } finally { setBusy(false) }
   }
 
   async function setActive(account: ManagedAccount) {
@@ -144,9 +150,10 @@ export function AdminUsersPage() {
     setBusy(true); setError(''); setNotice('')
     try {
       await apiPatch(`/admin/users/${encodeURIComponent(account.id)}`, { version: account.version, active: account.state === 'disabled' })
+      notify('success', 'Account access updated.')
       setNotice(account.state === 'disabled' ? 'Account reactivated.' : 'Account deactivated.')
       accounts.refresh()
-    } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
+    } catch (reason) { notify('error', actionError); setError(apiMessage(reason)) } finally { setBusy(false) }
   }
 
   async function resendInvite(account: ManagedAccount) {
@@ -154,9 +161,10 @@ export function AdminUsersPage() {
     setBusy(true); setError(''); setNotice('')
     try {
       await apiPost(`/admin/users/${encodeURIComponent(account.id)}/invitations`, {})
+      notify('info', 'Invitation requested. Delivery pending.')
       setNotice('Invitation request accepted by the service. Delivery may still be pending.')
       accounts.refresh()
-    } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
+    } catch (reason) { notify('error', actionError); setError(apiMessage(reason)) } finally { setBusy(false) }
   }
 
   async function setDeletionPending(account: ManagedAccount) {
@@ -164,9 +172,10 @@ export function AdminUsersPage() {
     setBusy(true); setError(''); setNotice('')
     try {
       await apiDeleteWithBody(`/admin/users/${encodeURIComponent(account.id)}`, { version: account.version })
+      notify('success', 'Account marked for deletion.')
       setNotice('The service marked the account for deletion and revoked its access. Account history is retained.')
       accounts.refresh()
-    } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
+    } catch (reason) { notify('error', actionError); setError(apiMessage(reason)) } finally { setBusy(false) }
   }
 
   async function restoreAccount(account: ManagedAccount) {
@@ -174,9 +183,10 @@ export function AdminUsersPage() {
     setBusy(true); setError(''); setNotice('')
     try {
       await apiPost(`/admin/users/${encodeURIComponent(account.id)}/restore`, { version: account.version })
+      notify('success', 'Account restored in disabled state.')
       setNotice('The service restored the account in disabled state. Reactivation is a separate action.')
       accounts.refresh()
-    } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
+    } catch (reason) { notify('error', actionError); setError(apiMessage(reason)) } finally { setBusy(false) }
   }
 
   return (
@@ -191,8 +201,8 @@ export function AdminUsersPage() {
           <FormField id="admin-user-state-filter" label="Account state"><select id="admin-user-state-filter" onChange={(event) => { setState(event.currentTarget.value); setCursor('') }} value={state}><option value="">All states</option>{['pending', 'invited', 'active', 'disabled', 'deletion_pending'].map((item) => <option key={item} value={item}>{item}</option>)}</select></FormField>
         </div>
         <AdminResourceState state={accounts.state} />
-        {accounts.state.status === 'loaded' && accounts.state.data.items.length === 0 ? <AdminEmptyState title="No accounts found" message="The authenticated service returned no accounts for these filters." /> : null}
-            {accounts.state.status === 'loaded' && accounts.state.data.items.length > 0 ? <div className="problem-table-scroll" role="region" aria-label="Managed accounts" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.state.data.items.map((account) => <tr key={account.id}><th scope="row" className="problem-table__title">{account.name || account.email}<small>{account.email}</small></th><td>{account.role}</td><td>{account.state}</td><td><div className="admin-row-actions"><Button disabled={busy || account.state === 'deletion_pending'} onClick={() => { setEditAccount(account); setEditName(account.name ?? ''); setEditEmail(account.email); setEditRole(account.role) }} type="button" variant="secondary">Edit</Button>{account.state === 'invited' ? <Button disabled={busy} onClick={() => void resendInvite(account)} type="button" variant="secondary">Resend invite</Button> : null}{account.state === 'active' || account.state === 'disabled' ? <Button disabled={busy} onClick={() => void setActive(account)} type="button" variant="secondary">{account.state === 'active' ? 'Deactivate' : 'Reactivate'}</Button> : null}{account.state === 'deletion_pending' ? <Button disabled={busy} onClick={() => void restoreAccount(account)} type="button" variant="secondary">Restore</Button> : <Button disabled={busy} onClick={() => void setDeletionPending(account)} type="button" variant="secondary">Mark deletion pending</Button>}</div></td></tr>)}</tbody></table></div> : null}
+        {accounts.state.status === 'loaded' && accounts.state.data.items.length === 0 ? <AdminEmptyState title="No accounts found" message="Try a different name, role or account state." /> : null}
+            {accounts.state.status === 'loaded' && accounts.state.data.items.length > 0 ? <div className="problem-table-scroll" role="region" aria-label="Managed accounts" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">State</th><th scope="col">Actions</th></tr></thead><tbody>{accounts.state.data.items.map((account) => <tr key={account.id}><th scope="row" className="problem-table__title">{account.name || account.email}<small>{account.email}</small></th><td>{account.role}</td><td><span className="problem-status">{account.state}</span></td><td><div className="admin-row-actions"><Button disabled={busy || account.state === 'deletion_pending'} onClick={() => { setEditAccount(account); setEditName(account.name ?? ''); setEditEmail(account.email); setEditRole(account.role) }} type="button" variant="secondary">Edit</Button>{account.state === 'invited' ? <Button disabled={busy} onClick={() => void resendInvite(account)} type="button" variant="secondary">Resend invite</Button> : null}{account.state === 'active' || account.state === 'disabled' ? <Button disabled={busy} onClick={() => void setActive(account)} type="button" variant="secondary">{account.state === 'active' ? 'Deactivate' : 'Reactivate'}</Button> : null}{account.state === 'deletion_pending' ? <Button disabled={busy} onClick={() => void restoreAccount(account)} type="button" variant="secondary">Restore</Button> : <Button disabled={busy} onClick={() => void setDeletionPending(account)} type="button" variant="secondary">Mark deletion pending</Button>}</div></td></tr>)}</tbody></table></div> : null}
         {accounts.state.status === 'loaded' && accounts.state.data.nextCursor ? <Button disabled={busy} onClick={() => setCursor(accounts.state.status === 'loaded' ? accounts.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}
       </Card>
       {editAccount ? <Card className="admin-card"><div className="admin-section-heading"><h2>Edit account</h2><p>Changes are saved immediately by the server and may invalidate outstanding sessions or links.</p></div><form className="admin-filter-grid" onSubmit={(event) => void updateAccount(event)}><FormField id="admin-edit-name" label="Name"><input id="admin-edit-name" onChange={(event) => setEditName(event.currentTarget.value)} required value={editName} /></FormField><FormField id="admin-edit-email" label="Email"><input autoComplete="off" id="admin-edit-email" onChange={(event) => setEditEmail(event.currentTarget.value)} required type="email" value={editEmail} /></FormField><FormField id="admin-edit-role" label="Role"><select id="admin-edit-role" onChange={(event) => setEditRole(event.currentTarget.value as typeof editRole)} value={editRole}><option value="Teacher">Teacher</option><option value="Student">Student</option></select></FormField><div className="admin-row-actions"><Button disabled={busy} type="submit">Save account</Button><Button disabled={busy} onClick={() => setEditAccount(null)} type="button" variant="secondary">Cancel</Button></div></form></Card> : null}
@@ -213,6 +223,7 @@ export function AdminUsersPage() {
 }
 
 export function AdminStudentImportPage() {
+  const notify = useNotice()
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -229,16 +240,17 @@ export function AdminStudentImportPage() {
       form.append('file', file)
       const result = await apiPostForm<{ created: number }>('/admin/students/import', form)
       setMessage(`The service created ${result.created} student accounts. Invitation messages may still be pending.`)
+      notify('info', 'Import processed. Check the account count below.')
       setFile(null)
       formElement.reset()
-    } catch (reason) {
+    } catch (reason) { notify('error', actionError);
       setError(apiMessage(reason))
       if (reason instanceof ApiError) setErrorRows(reason.rows ?? [])
     } finally { setBusy(false) }
   }
   return (
     <div className="page-stack admin-page">
-      <PageHeading description="Select a student CSV for server-side validation and atomic import." eyebrow="Admin workspace" title="Student import" />
+      <PageHeading description="Upload a CSV to create student accounts together." eyebrow="Admin workspace" title="Student import" />
       <Card className="admin-card">
         <div className="admin-integration-notice" role="status">The service accepts UTF-8 CSV with the exact header name,email, up to 100 students and 128 KiB. Import is atomic. The selected file is sent only after submission.</div>
         <form onSubmit={(event) => void uploadStudents(event)}>
@@ -273,6 +285,7 @@ export function AdminSettingsPage() {
 }
 
 function AdminSettingsEditor({ current, onSaved }: { current: PlatformSettings; onSaved: (next: PlatformSettings) => void }) {
+  const notify = useNotice()
   const [languages, setLanguages] = useState(current.enabledLanguages)
   const [maxTimeMs, setMaxTimeMs] = useState(String(current.maxTimeMs))
   const [maxMemoryMiB, setMaxMemoryMiB] = useState(String(current.maxMemoryMiB))
@@ -286,7 +299,8 @@ function AdminSettingsEditor({ current, onSaved }: { current: PlatformSettings; 
     try {
       const updated = await apiPatch<unknown>('/admin/settings', { version: current.version, enabledLanguages: languages, maxTimeMs: Number(maxTimeMs), maxMemoryMiB: Number(maxMemoryMiB), aiEnabled, emailOptions: { welcome } })
       onSaved(parsePlatformSettings(updated))
-    } catch (reason) { setError(apiMessage(reason)) } finally { setBusy(false) }
+      notify('success', 'Settings saved.')
+    } catch (reason) { notify('error', actionError); setError(apiMessage(reason)) } finally { setBusy(false) }
   }
   return <form className="admin-card" onSubmit={(event) => void save(event)}>
     <div className="admin-integration-notice" role="status">Editing policy version {current.version}. The service rejects stale updates. SMTP credentials are never requested. AI scoring follows the policy above; this demonstration uses deterministic mock AI where configured. Live provider availability is not implied.</div>
@@ -301,7 +315,7 @@ export function AdminJudgingPage() {
   const judging = useRemoteResource('/admin/judging', parseJudgingDiagnostics)
   return (
     <div className="page-stack admin-page">
-      <PageHeading description="Review the availability currently reported by the backend." eyebrow="Admin operations" title="Judging operations" />
+      <PageHeading description="Check runner availability and judging capacity." eyebrow="Admin operations" title="Judging operations" />
       <Card className="admin-card">
         <AdminResourceState state={judging.state} />
         {judging.state.status === 'loaded' ? <AdminJudgingDetails diagnostics={judging.state.data} /> : null}
@@ -321,21 +335,21 @@ export function AdminProblemsPage() {
   if (owner.trim()) query.set('owner', owner.trim())
   if (cursor) query.set('cursor', cursor)
   const problems = useRemoteResource(`/admin/problems?${query}`, parseProblemPage)
-  return <div className="page-stack admin-page"><PageHeading title="Problems" eyebrow="Admin oversight" description="Read-only platform problem summaries. Hidden evaluation data is not requested." /><Card className="admin-card"><div className="admin-filter-grid"><FormField id="admin-problem-search" label="Search title"><input id="admin-problem-search" onChange={(event) => { setSearch(event.currentTarget.value); setCursor('') }} type="search" value={search} /></FormField><FormField id="admin-problem-state" label="State"><select id="admin-problem-state" onChange={(event) => { setState(event.currentTarget.value); setCursor('') }} value={state}><option value="">All</option><option value="draft">Draft</option><option value="archived">Archived</option></select></FormField><FormField id="admin-problem-owner" label="Owner account ID"><input id="admin-problem-owner" onChange={(event) => { setOwner(event.currentTarget.value); setCursor('') }} value={owner} /></FormField></div><AdminResourceState state={problems.state} />{problems.state.status === 'loaded' && !problems.state.data.items.length ? <AdminEmptyState title="No problems found" message="The service returned no problem summaries for these filters." /> : null}{problems.state.status === 'loaded' && problems.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Platform problems" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Title</th><th scope="col">Owner</th><th scope="col">Difficulty</th><th scope="col">State</th><th scope="col">Version</th></tr></thead><tbody>{problems.state.data.items.map((problem) => <tr key={problem.id}><th scope="row" className="problem-table__title">{problem.title}<small>{problem.tags.join(', ') || 'No tags'}</small></th><td>{problem.owner}</td><td>{problem.difficulty}</td><td>{problem.status}</td><td>{problem.version}</td></tr>)}</tbody></table></div> : null}{problems.state.status === 'loaded' && problems.state.data.nextCursor ? <Button onClick={() => setCursor(problems.state.status === 'loaded' ? problems.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}</Card></div>
+  return <div className="page-stack admin-page"><PageHeading title="Problems" eyebrow="Admin oversight" description="Browse problem owners, versions and publication status." /><Card className="admin-card"><div className="admin-filter-grid"><FormField id="admin-problem-search" label="Search title"><input id="admin-problem-search" onChange={(event) => { setSearch(event.currentTarget.value); setCursor('') }} type="search" value={search} /></FormField><FormField id="admin-problem-state" label="State"><select id="admin-problem-state" onChange={(event) => { setState(event.currentTarget.value); setCursor('') }} value={state}><option value="">All</option><option value="draft">Draft</option><option value="archived">Archived</option></select></FormField><FormField id="admin-problem-owner" label="Owner account ID"><input id="admin-problem-owner" onChange={(event) => { setOwner(event.currentTarget.value); setCursor('') }} value={owner} /></FormField></div><AdminResourceState state={problems.state} />{problems.state.status === 'loaded' && !problems.state.data.items.length ? <AdminEmptyState title="No problems found" message="The service returned no problem summaries for these filters." /> : null}{problems.state.status === 'loaded' && problems.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Platform problems" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Title</th><th scope="col">Owner</th><th scope="col">Difficulty</th><th scope="col">State</th><th scope="col">Version</th></tr></thead><tbody>{problems.state.data.items.map((problem) => <tr key={problem.id}><th scope="row" className="problem-table__title">{problem.title}<small>{problem.tags.join(', ') || 'No tags'}</small></th><td><span title={problem.owner}>{compactIdentifier(problem.owner)}</span></td><td>{problem.difficulty}</td><td><span className="problem-status">{problem.status}</span></td><td>{problem.version}</td></tr>)}</tbody></table></div> : null}{problems.state.status === 'loaded' && problems.state.data.nextCursor ? <Button onClick={() => setCursor(problems.state.status === 'loaded' ? problems.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}</Card></div>
 }
 
 export function AdminTestsPage() {
   const [owner, setOwner] = useState(''); const [state, setState] = useState(''); const [cursor, setCursor] = useState('')
   const query = new URLSearchParams({ limit: '25' }); if (owner.trim()) query.set('owner', owner.trim()); if (state) query.set('state', state); if (cursor) query.set('cursor', cursor)
   const records = useRemoteResource(`/admin/tests?${query}`, parseAdminTestPage)
-  return <div className="page-stack admin-page"><PageHeading title="Tests" eyebrow="Admin oversight" description="Review platform tests using authorized lifecycle summaries." /><Card className="admin-card"><div className="admin-filter-grid"><FormField id="admin-test-owner" label="Owner account ID"><input id="admin-test-owner" onChange={(event) => { setOwner(event.currentTarget.value); setCursor('') }} value={owner} /></FormField><FormField id="admin-test-state" label="Lifecycle state"><select id="admin-test-state" onChange={(event) => { setState(event.currentTarget.value); setCursor('') }} value={state}><option value="">All states</option><option value="draft">Draft</option><option value="published">Published</option><option value="resultsReleased">Results released</option></select></FormField></div><AdminResourceState state={records.state} />{records.state.status === 'loaded' && !records.state.data.items.length ? <AdminEmptyState title="No tests found" message="The service returned no test records for these filters." /> : null}{records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Admin tests" tabIndex={0}><table className="problem-table"><thead><tr><th>Test</th><th>Owner</th><th>Window</th><th>State</th></tr></thead><tbody>{records.state.data.items.map((test) => <tr key={test.id}><th className="problem-table__title" scope="row">{test.title}<small>{test.id}</small></th><td>{test.owner}</td><td><time dateTime={test.opensAt}>{test.opensAt}</time> — <time dateTime={test.closesAt}>{test.closesAt}</time></td><td>{test.status}</td></tr>)}</tbody></table></div> : null}{records.state.status === 'loaded' && records.state.data.nextCursor ? <Button onClick={() => setCursor(records.state.status === 'loaded' ? records.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}</Card></div>
+  return <div className="page-stack admin-page"><PageHeading title="Tests" eyebrow="Admin oversight" description="Review schedules and publication status across assessments." /><Card className="admin-card"><div className="admin-filter-grid"><FormField id="admin-test-owner" label="Owner account ID"><input id="admin-test-owner" onChange={(event) => { setOwner(event.currentTarget.value); setCursor('') }} value={owner} /></FormField><FormField id="admin-test-state" label="Lifecycle state"><select id="admin-test-state" onChange={(event) => { setState(event.currentTarget.value); setCursor('') }} value={state}><option value="">All states</option><option value="draft">Draft</option><option value="published">Published</option><option value="resultsReleased">Results released</option></select></FormField></div><AdminResourceState state={records.state} />{records.state.status === 'loaded' && !records.state.data.items.length ? <AdminEmptyState title="No tests found" message="The service returned no test records for these filters." /> : null}{records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Admin tests" tabIndex={0}><table className="problem-table"><thead><tr><th>Test</th><th>Owner</th><th>Window</th><th>State</th></tr></thead><tbody>{records.state.data.items.map((test) => <tr key={test.id}><th className="problem-table__title" scope="row">{test.title}</th><td><span title={test.owner}>{compactIdentifier(test.owner)}</span></td><td><time dateTime={test.opensAt}>{formatDate(test.opensAt)}</time> — <time dateTime={test.closesAt}>{formatDate(test.closesAt)}</time></td><td><span className="problem-status">{test.status}</span></td></tr>)}</tbody></table></div> : null}{records.state.status === 'loaded' && records.state.data.nextCursor ? <Button onClick={() => setCursor(records.state.status === 'loaded' ? records.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}</Card></div>
 }
 
 export function AdminSubmissionsPage() {
   const [owner, setOwner] = useState(''); const [state, setState] = useState(''); const [verdict, setVerdict] = useState(''); const [cursor, setCursor] = useState('')
   const query = new URLSearchParams({ limit: '25' }); if (owner.trim()) query.set('owner', owner.trim()); if (state) query.set('state', state); if (verdict) query.set('verdict', verdict); if (cursor) query.set('cursor', cursor)
   const records = useRemoteResource(`/admin/submissions?${query}`, parseAdminSubmissionPage)
-  return <div className="page-stack admin-page"><PageHeading title="Submissions" eyebrow="Admin oversight" description="Review safe platform submission and judging summaries." /><Card className="admin-card"><div className="admin-filter-grid"><FormField id="admin-submission-owner" label="Owner account ID"><input id="admin-submission-owner" onChange={(event) => { setOwner(event.currentTarget.value); setCursor('') }} value={owner} /></FormField><FormField id="admin-submission-state" label="State"><input id="admin-submission-state" onChange={(event) => { setState(event.currentTarget.value); setCursor('') }} value={state} /></FormField><FormField id="admin-submission-verdict" label="Verdict"><input id="admin-submission-verdict" onChange={(event) => { setVerdict(event.currentTarget.value); setCursor('') }} value={verdict} /></FormField></div><AdminResourceState state={records.state} />{records.state.status === 'loaded' && !records.state.data.items.length ? <AdminEmptyState title="No submissions found" message="The service returned no submission records for these filters." /> : null}{records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Admin submissions" tabIndex={0}><table className="problem-table"><thead><tr><th>Submission</th><th>Owner / Student</th><th>Test / Problem</th><th>Submitted</th><th>Score</th><th>Verdict</th><th>State</th></tr></thead><tbody>{records.state.data.items.map((row) => <tr key={row.id}><th className="problem-table__title" scope="row">{row.id}</th><td>{row.owner}<small>{row.studentId}</small></td><td>{row.testId}<small>{row.problemId}</small></td><td><time dateTime={row.submittedAt}>{row.submittedAt}</time></td><td>{row.score ?? '—'}</td><td>{row.verdict ?? 'Pending'}</td><td>{row.state}</td></tr>)}</tbody></table></div> : null}{records.state.status === 'loaded' && records.state.data.nextCursor ? <Button onClick={() => setCursor(records.state.status === 'loaded' ? records.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}</Card></div>
+  return <div className="page-stack admin-page"><PageHeading title="Submissions" eyebrow="Admin oversight" description="Track submission times, verdicts and scores." /><Card className="admin-card"><div className="admin-filter-grid"><FormField id="admin-submission-owner" label="Owner account ID"><input id="admin-submission-owner" onChange={(event) => { setOwner(event.currentTarget.value); setCursor('') }} value={owner} /></FormField><FormField id="admin-submission-state" label="State"><input id="admin-submission-state" onChange={(event) => { setState(event.currentTarget.value); setCursor('') }} value={state} /></FormField><FormField id="admin-submission-verdict" label="Verdict"><input id="admin-submission-verdict" onChange={(event) => { setVerdict(event.currentTarget.value); setCursor('') }} value={verdict} /></FormField></div><AdminResourceState state={records.state} />{records.state.status === 'loaded' && !records.state.data.items.length ? <AdminEmptyState title="No submissions found" message="The service returned no submission records for these filters." /> : null}{records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Admin submissions" tabIndex={0}><table className="problem-table"><thead><tr><th>Submission</th><th>Owner / Student</th><th>Test / Problem</th><th>Submitted</th><th>Score</th><th>Verdict</th><th>State</th></tr></thead><tbody>{records.state.data.items.map((row) => <tr key={row.id}><th className="problem-table__title" scope="row"><span title={row.id}>{compactIdentifier(row.id)}</span></th><td><span title={row.owner}>{compactIdentifier(row.owner)}</span><small><span title={row.studentId}>{compactIdentifier(row.studentId)}</span></small></td><td><span title={row.testId}>{compactIdentifier(row.testId)}</span><small><span title={row.problemId}>{compactIdentifier(row.problemId)}</span></small></td><td><time dateTime={row.submittedAt}>{formatDate(row.submittedAt)}</time></td><td>{row.score ?? '—'}</td><td>{row.verdict ?? 'Pending'}</td><td><span className="problem-status">{row.state}</span></td></tr>)}</tbody></table></div> : null}{records.state.status === 'loaded' && records.state.data.nextCursor ? <Button onClick={() => setCursor(records.state.status === 'loaded' ? records.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}</Card></div>
 }
 
 export function AdminAuditPage() {
@@ -354,7 +368,7 @@ export function AdminAuditPage() {
         <div className="admin-filter-grid"><FormField id="audit-event-filter" label="Event"><input id="audit-event-filter" onChange={(e) => { setEvent(e.currentTarget.value); setCursor('') }} value={event} /></FormField><FormField id="audit-date-filter" label="Date (UTC)"><input id="audit-date-filter" onChange={(e) => { setDate(e.currentTarget.value); setCursor('') }} type="date" value={date} /></FormField></div>
         <AdminResourceState state={records.state} />
         {records.state.status === 'loaded' && !records.state.data.items.length ? <AdminEmptyState title="No audit events found" message="The service returned no events for these filters." /> : null}
-        {records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Audit events" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Time</th><th scope="col">Event</th><th scope="col">Actor</th><th scope="col">Target</th><th scope="col">Outcome</th></tr></thead><tbody>{records.state.data.items.map((row) => <tr key={row.id}><td><time dateTime={row.createdAt}>{row.createdAt}</time></td><td>{row.action}</td><td>{row.actor}</td><td>{row.targetKind}: {row.targetId}</td><td>{row.outcome}</td></tr>)}</tbody></table></div> : null}
+        {records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Audit events" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Time</th><th scope="col">Event</th><th scope="col">Actor</th><th scope="col">Target</th><th scope="col">Outcome</th></tr></thead><tbody>{records.state.data.items.map((row) => <tr key={row.id}><td><time dateTime={row.createdAt}>{formatDate(row.createdAt)}</time></td><td>{row.action}</td><td><span title={row.actor}>{compactIdentifier(row.actor)}</span></td><td>{row.targetKind}: {row.targetId}</td><td>{row.outcome}</td></tr>)}</tbody></table></div> : null}
         {records.state.status === 'loaded' && records.state.data.nextCursor ? <Button onClick={() => setCursor(records.state.status === 'loaded' ? records.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}
       </Card>
     </div>
@@ -377,7 +391,7 @@ export function AdminMailPage() {
         <div className="admin-filter-grid"><FormField id="mail-status-filter" label="Delivery status"><input id="mail-status-filter" onChange={(e) => { setStatus(e.currentTarget.value || 'all'); setCursor('') }} placeholder="Filter by status" value={status === 'all' ? '' : status} /></FormField><FormField id="mail-date-filter" label="Date (UTC)"><input id="mail-date-filter" onChange={(e) => { setDate(e.currentTarget.value); setCursor('') }} type="date" value={date} /></FormField></div>
         <AdminResourceState state={records.state} />
         {records.state.status === 'loaded' && !records.state.data.items.length ? <AdminEmptyState title="No delivery records found" message="The service returned no mail records for these filters." /> : null}
-        {records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Mail records" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Created</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Attempts</th></tr></thead><tbody>{records.state.data.items.map((row) => <tr key={row.id}><td><time dateTime={row.createdAt}>{row.createdAt}</time></td><td>{row.type}</td><td>{row.status}</td><td>{row.attempts}</td></tr>)}</tbody></table></div> : null}
+        {records.state.status === 'loaded' && records.state.data.items.length ? <div className="problem-table-scroll" role="region" aria-label="Mail records" tabIndex={0}><table className="problem-table"><thead><tr><th scope="col">Created</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Attempts</th></tr></thead><tbody>{records.state.data.items.map((row) => <tr key={row.id}><td><time dateTime={row.createdAt}>{formatDate(row.createdAt)}</time></td><td>{row.type}</td><td><span className="problem-status">{row.status}</span></td><td>{row.attempts}</td></tr>)}</tbody></table></div> : null}
         {records.state.status === 'loaded' && records.state.data.nextCursor ? <Button onClick={() => setCursor(records.state.status === 'loaded' ? records.state.data.nextCursor ?? '' : '')} type="button" variant="secondary">Next page</Button> : null}
       </Card>
     </div>

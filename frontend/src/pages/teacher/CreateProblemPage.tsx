@@ -1,3 +1,4 @@
+import { actionError, useNotice } from '../../components/common/useNotice'
 import DOMPurify from 'dompurify'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -51,6 +52,7 @@ function getDraftStorage() {
 }
 
 export function CreateProblemPage() {
+  const notify = useNotice()
   const navigate = useNavigate()
   const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [problemDetails, setProblemDetails] = useState<ProblemDetailsDraft>(() => {
@@ -152,8 +154,9 @@ export function CreateProblemPage() {
     saveLock.current = true; setSaving(true); setSaveMessage('')
     try {
       const created = await createTeacherProblem(built.value)
+      notify('success', 'Problem draft created.')
       navigate(`/teacher/problems/${encodeURIComponent(created.id)}/edit`, { state: { version: created.version } })
-    } catch (error) {
+    } catch (error) { notify('error', actionError);
       setSaveMessage(error instanceof ApiError ? error.message : 'The service could not create the problem draft.')
     } finally { saveLock.current = false; setSaving(false) }
   }
