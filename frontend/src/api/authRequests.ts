@@ -1,3 +1,4 @@
+import { announceSessionChange } from '../auth/sessionEvents.ts'
 import { ApiError, apiAuthMutation } from './client.ts'
 
 function invalidResponse(status: number): never {
@@ -11,6 +12,7 @@ async function signIn(path: string, credentials: Credentials, admin: boolean, si
       !(admin ? result.role === 'Admin' : result.role === 'Teacher' || result.role === 'Student')) {
     invalidResponse(201)
   }
+  announceSessionChange()
 }
 
 async function sendMailRequest(path: string, values: unknown, signal?: AbortSignal) {
@@ -30,7 +32,7 @@ export function createAdminSession(credentials: Credentials, signal?: AbortSigna
 }
 
 export function endSession(signal?: AbortSignal) {
-  return apiAuthMutation<void>('DELETE', '/sessions/current', 204, undefined, signal)
+  return apiAuthMutation<void>('DELETE', '/sessions/current', 204, undefined, signal).then(announceSessionChange)
 }
 
 export function registerStudent(values: { email: string; password: string }, signal?: AbortSignal) {
@@ -48,7 +50,7 @@ export function requestEmailVerification(values: { email: string }, signal?: Abo
 }
 
 export function confirmEmailVerification(values: { token: string }, signal?: AbortSignal) {
-  return apiAuthMutation<void>('POST', '/verifications/confirm', 204, values, signal)
+  return apiAuthMutation<void>('POST', '/verifications/confirm', 204, values, signal).then(announceSessionChange)
 }
 
 export function requestPasswordReset(values: { email: string }, signal?: AbortSignal) {
@@ -56,5 +58,5 @@ export function requestPasswordReset(values: { email: string }, signal?: AbortSi
 }
 
 export function confirmPasswordReset(values: { token: string; newPassword: string }, signal?: AbortSignal) {
-  return apiAuthMutation<void>('POST', '/password-resets/confirm', 204, values, signal)
+  return apiAuthMutation<void>('POST', '/password-resets/confirm', 204, values, signal).then(announceSessionChange)
 }

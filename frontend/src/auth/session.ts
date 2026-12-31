@@ -34,3 +34,12 @@ export function useSession() {
   if (!context) throw new Error('useSession must be used inside SessionProvider')
   return context
 }
+
+// Leave an authorized deep link (including search and fragment) untouched.
+export function sessionRedirect(state: SessionState, requiredRole?: UserRole) {
+  if (state.status === 'signedOut' && requiredRole) return signInPath(requiredRole)
+  if (state.status === 'authenticated' && state.user.role !== requiredRole) {
+    return dashboardHomePath(state.user.role)
+  }
+  return null
+}

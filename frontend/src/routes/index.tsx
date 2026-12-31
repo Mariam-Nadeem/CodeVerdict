@@ -1,3 +1,4 @@
+import { sessionRedirect, useSession } from '../auth/session'
 import type { ReactElement } from 'react'
 import { Navigate, Route, Routes, type RouteObject } from 'react-router-dom'
 import { AdminLayout } from '../layouts/AdminLayout'
@@ -57,15 +58,25 @@ function renderEmailRoute(route: RouteObject, key = route.path ?? 'index'): Reac
     : <Route key={key} path={route.path} element={route.element}>{route.children?.map((child) => renderEmailRoute(child))}</Route>
 }
 
+function SessionEntry({ children }: { children: ReactElement }) {
+  const { state, refresh } = useSession()
+  if (state.status === 'loading') return <div className="route-session-state" role="status">Checking your session…</div>
+  if (state.status === 'unavailable') return <div className="route-session-state" role="alert">{state.message} <button onClick={() => void refresh()}>Retry</button></div>
+  const redirect = sessionRedirect(state)
+  return redirect ? <Navigate replace to={redirect} /> : children
+}
+
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate replace to="/auth/login" />} />
+      <Route path="/" element={<SessionEntry><Navigate replace to="/auth/login" /></SessionEntry>} />
 
-      <Route element={<AuthLayout />} path="/auth">
+      <Route element={<SessionEntry><AuthLayout /></SessionEntry>} path="/auth">
         <Route index element={<Navigate replace to="login" />} />
         <Route element={<LoginPage />} path="login" />
         <Route element={<AdminLoginPage />} path="admin-login" />
+      </Route>
+      <Route element={<AuthLayout />} path="/auth">
         <Route element={<RegistrationPage />} path="register" />
         <Route element={<ForgotPasswordPage />} path="forgot-password" />
         {emailRoutes.canonical.map((route) => renderEmailRoute(route))}
