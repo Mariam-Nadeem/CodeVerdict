@@ -1,4 +1,5 @@
 import './App.css'
+import './workspace.css'
 import { AppRoutes } from './routes'
 import { SessionProvider } from './auth/SessionProvider'
 

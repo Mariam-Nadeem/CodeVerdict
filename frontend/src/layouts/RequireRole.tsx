@@ -1,18 +1,19 @@
 import { Navigate } from 'react-router-dom'
-import type { ReactNode } from 'react'
-import { dashboardHomePath, useSession, type UserRole } from '../auth/session'
+import { Fragment, type ReactNode } from 'react'
+import { sessionRedirect, useSession, type UserRole } from '../auth/session'
 import { Card } from '../components/ui/Card'
 
 export function RequireRole({ role, children }: { role: UserRole; children: ReactNode }) {
-  const { state } = useSession()
+  const { state, refresh } = useSession()
 
   if (state.status === 'loading') {
     return <div aria-live="polite" className="route-session-state"><Card><p>Checking your CodeVerdict session…</p></Card></div>
   }
-  if (state.status === 'signedOut') return <Navigate replace to="/auth/login" />
   if (state.status === 'unavailable') {
-    return <div className="route-session-state"><Card role="alert"><h1>Workspace unavailable</h1><p>{state.message}</p><p>Dashboard access is blocked until the session service responds.</p></Card></div>
+    return <div className="route-session-state"><Card role="alert"><h1>Workspace unavailable</h1><p>{state.message}</p><button onClick={() => void refresh()}>Check session again</button></Card></div>
   }
-  if (state.user.role !== role) return <Navigate replace to={dashboardHomePath(state.user.role)} />
-  return children
+  const redirect = sessionRedirect(state, role)
+  if (redirect) return <Navigate replace to={redirect} />
+  if (state.status !== 'authenticated') return null
+  return <Fragment key={state.user.id}>{children}</Fragment>
 }

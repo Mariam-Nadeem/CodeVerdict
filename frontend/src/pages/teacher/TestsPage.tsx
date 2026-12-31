@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useWorkspaceFilter } from '../../layouts/useWorkspaceFilter'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { PageHeading } from '../../components/common/PageHeading'
 import { Card } from '../../components/ui/Card'
@@ -13,11 +14,11 @@ import { useRemoteLoader } from '../../api/useRemoteResource'
 import { loadTeacherTestPage } from '../../api/teacherContracts'
 
 export function TestsPage() {
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<'all' | TestLifecycleStatus>('all')
-  const [joinMode, setJoinMode] = useState<'all' | TestJoinMode>('all')
-  const [release, setRelease] = useState<'all' | 'none' | 'results' | 'standings' | 'both'>('all')
-  const [cursor, setCursor] = useState('')
+  const [query, setQuery] = useWorkspaceFilter('query', '')
+  const [status, setStatus] = useWorkspaceFilter<'all' | TestLifecycleStatus>('status', 'all')
+  const [joinMode, setJoinMode] = useWorkspaceFilter<'all' | TestJoinMode>('joinMode', 'all')
+  const [release, setRelease] = useWorkspaceFilter<'all' | 'none' | 'results' | 'standings' | 'both'>('release', 'all')
+  const [cursor, setCursor] = useWorkspaceFilter('cursor', '')
   const params = new URLSearchParams({ limit: '25' })
   if (cursor) params.set('cursor', cursor)
   const testPage = useRemoteLoader(`/teacher/tests?${params}`, loadTeacherTestPage)
@@ -37,7 +38,7 @@ export function TestsPage() {
       />
 
       <Card className="teacher-tests-card">
-        <div className="teacher-integration-notice" role="status">Test summaries and settings are loaded from the authenticated Teacher APIs. This backend currently exposes drafts only; publication is blocked until verified execution is available.</div>
+        <div className="teacher-integration-notice" role="status">Manage assessment schedules, publication and released results from one place.</div>
         <div className="teacher-tests-toolbar">
           <div className="problem-bank-toolbar__heading">
             <h2>Test list</h2>
@@ -94,16 +95,17 @@ export function TestsPage() {
               ))}</tbody>
             </table>
           </div>
-        ) : (
+        ) : testPage.state.status === 'loaded' ? (
           <div className="problem-bank-empty" role="status">
             <span aria-hidden="true" className="problem-bank-empty__mark">CV</span>
             <h3>{hasFilters ? 'No matching tests' : 'Your test list is ready'}</h3>
             <p>{hasFilters
-              ? 'The backend returned no test records matching these filters.'
-              : 'The backend returned no test summaries for this account. No sample tests or statistics are shown.'}</p>
+              ? 'No assessments match these filters.'
+              : 'You have not created an assessment yet.'}</p>
             {!hasFilters ? <Link className="text-link" to="/teacher/tests/new">Configure a test</Link> : null}
           </div>
-        )}
+        ) : null}
+        {cursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor('')} type="button">First page</button> : null}
         {testPage.state.status === 'loaded' && testPage.state.data.nextCursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor(testPage.state.status === 'loaded' ? testPage.state.data.nextCursor ?? '' : '')} type="button">Next page</button> : null}
       </Card>
     </div>

@@ -1,3 +1,8 @@
+import { AssessmentClock } from './AssessmentClock'
+import { useCountdown } from './useCountdown'
+import { Verdict } from './Verdict'
+import { formatDate } from '../../utils/display'
+import { actionError, useNotice } from '../../components/common/useNotice'
 import Editor from '@monaco-editor/react'
 import DOMPurify from 'dompurify'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -15,9 +20,12 @@ import { renderMarkdownPreview } from '../teacher/markdownPreview'
 import { useSession } from '../../auth/session'
 
 export function StudentSolvePage() {
+  const notify = useNotice()
   const { refresh: refreshSession } = useSession()
   const { testId = '', problemId = '' } = useParams<{ testId: string; problemId: string }>()
   const test = useRemoteResource(`/tests/${encodeURIComponent(testId)}`, parseStudentTestDetail)
+  const activeTest = test.state.status === 'loaded' ? test.state.data : undefined
+  const remaining = useCountdown(activeTest)
   const problem = useRemoteResource(`/tests/${encodeURIComponent(testId)}/problems/${encodeURIComponent(problemId)}`, parseStudentProblem)
   const [language, setLanguage] = useState('')
   const [source, setSource] = useState('')
@@ -104,7 +112,7 @@ export function StudentSolvePage() {
       setSource(saved.source ?? problemData.starters[language] ?? '')
       setDirty(false)
       setDraftState('loaded')
-      setDraftMessage(saved.savedAt ? `Draft restored from ${saved.savedAt}.` : 'No saved draft exists yet; starter code is shown when available.')
+      setDraftMessage(saved.savedAt ? `Draft restored from ${formatDate(saved.savedAt)}.` : 'No saved draft exists yet; starter code is shown when available.')
       setDraftRetryable(false)
     }).catch((error: unknown) => {
       if (!active) return
@@ -125,7 +133,7 @@ export function StudentSolvePage() {
         setRevision(result.revision)
         setDirty(false)
         setDraftState('loaded')
-        setDraftMessage(`Draft saved by the service at ${result.savedAt}.`)
+        setDraftMessage(`Saved ${formatDate(result.savedAt)}.`)
         setDraftRetryable(false)
       }).catch((error: unknown) => {
         if (isExpiredSessionResponse(error)) void refreshSession()
@@ -150,7 +158,10 @@ export function StudentSolvePage() {
           if (!active) return
           setRunResult(result)
           setRunMessage('')
-          if (result.status === 'finished') return
+          if (result.status === 'finished') {
+            notify('info', 'Run complete. Review the verdict below.')
+            return
+          }
         } catch (error) {
           if (!active || error instanceof DOMException && error.name === 'AbortError') return
           if (isExpiredSessionResponse(error)) void refreshSession()
@@ -162,7 +173,7 @@ export function StudentSolvePage() {
     }
     void poll()
     return () => { active = false; controller.abort(); window.clearTimeout(timer) }
-  }, [runId, runResult?.status, runPollRevision, refreshSession])
+  }, [runId, runResult?.status, runPollRevision, refreshSession, notify])
 
   useEffect(() => {
     if (!submissionId || submissionResult?.status === 'finished') return
@@ -176,7 +187,10 @@ export function StudentSolvePage() {
           if (!active) return
           setSubmissionResult(result)
           setSubmissionMessage('')
-          if (result.status === 'finished') return
+          if (result.status === 'finished') {
+            notify('info', 'Evaluation complete. Review the submission below.')
+            return
+          }
         } catch (error) {
           if (!active || error instanceof DOMException && error.name === 'AbortError') return
           if (isExpiredSessionResponse(error)) void refreshSession()
@@ -188,30 +202,32 @@ export function StudentSolvePage() {
     }
     void poll()
     return () => { active = false; controller.abort(); window.clearTimeout(timer) }
-  }, [submissionId, submissionResult?.status, submissionPollRevision, refreshSession])
+  }, [submissionId, submissionResult?.status, submissionPollRevision, refreshSession, notify])
 
   async function runCode() {
-    if (!showEditor || !language || runLock.current || dirty || draftState !== 'loaded') return
+    if (remaining === 0 || !showEditor || !language || runLock.current || dirty || draftState !== 'loaded') return
     runLock.current = true; setRunning(true); setRunMessage(''); setRunId(''); setRunResult(null)
     try {
       const receipt = await createStudentRun({ testId, problemId, language, source, ...(customInput ? { customInput } : {}) })
-      setRunId(receipt.id); setRunMessage('The service accepted the run request. Waiting for its status…')
-    } catch (error) {
+      setRunId(receipt.id); setRunMessage('Run accepted. Waiting for results…')
+      notify('info', 'Run accepted. Waiting for results.')
+    } catch (error) { notify('error', actionError);
       if (isExpiredSessionResponse(error)) void refreshSession()
       setRunMessage(studentApiErrorMessage(error))
     } finally { runLock.current = false; setRunning(false) }
   }
 
   async function submitCode() {
-    if (!showEditor || !language || submissionLock.current || dirty || draftState !== 'loaded') return
+    if (remaining === 0 || !showEditor || !language || submissionLock.current || dirty || draftState !== 'loaded') return
     submissionLock.current = true; setSubmitting(true); setSubmissionMessage(''); setSubmissionId(''); setSubmissionResult(null)
     const signature = `${testId}\0${problemId}\0${language}\0${source}`
     try {
       if (submissionRequest.current?.signature !== signature) submissionRequest.current = { signature, key: newSubmissionIdempotencyKey() }
       const receipt = await createStudentSubmission({ testId, problemId, language, source }, submissionRequest.current.key)
       submissionRequest.current = null
-      setSubmissionId(receipt.id); setSubmissionMessage('The service accepted the submission. Waiting for its status…')
-    } catch (error) {
+      setSubmissionId(receipt.id); setSubmissionMessage('Submission received. Waiting for evaluation…')
+      notify('info', 'Submission received. Evaluation pending.')
+    } catch (error) { notify('error', actionError);
       if (isExpiredSessionResponse(error)) void refreshSession()
       setSubmissionMessage(studentApiErrorMessage(error))
     } finally { submissionLock.current = false; setSubmitting(false) }
@@ -237,7 +253,7 @@ export function StudentSolvePage() {
       setDraftMessage('')
       setSource('')
       setLanguage(nextLanguage)
-    } catch (error) {
+    } catch (error) { notify('error', actionError);
       if (isExpiredSessionResponse(error)) void refreshSession()
       setDirty(true)
       setDraftState('error')
@@ -249,38 +265,44 @@ export function StudentSolvePage() {
   }
 
   return <div className="page-stack student-solve-page">
-    <PageHeading description="The server verifies test membership, timing, allowed languages and problem access." eyebrow="Student solve view" title={problem.state.status === 'loaded' ? problem.state.data.title : 'Solve problem'} />
+    <PageHeading description="Read the requirements, run public examples and submit your solution." eyebrow="Coding workspace" title={problem.state.status === 'loaded' ? problem.state.data.title : 'Solve problem'} />
     {test.state.status === 'error' && test.state.code === 'START_REQUIRED' ? <p className="student-integration-notice" role="status">Start or resume this test before opening its active problem details. <Link className="text-link" to={`/student/tests/${encodeURIComponent(testId)}`}>Open test overview</Link>.</p> : null}
     {(test.state.status === 'error' && test.state.code !== 'START_REQUIRED' || test.state.status === 'unavailable') ? <><p className="admin-error-notice" role="alert">{studentRemoteErrorMessage(test.state)}</p><Button onClick={test.refresh} type="button" variant="secondary">Retry loading test</Button></> : null}
     {test.state.status === 'loaded' && (problem.state.status === 'error' || problem.state.status === 'unavailable') ? <><p className="admin-error-notice" role="alert">{studentRemoteErrorMessage(problem.state)}</p><Button onClick={problem.refresh} type="button" variant="secondary">Retry loading problem</Button></> : null}
-    {(test.state.status === 'loading' || test.state.status === 'loaded' && problem.state.status === 'loading') ? <p aria-live="polite" className="student-integration-notice">Loading server-authorized problem details…</p> : null}
+    {(test.state.status === 'loading' || test.state.status === 'loaded' && problem.state.status === 'loading') ? <p aria-live="polite" className="student-integration-notice">Loading problem…</p> : null}
+    {activeTest && <AssessmentClock title={activeTest.title} seconds={remaining} />}
     {showEditor && problem.state.status === 'loaded' ? <div className="student-solve-grid">
       <Card className="student-problem-card">
+        <div className="problem-limits">
+          <b>{problem.state.data.marks} marks</b>
+          <span>{problem.state.data.timeMs} ms</span>
+          <span>{problem.state.data.memoryMiB} MiB</span>
+        </div>
         <h2>Problem statement</h2><div className="student-markdown-content" dangerouslySetInnerHTML={{ __html: statementHtml }} />
         <h3>Input format</h3><div className="student-markdown-content">{problem.state.data.inputFormat}</div>
         <h3>Output format</h3><div className="student-markdown-content">{problem.state.data.outputFormat}</div>
         <h3>Constraints</h3><div className="student-markdown-content">{problem.state.data.constraints}</div>
-        <p>Time limit: {problem.state.data.timeMs} ms · Memory limit: {problem.state.data.memoryMiB} MiB · Marks: {problem.state.data.marks}</p>
         <h2>Public examples</h2>
         {problem.state.data.examples.map((example, index) => <section className="student-example" key={index}><h3>Example {index + 1}</h3><h4>Input</h4><pre>{example.input ?? ''}</pre><h4>Expected output</h4><pre>{example.expected ?? ''}</pre></section>)}
       </Card>
       <Card className="student-code-card">
-        <FormField id="student-language" label="Programming language" hint="Unsaved changes are saved before switching languages."><select disabled={draftState === 'saving' || draftState === 'loading'} id="student-language" onChange={(event) => { void selectLanguage(event.currentTarget.value) }} value={language}><option value="">Select an allowed language</option>{availableLanguages.map((item) => <option key={item} value={item}>{item}</option>)}</select></FormField>
+        <div className="code-heading"><h2>Solution</h2>
+          {language && <span role="status">{draftState === 'error' ? 'Draft unavailable' : draftState === 'loading' ? 'Loading…' : draftState === 'saving' ? 'Saving…' : dirty ? 'Changes pending' : 'Ready'} · v{revision}</span>}
+        </div>
+        <FormField id="student-language" label="Programming language" hint="Unsaved changes are saved before switching languages."><select disabled={remaining === 0 || draftState === 'saving' || draftState === 'loading'} id="student-language" onChange={(event) => { void selectLanguage(event.currentTarget.value) }} value={language}><option value="">Select an allowed language</option>{availableLanguages.map((item) => <option key={item} value={item}>{item}</option>)}</select></FormField>
         {language ? <>
-          <span className="role-badge">Draft revision {revision}</span>
-          <div className="student-monaco-frame"><Editor height="min(58vh, 38rem)" language={language === 'C++' ? 'cpp' : language.toLowerCase() === 'javascript' ? 'javascript' : language.toLowerCase()} onChange={(value) => { setSource(value ?? ''); setDraftState('loaded'); setDirty(true) }} options={{ ariaLabel: 'Student source code editor', automaticLayout: true, fontSize: 14, minimap: { enabled: false }, readOnly: draftState === 'loading' || draftState === 'saving', scrollBeyondLastLine: false, tabSize: 4 }} theme="vs" value={source} /></div>
-          <span className="role-badge">{draftState === 'saving' ? 'Saving…' : dirty ? 'Changes pending' : 'Draft synchronized'}</span>
+          <div className="student-monaco-frame"><Editor height="min(58vh, 38rem)" language={language === 'C++' ? 'cpp' : language.toLowerCase() === 'javascript' ? 'javascript' : language.toLowerCase()} onChange={(value) => { setSource(value ?? ''); setDraftState('loaded'); setDirty(true) }} options={{ ariaLabel: 'Student source code editor', automaticLayout: true, fontSize: 14, minimap: { enabled: false }, readOnly: remaining === 0 || draftState === 'loading' || draftState === 'saving', scrollBeyondLastLine: false, tabSize: 4 }} theme="vs-dark" value={source} /></div>
           {draftMessage ? <p className={draftState === 'error' ? 'admin-error-notice' : 'form-field__message'} role={draftState === 'error' ? 'alert' : 'status'}>{draftMessage}</p> : null}
           {draftState === 'error' && !dirty && draftRetryable ? <Button onClick={() => { setDraftState('loading'); setDraftMessage('Retrying the saved draft request…'); setDraftLoadRevision((current) => current + 1) }} type="button" variant="secondary">Retry loading draft</Button> : null}
           {draftState === 'error' && dirty && draftRetryable ? <Button onClick={() => { setDraftState('loaded'); setDraftMessage('Retrying the save with the current draft revision…') }} type="button" variant="secondary">Retry draft save</Button> : null}
-        </> : <p className="form-field__message">Select a language returned by the test service to load its authorized draft or starter code.</p>}
+        </> : <p className="form-field__message">Choose a language to open your draft or starter code.</p>}
         <FormField id="student-custom-input" label="Custom input (optional)" hint="A run evaluates public cases and this custom input only. It does not create a submission or academic grade."><textarea id="student-custom-input" onChange={(event) => setCustomInput(event.currentTarget.value)} rows={4} value={customInput} /></FormField>
-        <div className="student-solve-actions"><Button disabled={running || submitting || dirty || draftState !== 'loaded' || !language} onClick={() => void runCode()} type="button" variant="secondary">{running ? 'Requesting run…' : 'Run public cases'}</Button><Button disabled={running || submitting || dirty || draftState !== 'loaded' || !language} onClick={() => void submitCode()} type="button">{submitting ? 'Submitting…' : 'Submit solution'}</Button></div>
-        {runId ? <section aria-label="Run result" className="student-execution-result"><h3>Run status</h3><p role="status">{runResult ? `${runResult.status}${runResult.verdict ? ` · ${runResult.verdict}` : ''}` : runMessage || 'Checking with the service…'}</p>{runMessage && runResult ? <p className="admin-error-notice" role="alert">{runMessage} <Button onClick={() => { setRunMessage(''); setRunPollRevision((current) => current + 1) }} type="button" variant="secondary">Retry status</Button></p> : null}{runResult?.status === 'finished' ? <><p>Run verdict: {runResult.verdict ?? 'Not returned'}</p>{runResult.cases.map((item, index) => <article className="student-run-case" key={`${runResult.id}-${index}`}><h4>Public/custom case {index + 1} · {item.verdict ?? 'Pending'}</h4><pre><b>Input</b>{'\n'}{item.input}{item.expected !== null ? `\n\nExpected output\n${item.expected}` : ''}{item.actual !== null ? `\n\nActual output\n${item.actual}` : ''}</pre>{item.timeMs !== undefined || item.memoryKiB !== undefined ? <p>{item.timeMs !== undefined ? `${item.timeMs} ms` : ''}{item.timeMs !== undefined && item.memoryKiB !== undefined ? ' · ' : ''}{item.memoryKiB !== undefined ? `${item.memoryKiB} KiB` : ''}</p> : null}</article>)}</> : null}</section> : null}
+        <div className="student-solve-actions"><Button disabled={remaining === 0 || running || submitting || dirty || draftState !== 'loaded' || !language} onClick={() => void runCode()} type="button" variant="secondary">{running ? 'Requesting run…' : 'Run public cases'}</Button><Button disabled={remaining === 0 || running || submitting || dirty || draftState !== 'loaded' || !language} onClick={() => void submitCode()} type="button">{submitting ? 'Submitting…' : 'Submit solution'}</Button></div>
+        {runId ? <section aria-label="Run result" className="student-execution-result"><h3>Run status</h3><p role="status">{runResult ? `${runResult.status}${runResult.verdict ? ` · ${runResult.verdict}` : ''}` : runMessage || 'Checking with the service…'}</p>{runMessage && runResult ? <p className="admin-error-notice" role="alert">{runMessage} <Button onClick={() => { setRunMessage(''); setRunPollRevision((current) => current + 1) }} type="button" variant="secondary">Retry status</Button></p> : null}{runResult?.status === 'finished' ? <><p>Run verdict: <Verdict value={runResult.verdict ?? 'Not returned'} /></p>{runResult.cases.map((item, index) => <article className="student-run-case" key={`${runResult.id}-${index}`}><h4>Public/custom case {index + 1} · <Verdict value={item.verdict ?? 'Pending'} /></h4><pre><b>Input</b>{'\n'}{item.input}{item.expected !== null ? `\n\nExpected output\n${item.expected}` : ''}{item.actual !== null ? `\n\nActual output\n${item.actual}` : ''}</pre>{item.timeMs !== undefined || item.memoryKiB !== undefined ? <p>{item.timeMs !== undefined ? `${item.timeMs} ms` : ''}{item.timeMs !== undefined && item.memoryKiB !== undefined ? ' · ' : ''}{item.memoryKiB !== undefined ? `${item.memoryKiB} KiB` : ''}</p> : null}</article>)}</> : null}</section> : null}
         {submissionId ? <section aria-label="Submission status" className="student-execution-result"><h3>Submission status</h3><p>{submissionResult ? `${submissionResult.status}${submissionResult.verdict ? ` · ${submissionResult.verdict}` : ''}` : submissionMessage || 'Checking with the service…'}</p>{submissionMessage && submissionResult ? <p className="admin-error-notice" role="alert">{submissionMessage} <Button onClick={() => { setSubmissionMessage(''); setSubmissionPollRevision((current) => current + 1) }} type="button" variant="secondary">Retry status</Button></p> : null}{submissionResult?.execution ? <><p>Passed: {submissionResult.execution.passed} / {submissionResult.execution.total} · Skipped: {submissionResult.execution.skipped}</p>{submissionResult.execution.hiddenFailures.map((failure, index) => <p key={`${submissionResult.id}-hidden-${index}`}>Hidden evaluation reported a failure: {failure.verdict}</p>)}</> : null}<Link className="text-link" to={`/student/submissions/${encodeURIComponent(submissionId)}`}>Open submission history detail</Link></section> : null}
         {runMessage && !runResult && !runId ? <p className="admin-error-notice" role="alert">{runMessage}</p> : null}
         {submissionMessage && !submissionResult && !submissionId ? <p className="admin-error-notice" role="alert">{submissionMessage}</p> : null}
-        <p className="form-field__message">Drafts are saved to the authenticated service per test, problem and language. Run output is limited to public/custom inputs; submissions show only the server-approved summary. {source.length} source characters are currently in page memory.</p>
+        <p className="form-field__message">Drafts save automatically for each language · {source.length} characters</p>
       </Card>
     </div> : null}
   </div>

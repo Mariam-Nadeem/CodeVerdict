@@ -1,4 +1,4 @@
-export const testLifecycleStatuses = ['Draft', 'Upcoming', 'Active', 'Finished', 'Closed'] as const
+export const testLifecycleStatuses = ['Draft', 'Published', 'Results released'] as const
 export const testJoinModes = ['Assigned', 'Code', 'Both'] as const
 
 export type TestLifecycleStatus = (typeof testLifecycleStatuses)[number]
@@ -38,6 +38,14 @@ export function filterTeacherTests(tests: TeacherTestSummary[], filters: TestLis
     && (filters.joinMode === 'all' || test.joinMode === filters.joinMode)
     && matchesReleaseFilter(test, filters.release),
   )
+}
+
+export function eligibleTeacherTests<T extends { status: TestLifecycleStatus }>(tests: T[]) {
+  return tests.filter((test) => test.status === 'Published' || test.status === 'Results released')
+}
+
+export function selectedEligibleTeacherTestId<T extends { id: string; status: TestLifecycleStatus }>(tests: T[], selectedId: string) {
+  return eligibleTeacherTests(tests).some((test) => test.id === selectedId) ? selectedId : ''
 }
 
 export function isValidTestWindow(opensAt: string, closesAt: string) {

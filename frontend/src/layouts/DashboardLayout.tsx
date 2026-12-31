@@ -1,9 +1,13 @@
+import { FilterContext } from './useWorkspaceFilter'
+import { Notifications } from '../components/common/Notifications'
+import { workspaceTrail } from '../routes/trail'
 import { useState, type ReactNode } from 'react'
-import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { NavigationItem } from '../components/common/NavigationItem'
 import type { NavigationLink } from '../routes/navigation'
-import { useSession } from '../auth/session'
+import { signInPath, useSession } from '../auth/session'
 import { ApiError } from '../api/client'
+import { authErrorFeedback } from '../components/auth/authFeedbackModel'
 import { endSession } from '../api/authRequests'
 import { Button } from '../components/ui/Button'
 
@@ -21,6 +25,9 @@ export function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   const { state, refresh } = useSession()
+  const [filters] = useState(() => new Map<string, unknown>())
+  const { pathname } = useLocation()
+  const { parent, label } = workspaceTrail(pathname, navigation)
   const navigate = useNavigate()
   const [signOutError, setSignOutError] = useState('')
   const [isSigningOut, setIsSigningOut] = useState(false)
@@ -34,7 +41,7 @@ export function DashboardLayout({
       await endSession()
       const session = await refresh()
       if (session.status === 'signedOut') {
-        navigate('/auth/login', { replace: true })
+        navigate(signInPath(role), { replace: true })
       } else if (session.status === 'authenticated') {
         setSignOutError('The server still reports an active session. Sign out could not be confirmed.')
       } else {
@@ -46,17 +53,18 @@ export function DashboardLayout({
       if (error instanceof ApiError && error.status === 401) {
         const session = await refresh()
         if (session.status === 'signedOut') {
-          navigate('/auth/login', { replace: true })
+          navigate(signInPath(role), { replace: true })
           return
         }
       }
-      setSignOutError(error instanceof ApiError ? error.message : 'Sign out could not be completed. Try again.')
+      setSignOutError(authErrorFeedback(error, 'logout').message)
     } finally {
       setIsSigningOut(false)
     }
   }
 
   return (
+    <Notifications><FilterContext.Provider value={filters}>
     <div className={`dashboard-shell dashboard-shell--${role.toLowerCase()}`}>
       <aside className="dashboard-sidebar">
         <Link aria-label="CodeVerdict home" className="brand" to={`/${role.toLowerCase()}`}>
@@ -76,7 +84,12 @@ export function DashboardLayout({
 
       <main className="dashboard-main">
         <div className="dashboard-topbar">
-          <span className="dashboard-topbar__context">Code judge platform</span>
+          <nav className="workspace-trail" aria-label="Breadcrumb">
+            {parent && <Link aria-label={`Back to ${parent.label}`} to={parent.to}>← Back</Link>}
+            {parent && <Link to={parent.to}>{parent.label}</Link>}
+            {parent && <span aria-hidden="true">/</span>}
+            <strong aria-current="page">{label}</strong>
+          </nav>
           <div className="dashboard-topbar__account">
             {sessionEmail ? <span className="dashboard-topbar__email">{sessionEmail}</span> : null}
             <span className="role-badge">{role}</span>
@@ -84,8 +97,9 @@ export function DashboardLayout({
           </div>
         </div>
         {signOutError ? <p className="dashboard-signout-error" role="alert">{signOutError}</p> : null}
-        <div className="dashboard-page">{children ?? <Outlet />}</div>
+        <div className="dashboard-page">{children ?? <Outlet key={pathname} />}</div>
       </main>
     </div>
+    </FilterContext.Provider></Notifications>
   )
 }

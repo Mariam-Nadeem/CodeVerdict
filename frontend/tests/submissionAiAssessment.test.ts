@@ -5,7 +5,7 @@ import { presentTeacherAiAssessment } from '../src/pages/teacher/submissionAiAss
 
 function parseAi(ai: unknown) {
   return parseTeacherSubmissionDetail({
-    id: 'submission-1', student: 'student-1', bank: 'problem-1', source: 'print(1)', score: null,
+    id: 'submission-1', student: 'student-1', bank: 'problem-1', source: 'print(1)', publishedVersionId: 'version-123', score: null,
     submitted_at: '2026-12-18T10:00:00Z', choice: { language: { code: 'Python' } },
     job: { state: 'succeeded', verdict: 'Accepted' }, grades: [], ai,
   }).ai

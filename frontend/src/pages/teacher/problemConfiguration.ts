@@ -11,6 +11,8 @@ export type ProblemEvaluationDraft = {
   stopOnFailure: '' | 'yes' | 'no'
   executionPercent: string
   aiPercent: string
+  absTol?: string
+  relTol?: string
 }
 
 export type ProblemStarterDraft = Record<(typeof starterLanguages)[number], string>

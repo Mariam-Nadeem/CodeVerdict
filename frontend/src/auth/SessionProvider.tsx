@@ -1,5 +1,7 @@
+import { watchSession } from './sessionEvents'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ApiError, apiGet } from '../api/client'
+import { ApiError, apiGetWithStatus } from '../api/client'
+import { authErrorFeedback } from '../components/auth/authFeedbackModel'
 import { SessionContext, type AuthenticatedUser, type SessionState } from './session'
 
 function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
@@ -12,8 +14,8 @@ function isAuthenticatedUser(value: unknown): value is AuthenticatedUser {
 
 async function readSession(signal: AbortSignal): Promise<SessionState> {
   try {
-    const data = await apiGet<unknown>('/me', signal)
-    return isAuthenticatedUser(data)
+    const { status, data } = await apiGetWithStatus<unknown>('/me', [], signal)
+    return status === 200 && isAuthenticatedUser(data)
       ? { status: 'authenticated', user: data }
       : { status: 'unavailable', message: 'The session service returned an unexpected response.' }
   } catch (error: unknown) {
@@ -23,7 +25,7 @@ async function readSession(signal: AbortSignal): Promise<SessionState> {
     if (error instanceof ApiError && error.status === 401) return { status: 'signedOut' }
     return {
       status: 'unavailable',
-      message: error instanceof Error ? error.message : 'Session status is unavailable.',
+      message: authErrorFeedback(error, 'session').message,
     }
   }
 }
@@ -33,34 +35,36 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const requestId = useRef(0)
   const activeController = useRef<AbortController | null>(null)
 
-  const refresh = useCallback(async (): Promise<SessionState> => {
+  const recheck = useCallback(async (): Promise<SessionState> => {
     const currentRequestId = ++requestId.current
     activeController.current?.abort()
     const controller = new AbortController()
     activeController.current = controller
-    setState({ status: 'loading' })
 
     const nextState = await readSession(controller.signal)
 
-    if (requestId.current === currentRequestId) setState(nextState)
+    if (requestId.current === currentRequestId) {
+      activeController.current = null
+      setState(nextState)
+    }
     return nextState
   }, [])
 
+  const refresh = useCallback(() => {
+    setState({ status: 'loading' })
+    return recheck()
+  }, [recheck])
+
   useEffect(() => {
-    const currentRequestId = ++requestId.current
-    const controller = new AbortController()
-    activeController.current = controller
-    void readSession(controller.signal).then((nextState) => {
-      if (requestId.current !== currentRequestId) return
-      activeController.current = null
-      setState(nextState)
-    })
+    void recheck()
+    const stop = watchSession(() => { void recheck() })
     return () => {
+      stop()
       requestId.current += 1
       activeController.current?.abort()
       activeController.current = null
     }
-  }, [refresh])
+  }, [recheck])
 
   const value = useMemo(() => ({ state, refresh }), [state, refresh])
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

@@ -16,10 +16,10 @@ export function PlaceholderPage({
     <div className="page-stack">
       <PageHeading title={title} description={description} eyebrow={section} />
       <Card className="placeholder-card">
-        <p className="placeholder-card__label">Page foundation</p>
+        <p className="placeholder-card__label">Coming soon</p>
         <p>
-          This page shell establishes the confirmed workflow. Data, actions, and
-          service integration will be added in their implementation phases.
+          This workspace is being prepared. Check back soon for the next set of
+          tools and insights.
         </p>
       </Card>
     </div>

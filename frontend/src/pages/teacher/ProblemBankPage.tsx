@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useWorkspaceFilter } from '../../layouts/useWorkspaceFilter'
 import { Link } from 'react-router-dom'
 import { Card } from '../../components/ui/Card'
 import { PageHeading } from '../../components/common/PageHeading'
@@ -8,10 +8,10 @@ import { parsePage, parseTeacherProblem } from '../../api/teacherContracts'
 const parseProblemPage = (value: unknown) => parsePage(value, parseTeacherProblem)
 
 export function ProblemBankPage() {
-  const [titleQuery, setTitleQuery] = useState('')
-  const [difficultyQuery, setDifficultyQuery] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'archived'>('all')
-  const [cursor, setCursor] = useState('')
+  const [titleQuery, setTitleQuery] = useWorkspaceFilter('titleQuery', '')
+  const [difficultyQuery, setDifficultyQuery] = useWorkspaceFilter('difficultyQuery', '')
+  const [statusFilter, setStatusFilter] = useWorkspaceFilter<'all' | 'draft' | 'archived'>('statusFilter', 'all')
+  const [cursor, setCursor] = useWorkspaceFilter('cursor', '')
   const query = new URLSearchParams({ limit: '25' })
   if (titleQuery.trim()) query.set('search', titleQuery.trim())
   if (difficultyQuery.trim()) query.set('difficulty', difficultyQuery.trim())
@@ -35,7 +35,7 @@ export function ProblemBankPage() {
       />
 
       <Card className="problem-bank-card">
-        <div className="teacher-integration-notice" role="status">Problem summaries are returned by your authorized backend API. Its current list response provides title, difficulty, tags, lifecycle and version; marks and case counts are not included.</div>
+        <div className="teacher-integration-notice" role="status">Your problem bank contains the titles, difficulty, tags and publication status available to your account.</div>
         <div className="problem-bank-toolbar">
           <div className="problem-bank-toolbar__heading">
             <h2>All problems</h2>
@@ -118,14 +118,15 @@ export function ProblemBankPage() {
             <h3>{hasFilters ? 'No matching problems' : 'Your problem bank is ready'}</h3>
             <p>
               {hasFilters
-                ? 'The backend returned no problem records matching these filters.'
-                : 'The backend returned no problem summaries for this account. No sample records are displayed.'}
+                ? 'No problems match these filters.'
+                : 'Your problem bank is empty. Create a problem to get started.'}
             </p>
             {!hasFilters ? (
               <Link className="text-link" to="/teacher/problems/new">Start with a new problem</Link>
             ) : null}
           </div> : null
         )}
+        {cursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor('')} type="button">First page</button> : null}
         {problemPage.state.status === 'loaded' && problemPage.state.data.nextCursor ? <button className="ui-button ui-button--secondary" onClick={() => setCursor(problemPage.state.status === 'loaded' ? problemPage.state.data.nextCursor ?? '' : '')} type="button">Next page</button> : null}
       </Card>
     </div>

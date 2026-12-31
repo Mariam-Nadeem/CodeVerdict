@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { parseAuditEntry, parseManagedAccount, parseManagedProblem, parseMailRecord, parsePaged, parsePlatformSettings } from '../src/api/adminContracts.ts'
+import { parseAdminSubmission, parseAdminTest, parseAuditEntry, parseManagedAccount, parseManagedProblem, parseMailRecord, parsePaged, parsePlatformSettings } from '../src/api/adminContracts.ts'
 
 describe('Admin API response contracts', () => {
   it('parses paginated account summaries and nullable names', () => {
@@ -22,6 +22,14 @@ describe('Admin API response contracts', () => {
       id: 'p1', owner: 'u1', version: 1, status: 'draft', title: 'Pair sum', tags: ['math'], difficulty: 'easy',
     })
     assert.equal(parseAuditEntry({ id: 'a1', actor: 'u1', action: 'login', target_kind: 'account', target_id: 'u1', created_at: '2026-12-16T00:00:00Z', outcome: 'allowed' }).action, 'login')
-    assert.equal(parseMailRecord({ id: 'm1', type: 'invite', status: 'queued', attempts: 0, created_at: '2026-12-16T00:00:00Z' }).status, 'queued')
+    assert.equal(parseMailRecord({ id: 'm1', type: 'invite', status: 'queued', attempts: 0, time: '2026-12-16T00:00:00Z' }).createdAt, '2026-12-16T00:00:00Z')
+    assert.equal(parseMailRecord({ id: 'm2', type: 'invite', status: 'sent', attempts: 1, created_at: '2026-12-16T00:00:00Z' }).status, 'sent')
+  })
+
+  it('parses Admin test and submission projections and rejects unknown lifecycle states', () => {
+    assert.equal(parseAdminTest({ id: 't1', owner: 'u1', title: 'Exam', opensAt: '2026-12-20T09:00:00Z', closesAt: '2026-12-20T10:00:00Z', status: 'published' }).status, 'published')
+    assert.deepEqual(parseAdminSubmission({ id: 's1', owner: 't1', testId: 't1', studentId: 's2', problemId: 'p1', submittedAt: '2026-12-20T09:30:00Z', score: null, state: 'succeeded', verdict: 'Accepted' }).verdict, 'Accepted')
+    assert.throws(() => parseAdminTest({ id: 't1', owner: 'u1', title: 'Exam', opensAt: '', closesAt: '', status: 'active' }))
+    assert.throws(() => parseAdminSubmission({ id: 's1', owner: 't1', testId: 't1', studentId: 's2', problemId: 'p1', submittedAt: '', score: '100', state: 'succeeded', verdict: null }))
   })
 })
