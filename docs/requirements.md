@@ -140,3 +140,19 @@ Authority is the local university Online Code Judge Platform brief for AI-Driven
 ## Interpretation pending review
 
 The detailed public-scoring switch qualifies the overview’s emphasis on hidden grading. Staff standings are needed for QA-10 even if student standings stay disabled. Treat student account CSV import (AUTH-01) and prebuilt images as planned expectations. Preserve the strict performance target despite “should” wording. Section 6 requires mock-only tests, so agree how to gather meaningful §8 model evidence separately from the automated suite. See [remaining conditions](architecture.md#remaining-conditions) before treating any design default as policy.
+
+## PBL source reconciliation — 2026-12-31
+
+The original PBL text supplied for this review is authoritative. The repository copy `docs/reference/PBL.docx` is not present, so paragraph-level DOCX checksum and pagination cannot be independently verified from this worktree. The register above is the available mapped requirements source and contains 65 grouped IDs.
+
+The register preserves the substantive PBL requirements, but several source bullets are grouped under one ID rather than represented as separate rows. Human review should specifically confirm these grouped areas:
+
+- **OPS-01/OPS-02/DATA-01:** single-command Docker startup, self-hosted execution, in-container migration, complete demo seed, repeatable seed and no hard-coded credentials remain delivery requirements; the current evidence does not establish all of them.
+- **AUTH-01/ADM-01:** the source expects Admin lifecycle operations, CSV student import, settings and judging/runner monitoring; several mounted Admin inventory routes remain unavailable and CSV/lifecycle completeness is not fully evidenced.
+- **EDU-01/02, STU-01, UI-01, RUN-01, SUB-01/02:** the source requires the connected browser journey, server-clock timer, autosave/expiry submission, public/custom runs, hidden-data-safe submission results and release-gated feedback. Historical candidate evidence is partial; latest Student live acceptance remains blocked.
+- **AI-01–05:** the source requires a mandatory product AI judge, reference-derived AI test suggestions, structured validation, outage fallback, injection resistance, audit metadata and provider minimization. Automated evidence is mock-only; production-provider evaluation is not claimed.
+- **QA-08–14, PERF-01 and CI-01:** the source requires the complete browser journey, ZAP/security regression, 10/50/100-user simulation, result reconciliation, seed verification, ≥70% backend line coverage, all tests in CI/container and a qualifying CI pipeline. These remain incomplete; measured backend coverage is 53.21% and fails the 70% threshold.
+- **QA-15, LOG-02 and REP-01:** the controlled QA matrix and six-Python LOG-02 pilot are prepared with provisional evidence. REP-01 still requires a reviewed 3–5 page report, cross-language/style/comment/verbosity variants and measured AI/execution agreement beyond the pilot.
+- **DEL-01–03:** the source requires both contributors’ history, clean Compose demonstration, complete seed/demo evidence, coverage/test-case/CI artifacts, reports with ZAP and simulation attachments and a final live malicious-submission demo. Human review and several artifacts remain pending.
+
+These are evidence-status discrepancies and delivery gaps, not changes to the source requirements. No requirement is downgraded or treated as optional by this reconciliation.

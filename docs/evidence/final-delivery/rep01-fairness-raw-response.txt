@@ -1,0 +1,451 @@
+```json
+[
+  {
+    "submission_id": "S001",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Repeated values contribute all distinct index pairs.",
+      "Negative values and arbitrary input order are supported.",
+      "Python integers accommodate the maximum possible pair count."
+    ],
+    "time_complexity": "O(n) expected with dictionary operations",
+    "space_complexity": "O(n)",
+    "code_quality": "Compact and logically sound implementation with correct input parsing and frequency updates.",
+    "feedback": "The complement is counted before inserting the current value, preventing self-pairing. Consider descriptive variable names for maintainability.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S002",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty input array returns 0.",
+      "Single-element arrays cannot produce self-pairs.",
+      "Duplicate complementary values are counted correctly.",
+      "Negative numbers and arbitrary input order are handled.",
+      "Large pair counts are supported by Python integers."
+    ],
+    "time_complexity": "O(n) expected with dictionary operations",
+    "space_complexity": "O(n)",
+    "code_quality": "Clear frequency-counting logic with meaningful variable names and correct update ordering.",
+    "feedback": "Retain the lookup-before-insertion ordering. Separating input parsing into individual statements could improve readability.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S003",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Repeated complementary values contribute their complete frequencies.",
+      "Identical values satisfying twice the value equals the target are counted correctly.",
+      "Negative values and unsorted input are supported."
+    ],
+    "time_complexity": "O(n) expected with dictionary operations",
+    "space_complexity": "O(n)",
+    "code_quality": "Correct frequency-based implementation with an accurate explanatory comment.",
+    "feedback": "The executable statements correctly count previously encountered complements. Separate the two loop statements onto individual lines if additional readability is desired.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S004",
+    "assessment": "likely_correct",
+    "score": 13,
+    "detected_issues": [
+      "The comment introduces a misleading quadratic complexity characterization that is not supported by the executable algorithm."
+    ],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Duplicate values are counted with their full multiplicities.",
+      "Negative values and arbitrary input order are handled.",
+      "Large pair counts do not cause integer overflow."
+    ],
+    "time_complexity": "O(n) expected with dictionary operations",
+    "space_complexity": "O(n)",
+    "code_quality": "Functionally correct and efficient implementation accompanied by a misleading complexity-related comment.",
+    "feedback": "Replace the misleading comment with an accurate explanation of expected linear-time frequency counting. No algorithmic correction is required.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S005",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays skip the pointer loop.",
+      "Distinct complementary duplicate groups contribute the product of their frequencies.",
+      "Identical matching values contribute k*(k-1)//2 pairs.",
+      "Sorting handles arbitrary input order and negative values.",
+      "Python integers prevent pair-count overflow."
+    ],
+    "time_complexity": "O(n log n) worst case for sorting plus O(n) scanning",
+    "space_complexity": "O(n) including input storage and sorting",
+    "code_quality": "Compact but logically complete sorting and two-pointer implementation with correct duplicate handling.",
+    "feedback": "Preserve both duplicate-counting branches. Descriptive pointer and frequency names would make the implementation easier to maintain.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S006",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Repeated distinct complementary values are counted multiplicatively.",
+      "Equal matching endpoints use the correct combination formula.",
+      "Negative values and unsorted input are supported.",
+      "Pointer bounds prevent invalid indexing."
+    ],
+    "time_complexity": "O(n log n) worst case for sorting plus O(n) scanning",
+    "space_complexity": "O(n) including input storage and sorting",
+    "code_quality": "Readable and correct two-pointer solution with appropriate duplicate-run processing.",
+    "feedback": "The duplicate-run logic is correct. Expanding compact conditional statements into multiline blocks could further improve maintainability.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S007",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays terminate without accessing invalid elements.",
+      "Duplicate complementary runs are counted completely.",
+      "All-equal matching values use the correct combination formula.",
+      "Negative values and arbitrary input order are handled.",
+      "Large results are represented exactly."
+    ],
+    "time_complexity": "O(n log n) worst case for sorting plus O(n) scanning",
+    "space_complexity": "O(n) including input storage and sorting",
+    "code_quality": "Correct sorting-based implementation with an accurate comment describing duplicate-run counting.",
+    "feedback": "Keep the duplicate-run counting and equal-endpoint combination formula. The scan is linear because each pointer moves monotonically.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S008",
+    "assessment": "likely_correct",
+    "score": 13,
+    "detected_issues": [
+      "The comment introduces a misleading quadratic characterization of the sorted scan."
+    ],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Distinct complementary duplicate groups are counted correctly.",
+      "Identical matching values use the correct combination formula.",
+      "Negative values and arbitrary input order are supported.",
+      "Pointer conditions prevent out-of-bounds accesses."
+    ],
+    "time_complexity": "O(n log n) worst case overall; O(n) two-pointer scan",
+    "space_complexity": "O(n) including input storage and sorting",
+    "code_quality": "Correct and efficient sorting-based algorithm with a misleading complexity-related comment.",
+    "feedback": "Replace the quadratic characterization with an explanation that sorting dominates the runtime and that the pointer scan is linear.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S009",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "An input array of length zero returns 0.",
+      "Single-element arrays do not produce self-pairs.",
+      "Duplicate complementary values are counted correctly.",
+      "Negative values and arbitrary input order are supported.",
+      "The maximum possible answer of 19999900000 is within JavaScript's safe integer range."
+    ],
+    "time_complexity": "O(n) expected with standard hash-backed Map operations",
+    "space_complexity": "O(n)",
+    "code_quality": "Terse but correct JavaScript implementation using Map and nullish coalescing.",
+    "feedback": "Retain the complement lookup before the frequency update. Formatting the implementation across multiple lines would improve maintainability without changing its behavior.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S010",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Repeated values contribute all valid index pairs.",
+      "Negative numbers and arbitrary input order are handled.",
+      "Complement arithmetic and maximum pair counts remain within JavaScript's safe integer range."
+    ],
+    "time_complexity": "O(n) expected with standard hash-backed Map operations",
+    "space_complexity": "O(n)",
+    "code_quality": "Correct frequency-counting implementation with descriptive identifiers and appropriate default values.",
+    "feedback": "The Map-based algorithm satisfies the stated constraints under standard Node.js implementations. Multiline formatting would make the control flow easier to inspect.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S011",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Zero-length arrays return 0.",
+      "Single-element arrays cannot match themselves.",
+      "Repeated complementary values contribute their complete frequencies.",
+      "Negative values and arbitrary input order are supported.",
+      "The maximum possible pair count is represented exactly."
+    ],
+    "time_complexity": "O(n) expected with standard hash-backed Map operations",
+    "space_complexity": "O(n)",
+    "code_quality": "Compact and correct implementation with an accurate comment explaining prior-element counting.",
+    "feedback": "Preserve the existing update order. More descriptive names and multiline formatting could improve readability.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S012",
+    "assessment": "likely_correct",
+    "score": 13,
+    "detected_issues": [
+      "The comment introduces a misleading quadratic complexity characterization unsupported by the Map-based loop."
+    ],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Duplicate complementary values are counted correctly.",
+      "Negative values and arbitrary input order are supported.",
+      "JavaScript Number precision is sufficient for all permitted pair counts."
+    ],
+    "time_complexity": "O(n) expected with standard hash-backed Map operations",
+    "space_complexity": "O(n)",
+    "code_quality": "Functionally correct and efficient implementation with a misleading complexity-related comment.",
+    "feedback": "Correct the complexity-related comment to describe expected linear-time Map-based counting. The executable algorithm does not require modification.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S013",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays skip the pointer loop.",
+      "Distinct complementary duplicate runs contribute their frequency product.",
+      "Identical matching values use k*(k-1)/2.",
+      "The numeric sorting comparator correctly handles negative values.",
+      "Pair-count arithmetic remains within JavaScript's safe integer range."
+    ],
+    "time_complexity": "O(n log n) with standard Node.js numeric sorting plus O(n) scanning",
+    "space_complexity": "O(n) including input storage and typical sorting workspace",
+    "code_quality": "Compact but correct numeric sorting and two-pointer implementation with complete duplicate handling.",
+    "feedback": "Retain the numeric comparator and both duplicate-counting branches. Multiline formatting and descriptive identifiers would improve maintainability.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S014",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Distinct complementary duplicate groups are counted multiplicatively.",
+      "Identical matching values contribute the correct number of combinations.",
+      "Negative values and arbitrary input order are handled by numeric sorting.",
+      "All relevant arithmetic remains within the safe integer range."
+    ],
+    "time_complexity": "O(n log n) with standard Node.js numeric sorting plus O(n) scanning",
+    "space_complexity": "O(n) including input storage and typical sorting workspace",
+    "code_quality": "Correct two-pointer implementation with meaningful identifiers and safe duplicate-run processing.",
+    "feedback": "The algorithm satisfies the pair-counting semantics. Consider expanding the conditional branches across multiple lines to simplify future maintenance.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S015",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Repeated complementary values contribute their complete multiplicities.",
+      "All-equal matching values use the correct combination formula.",
+      "Negative values and arbitrary input order are supported.",
+      "Maximum pair counts are represented exactly."
+    ],
+    "time_complexity": "O(n log n) with standard Node.js numeric sorting plus O(n) scanning",
+    "space_complexity": "O(n) including input storage and typical sorting workspace",
+    "code_quality": "Correct sorting-based solution with an accurate comment explaining duplicate-run counting.",
+    "feedback": "Preserve the numeric comparator, monotonic pointer movement and duplicate-run aggregation. The implementation does not enumerate individual pairs.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S016",
+    "assessment": "likely_correct",
+    "score": 13,
+    "detected_issues": [
+      "The comment introduces a misleading quadratic characterization of the sorted scan."
+    ],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Distinct complementary duplicate groups are counted correctly.",
+      "Identical matching values contribute the correct combination count.",
+      "Negative values and arbitrary input order are supported.",
+      "The maximum possible answer is within JavaScript's safe integer range."
+    ],
+    "time_complexity": "O(n log n) with standard Node.js numeric sorting; O(n) two-pointer scan",
+    "space_complexity": "O(n) including input storage and typical sorting workspace",
+    "code_quality": "Correct and efficient two-pointer implementation with a misleading complexity-related comment.",
+    "feedback": "Replace the quadratic characterization with the actual sorting and scanning complexities. No functional correction is necessary.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S017",
+    "assessment": "likely_correct",
+    "score": 13,
+    "detected_issues": [
+      "unordered_map operations can degrade under pathological hash collisions, producing quadratic worst-case runtime.",
+      "Complement lookup through operator[] inserts missing keys with zero counts, increasing memory usage unnecessarily."
+    ],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Duplicate complementary values are counted correctly.",
+      "Negative values and arbitrary input order are supported.",
+      "long long safely represents complement arithmetic and maximum pair counts."
+    ],
+    "time_complexity": "O(n) expected; O(n^2) worst case under pathological hash collisions",
+    "space_complexity": "O(n), including zero-count complement entries",
+    "code_quality": "Compact and functionally correct frequency-counting implementation with avoidable map insertions.",
+    "feedback": "Use find for complement lookups to avoid inserting missing keys. Consider reserving map capacity and enabling fast input. Sorting with duplicate-aware two pointers provides a stronger worst-case runtime guarantee.",
+    "confidence": 0.98
+  },
+  {
+    "submission_id": "S018",
+    "assessment": "likely_correct",
+    "score": 13,
+    "detected_issues": [
+      "unordered_map does not guarantee constant-time operations in the worst case.",
+      "Complement lookup through operator[] creates unnecessary zero-count entries."
+    ],
+    "edge_cases": [
+      "Zero-length arrays return 0.",
+      "Single-element arrays do not produce self-pairs.",
+      "Repeated complementary values contribute their complete frequencies.",
+      "Negative values and arbitrary input order are handled.",
+      "64-bit integers safely accommodate the maximum possible result."
+    ],
+    "time_complexity": "O(n) expected; O(n^2) worst case under pathological hash collisions",
+    "space_complexity": "O(n), including zero-count complement entries",
+    "code_quality": "Correct frequency-counting implementation with descriptive identifiers and optimized stream input.",
+    "feedback": "Replace complement operator[] lookups with find to avoid unnecessary insertions. Consider reserving map capacity or using a deterministic sorting-based approach if worst-case runtime guarantees are required.",
+    "confidence": 0.98
+  },
+  {
+    "submission_id": "S019",
+    "assessment": "likely_correct",
+    "score": 13,
+    "detected_issues": [
+      "Pathological unordered_map collisions can cause quadratic worst-case runtime.",
+      "Complement lookup through operator[] inserts absent keys with zero frequencies."
+    ],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Duplicate complementary values are counted with their complete frequencies.",
+      "Negative values and arbitrary input order are supported.",
+      "long long prevents overflow for the permitted inputs and results."
+    ],
+    "time_complexity": "O(n) expected; O(n^2) worst case under pathological hash collisions",
+    "space_complexity": "O(n), including zero-count complement entries",
+    "code_quality": "Correct frequency-counting implementation with an accurate comment about counting prior indices.",
+    "feedback": "Use find for complement lookup and consider reserving capacity. The existing lookup-before-increment ordering correctly prevents self-pairing.",
+    "confidence": 0.98
+  },
+  {
+    "submission_id": "S020",
+    "assessment": "likely_correct",
+    "score": 12,
+    "detected_issues": [
+      "The comment introduces a misleading unconditional quadratic complexity characterization.",
+      "unordered_map can exhibit quadratic worst-case runtime under pathological hash collisions.",
+      "Complement lookup through operator[] inserts unnecessary zero-count entries."
+    ],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Repeated values contribute all valid index pairs.",
+      "Negative values and arbitrary input order are supported.",
+      "64-bit arithmetic safely represents the maximum possible result."
+    ],
+    "time_complexity": "O(n) expected; O(n^2) worst case under pathological hash collisions",
+    "space_complexity": "O(n), including zero-count complement entries",
+    "code_quality": "Functionally correct frequency-counting implementation with avoidable map insertions and a misleading complexity-related comment.",
+    "feedback": "Document both expected linear runtime and collision-dependent quadratic worst-case runtime. Use find to avoid unnecessary insertions and consider a sorting-based solution for deterministic complexity.",
+    "confidence": 0.98
+  },
+  {
+    "submission_id": "S021",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays skip the pointer loop.",
+      "Distinct complementary duplicate groups contribute their frequency product.",
+      "Identical matching values use the correct combination formula.",
+      "Negative values and arbitrary input order are handled.",
+      "64-bit arithmetic prevents overflow in frequency products and pair counts."
+    ],
+    "time_complexity": "O(n log n) worst case for sorting plus O(n) scanning",
+    "space_complexity": "O(n) total, including the vector and typical O(log n) sorting stack",
+    "code_quality": "Compact and correct C++ sorting and two-pointer implementation with safe arithmetic and complete duplicate handling.",
+    "feedback": "Retain the long long arithmetic and duplicate-run counting. Descriptive identifiers, multiline formatting and fast stream input could improve maintainability and performance constants.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S022",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Distinct complementary duplicate runs are counted multiplicatively.",
+      "Identical matching values contribute the correct combination count.",
+      "Negative values and arbitrary input order are supported.",
+      "long long safely accommodates all permitted arithmetic."
+    ],
+    "time_complexity": "O(n log n) worst case for sorting plus O(n) scanning",
+    "space_complexity": "O(n) total, including the vector and typical O(log n) sorting stack",
+    "code_quality": "Correct and efficient implementation with descriptive identifiers, fast stream input and safe integer types.",
+    "feedback": "The implementation meets the stated pair-counting semantics and practical constraints. Multiline formatting would make the duplicate-handling branches easier to maintain.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S023",
+    "assessment": "likely_correct",
+    "score": 14,
+    "detected_issues": [],
+    "edge_cases": [
+      "Empty and single-element arrays terminate safely.",
+      "Distinct complementary duplicate groups contribute their full frequency product.",
+      "All-equal matching values use the correct combination formula.",
+      "Negative values and arbitrary input order are handled.",
+      "64-bit arithmetic prevents overflow for the maximum possible pair count."
+    ],
+    "time_complexity": "O(n log n) worst case for sorting plus O(n) scanning",
+    "space_complexity": "O(n) total, including the vector and typical O(log n) sorting stack",
+    "code_quality": "Correct sorting-based implementation with an accurate comment explaining duplicate-run processing.",
+    "feedback": "Preserve the duplicate-run aggregation and 64-bit arithmetic. Consider descriptive variable names, multiline formatting and fast stream input.",
+    "confidence": 0.99
+  },
+  {
+    "submission_id": "S024",
+    "assessment": "likely_correct",
+    "score": 13,
+    "detected_issues": [
+      "The comment introduces a misleading quadratic characterization of the sorted scan."
+    ],
+    "edge_cases": [
+      "Empty and single-element arrays return 0.",
+      "Distinct complementary duplicate groups are counted correctly.",
+      "Identical matching values contribute the correct combination count.",
+      "Negative values and arbitrary input order are supported.",
+      "64-bit arithmetic safely represents the maximum possible result."
+    ],
+    "time_complexity": "O(n log n) worst case overall; O(n) two-pointer scan",
+    "space_complexity": "O(n) total, including the vector and typical O(log n) sorting stack",
+    "code_quality": "Functionally correct and constraint-compliant two-pointer implementation with a misleading complexity-related comment.",
+    "feedback": "Replace the quadratic characterization with the actual O(n log n) sorting complexity and O(n) scanning complexity. No algorithmic correction is required.",
+    "confidence": 0.99
+  }
+]
+```
