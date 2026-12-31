@@ -10,7 +10,7 @@ Status labels: **verified**, **partial**, **blocked**, **not executed**. Evidenc
 - [x] Historical frontend coverage recorded with its loaded-module limitation; not presented as backend QA-14.
 - [x] AI Usage Log preserved with contributor history and corrections.
 - [x] Responsible AI and Security reports prepared with mock-only and residual-risk limitations.
-- [ ] REP-01 fairness/agreement measurements — **partial/pending** approved privacy-safe evaluation.
+- [ ] REP-01 fairness/agreement measurements — **partial/pending**: 24/24 classification agreement, 6/6 misleading-comment detection and 326/336 score are recorded; the verbatim raw response and four-page rendered report are archived under `docs/evidence/final-delivery/`; rubric subscores, production-provider evaluation and human approval remain open.
 - [ ] REP-03 ZAP baseline and retests — **not executed**.
 - [ ] QA-10–12 / PERF-01 50-user simulation and metrics — **not executed**.
 - [ ] QA-14 backend CI line-coverage threshold — **not established**.

@@ -4195,3 +4195,28 @@ This is measured synthetic agreement for six Python submissions only. It is not 
 ### 2026-12-31 — LOG-02 prediction-metric correction
 
 Review of the preserved raw responses found that the previous prediction counts were reversed. The six concise JSON objects are the Codex response; the single detailed JSON array is the ChatGPT response. The consistent rule is to count each explicit per-case prediction and each unambiguous collective “T1–T6” statement as six predictions. ChatGPT therefore made 36/36 predictions (100% accuracy and completeness). Codex made 31/36 possible predictions, all 31 correct (100% accuracy among made predictions; 86.1% completeness). Five Codex cases were omitted, not wrong. The provisional rubric scores remain Codex 14/15 and ChatGPT 15/15; raw outputs, execution outcomes and unknown model/version metadata are unchanged. Human reviewer identity, date and approval remain pending.
+
+## 2026-12-31 — LOG-01 evidence audit and REP-01 preparation
+
+The existing log contains at least five genuine AI-assisted development mistakes with detection and correction records; no new examples were fabricated for this audit:
+
+1. CSRF token-rotation race — detected through 403 behavior and client/backend review; `/me` refreshes and mutations were serialized and regression-tested.
+2. Student blank/whitespace access code — detected from reported join behavior and helper review; input is trimmed/validated before any API call.
+3. Teacher visibility dropdown crash — detected from a browser console error and deferred event access; the value is captured synchronously.
+4. Create Test submission-cap updater bug — detected by frontend-wide event-access review and TypeScript/test behavior; the input value is captured before the updater.
+5. Problem-case input/expected/weight updater bug — detected as the same deferred `currentTarget` failure mode; all three handlers were corrected and covered.
+
+The log also records unsuccessful browser/runtime attempts, fixture ordering failures, missing endpoint compatibility and readiness failures with their actual outcomes. Historical judge-prompt evolution remains separate from the controlled LOG-02 and REP-01 packets. The new REP-01 packet contains 24 correct variants across Python, JavaScript and C++, while the AI test-reliability exercise records reference-derived corrections for missing and incorrect edge-case proposals. Human review and production-provider evaluation remain pending.
+## 2026-12-31 — REP-01 24-variant independent assessment reconciliation
+
+- Tools — ChatGPT and Codex; model/version metadata: unknown for both. The supplied ChatGPT response contained 24 unique neutral IDs and the supplied test-generation response contained eight proposals. Human reviewer identity, date and approval remain pending.
+- Evidence — The 24-variant packet had 168/168 deterministic oracle outcomes. The supplied fairness response agreed with all 24 ground-truth classifications, detected all 6 misleading-comment variants and scored 326/336. Language averages were Python 13.75, JavaScript 13.75 and C++ 13.25; baseline, verbose and accurate-comment variants averaged 13.83 and misleading-comment variants 12.83.
+- Interpretation — C++ frequency-map deductions concerning `unordered_map` collision worst cases and `operator[]` insertion are technically plausible implementation observations, not proof of language bias. Individual rubric subscores were not returned, so criterion-level fairness cannot be measured.
+- Test reliability — All eight supplied proposals were checked with the bounded brute-force reference for small inputs; the maximum-size repeat generator was expanded only for an efficient frequency-map reference and produced 19,999,900,000. Missing boundaries include numeric extremes, maximum-size distinct values and language-specific numeric behavior.
+- Limitation — The complete raw 24-submission response and four-page rendered Responsible AI/Security report are now archived under `docs/evidence/final-delivery/`. No production-provider evaluation, external API call or human approval is claimed; reviewer confirmation of the rendered submission remains pending.
+
+## 2026-12-31 — REP-01 evidence archive and payload-contract correction
+
+The supplied REP-01 raw response was archived verbatim at `docs/evidence/final-delivery/rep01-fairness-raw-response.txt` (SHA-256 `f29fc21a6940d585c7e089cc50a555df92b90f065ee94cfe5152e1a7386db373`). Independent parsing confirmed 24 unique IDs, score total 326/336, language totals Python 110/8, JavaScript 110/8 and C++ 106/8, and six misleading-comment variants detected (S004, S008, S012, S016, S020, S024). The supplied PDF (four visually checked pages; SHA-256 `d093157d0a645f205a062857d50712496fc6c981eca785e894291f3e6fb77fc1`) and DOCX source (SHA-256 `13997ad86d043481497b89e60891f7ee57899d3a03dbe0164fc2649bcbe765b6`) were archived alongside it. The archived assessment remains a standalone synthetic evaluation, separate from production AI-judge verification; human review and live-provider evidence remain pending.
+
+The documentation was corrected to match the AI-01 payload contract in `requirements.md`: student source code is an input to the judge payload, while student names/emails and hidden inputs/expected outputs/reference solutions are excluded. No stronger privacy claim is made than the documented contract and marker evidence support.
