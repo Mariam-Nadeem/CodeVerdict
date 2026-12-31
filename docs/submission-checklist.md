@@ -20,5 +20,8 @@ Status labels: **verified**, **partial**, **blocked**, **not executed**. Evidenc
 - [x] Earlier release-candidate workflow evidence preserved separately: authoring, reference verification, publication, test creation, Student Run/Submit, Teacher draft retrieval, rejudge, grade override, analytics, standings, CSV export, results release and Student results.
 - [x] ACL evidence recorded separately: PR #8 `05f8874`, dedicated ACL 2/2, missing/unexpected privilege rejection.
 - [ ] Combined fixture completion — **blocked**: ACL 2/2 and general integration 19/20 passed, but fixture exit 1 on readiness; provisioning/idempotence remains unverified.
+- [ ] QA-15 test-case matrix — **partial**: 19 reconciled cases (5 passed, 11 partial, 1 blocked, 2 not run); reviewer/date fields remain pending.
+- [x] LOG-02 comparison packet — [`log02-comparison-exercise.md`](log02-comparison-exercise.md) contains the identical prompt, six synthetic submissions, separate ground truth and rubric.
+- [ ] LOG-02 controlled experiment review — **provisionally recorded**: [`log02-experiment-evidence.md`](log02-experiment-evidence.md) preserves both raw responses and 36 execution outcomes; tool metadata, scores and agreement are provisional pending human review.
 
 Before submission, attach the missing ZAP, performance, backend coverage, fairness and browser traces. Keep API-only, historical release-candidate and latest-UI browser evidence distinct; obtain human review of both contributors' records and the pending PRs.

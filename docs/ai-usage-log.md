@@ -4140,3 +4140,58 @@ Evidence recorded:
 - Coverage ≥70%, 50-user performance, complete ZAP, remote CI success, full QA completion, live-model evaluation, fairness/agreement measurements and final human review are not claimed. Automated AI evidence remains mock-only.
 
 The reconciled README, delivery evidence index, security report, responsible-AI report, submission checklist, demo workflow, Assignment 2 backend checklist and this log now use those boundaries and include a realistic 20-minute evaluation plan with recorded-evidence fallbacks.
+
+## 2026-12-31 — LOG-02 evidence reconciliation: ChatGPT and Codex
+
+### Requirement and evidence boundary
+
+LOG-02 requires comparison of at least two AI tools **on the same task**, conclusions, and judge-prompt evolution with sample submission results. The repository contains a partial ChatGPT/Codex review record and extensive Codex history, but it does not contain a controlled same-task run with preserved ChatGPT prompts, complete outputs, versioned tool settings or side-by-side sample-submission results. Therefore this entry is an evidence comparison, not a controlled productivity benchmark, and LOG-02 remains **partial / pending human review**.
+
+### Tool roles and representative recorded prompts
+
+| Tool | Recorded role | Representative prompt evidence | Observable output |
+|---|---|---|---|
+| OpenAI Codex | Repository implementation, test authoring, read-only diagnosis, browser/evidence preparation and documentation reconciliation in Ubuntu WSL | Broad: “Continue CodeVerdict … complete remaining Assignment 2 backend requirements …” Scoped: “Implement the complete CodeVerdict authentication frontend UI … Do not invent API calls, fake successful authentication …” Verification: “Perform a read-only preflight check … Verify … Docker server accessibility …” | Source changes, focused tests, fixture diagnostics, documented limitations and corrected diffs. Exact outputs and results are preserved throughout this log. |
+| ChatGPT | A separate read-only API-client security/reliability review record supplied in the project history | The exact original ChatGPT prompt and complete response are not preserved; only the shared task scope (CSRF/session handling, mutation retries and error behavior) is recorded | Broad overlap with the review area is documented, but no concrete finding is attributed to ChatGPT independently. |
+
+### Prompt evolution
+
+1. Early prompts were broad delivery requests covering many requirements and environments. They produced large scopes and exposed the need to separate Assignment 2 evidence from final-PBL obligations.
+2. Prompts became scoped implementation requests with explicit ownership, no backend/API invention, no fake success, no dependency installation and focused tests. The authentication prompt above is a representative example.
+3. Verification prompts then required read-only checks, exact commands, sanitized diagnostics, isolated fixtures, preservation of running services and truthful pass/fail reporting. The preflight and ACL/readiness investigations are representative examples.
+4. The current documentation prompt narrows work to evidence reconciliation, corrects the measured backend coverage to 53.21%, and forbids application changes.
+
+### Generated outputs, corrections and unsuccessful attempts
+
+- Codex identified and corrected a CSRF token-rotation race by serializing `/me` refreshes and mutation retries; regression tests were added and the log records the resulting pass counts.
+- Codex found deferred React event access in Teacher visibility, submission-cap and problem-case handlers. Values were captured synchronously before state updates; focused tests and TypeScript caught and confirmed the corrections.
+- Codex preserved truthful unavailable states instead of inventing Admin endpoints, Student verdicts, verification status or AI results. The 5175 verification-status GET incompatibility remained documented as a backend limitation.
+- Codex encountered real failures: sandbox `EPERM`, missing Windows Rolldown bindings, unavailable browser runtime, an API readiness failure, a route mismatch and an initial fixture/test-harness ordering problem. These were recorded with their actual outcomes; none was relabeled as success.
+- Human/project review decisions corrected scope repeatedly: do not weaken authorization, do not re-enqueue verification while polling, keep production ACL and infrastructure fixes separate, defer the Student directory selector, and distinguish historical release-candidate evidence from PR #9 browser evidence.
+- The ChatGPT record is incomplete. Its full prompt, model/version, output and independent corrections are unavailable, so no quantitative or itemized tool comparison is claimed.
+
+### Security and scope-control practices
+
+Both the recorded prompts and implementation history emphasize read-only diagnosis where requested, no secrets or credentials in logs, synthetic accounts, no hidden-case exposure, no fake success, server-authoritative authorization/timing, mock-only AI tests, isolated disposable fixtures, preservation of shared environments and explicit human review. Codex’s concrete checks include sensitive-data scans, sanitized child-process diagnostics, ACL privilege assertions, evidence-source labeling and `git diff --check`.
+
+### Observable differences and lessons
+
+The evidence supports a qualitative difference only: Codex was used as the repository-aware implementation/verification agent with command and diff access; the available ChatGPT record is a higher-level read-only review with incomplete preserved artifacts. It does **not** support claims about speed, accuracy, cost, productivity or superiority. The main lessons are to narrow prompts by ownership and evidence, require actual diagnostics, preserve failed runs, separate historical from current verification, and make human review explicit before acceptance.
+
+### Missing controlled LOG-02 exercise
+
+The prepared [controlled comparison packet](log02-comparison-exercise.md) supplies a privacy-safe six-submission Python dataset, one identical standalone prompt, separate ground truth and a 15-point rubric. To complete LOG-02, Mariam should approve one reproducible same-task comparison: submit the unchanged packet independently to ChatGPT and Codex, then have the same human reviewer score correctness, security, scope adherence and evidence quality using the fixed rubric. Preserve both prompts, tool/model versions, outputs, diffs, test logs and reviewer/date. No such controlled exercise has been run yet, so LOG-02 remains an outstanding assignment gap.
+
+## 2026-12-31 — LOG-02 controlled experiment verification
+
+The exact shared prompt and both supplied original responses are preserved verbatim in [log02-experiment-evidence.md](log02-experiment-evidence.md). Tool attribution is Codex and ChatGPT; model/version metadata was unavailable and is recorded as unknown. The experiment date is 2026-12-31. No external AI API was called.
+
+All six exact Python submissions were executed against all six common cases in bounded offline subprocesses: 36/36 outcomes captured, including D/T1 `IndexError` exit 1. A brute-force reference independently produced `0, 3, 6, 3, 2, 0` for T1–T6. Additional duplicate, input-order, empty, negative and nonadjacent cases were run. Large-input checks used `n=200000`; E was intentionally not run at that size because its quadratic execution was analytically sufficient and unbounded execution was prohibited.
+
+Provisional comparison: both tools matched all six expected classifications (6/6 each). After correcting an attribution/counting reversal, ChatGPT explicitly predicted 36/36 common outputs correctly. Codex explicitly or collectively predicted 31/31 outputs correctly and omitted five predictions (C/T5, C/T6, D/T5, D/T6 and F/T6). Collective statements such as “T1–T6 produce the expected outputs” count as six predictions for both tools; omissions are not incorrect predictions. Thus prediction accuracy among predictions made is 100% for both, while completeness is ChatGPT 36/36 (100%) and Codex 31/36 (86.1%). ChatGPT identified all tracked defect instances (7/7), while Codex identified 6/7 and omitted F’s misleading-comment defect. Both had 6/6 complexity accuracy. Applying the existing 15-point rubric yielded provisional Codex 14/15 and ChatGPT 15/15. Human review is required before these scores become final.
+
+This is measured synthetic agreement for six Python submissions only. It is not production AI-provider agreement, cross-language fairness, comment/verbosity invariance or a controlled productivity benchmark. Historical judge-prompt evolution remains separate from this controlled evaluation prompt.
+
+### 2026-12-31 — LOG-02 prediction-metric correction
+
+Review of the preserved raw responses found that the previous prediction counts were reversed. The six concise JSON objects are the Codex response; the single detailed JSON array is the ChatGPT response. The consistent rule is to count each explicit per-case prediction and each unambiguous collective “T1–T6” statement as six predictions. ChatGPT therefore made 36/36 predictions (100% accuracy and completeness). Codex made 31/36 possible predictions, all 31 correct (100% accuracy among made predictions; 86.1% completeness). Five Codex cases were omitted, not wrong. The provisional rubric scores remain Codex 14/15 and ChatGPT 15/15; raw outputs, execution outcomes and unknown model/version metadata are unchanged. Human reviewer identity, date and approval remain pending.

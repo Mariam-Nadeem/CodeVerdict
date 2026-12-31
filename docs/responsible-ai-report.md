@@ -26,6 +26,12 @@ Relevant evidence is in [assignment2-ai-evidence.md](assignment2-ai-evidence.md)
 
 The repository contains three synthetic mock examples: a correct solution, a wrong solution and a hard-coded public-example solution flagged for teacher review. The runner and mock provider evidence demonstrate execution outcomes and deterministic classifications, not fairness. No controlled variants by language, coding style, comments or verbosity, no agreement counts, and no corrected-edge measurement were found. REP-01 therefore remains **partial / pending** until an approved privacy-safe evaluation produces those measurements.
 
+### Controlled six-Python pilot — 2026-12-31
+
+The LOG-02 pilot in [log02-experiment-evidence.md](log02-experiment-evidence.md) measured synthetic agreement separately from production-provider behavior. Both tools matched 6/6 reference classifications. ChatGPT predicted 36/36 common outputs; Codex predicted 31/31 outputs and omitted five cases. Collective “T1–T6” statements count as six predictions, and omissions are not incorrect predictions. The pilot included duplicate, order, empty, negative, nonadjacent and bounded large-input checks. These results are provisional and human review is pending.
+
+The pilot does not establish fairness across languages, comment/verbosity invariance, demographic fairness, production AI-provider agreement or model quality. It is a six-submission Python exercise used to verify evidence handling and prompt consistency only.
+
 ## Limitations and ownership
 
 Live-provider evaluation, fairness metrics, human review records and final learning-policy approval require Mariam/team review. Automated tests must remain mock-only. This report does not claim live AI validation, model quality, demographic fairness or a completed REP-01.
